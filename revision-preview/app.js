@@ -305,12 +305,28 @@ function questionBar(q){
 
 function reasoningSection(value){
  if(typeof value!=='string'||!value.trim())return section('Recorded reasoning',value);
- // Use only markers already present in the source and escape all source text.
- const boundary=/(?<=\s)(?=(?:Step \d+\s*[-–—:.]|(?:\(?[ivxlcdm]+[.)]?)\s+(?:TRUE|FALSE)\b))/gi;
- const blocks=value.split(/\n\s*\n|\r?\n|(?<=\s)(?=\d+\.\s+(?:Governing rule|Polarity check|Analysis|Application|Conclusion|Result)\b)/i)
-  .flatMap(line=>line.split(boundary)).map(line=>line.trim()).filter(Boolean);
+ // Split at labels from the record, including those that appear halfway through a line.
+ const marker=/(?<=\s)(?=(?:Step\s+\d+\s*[-–—:.]|Statement\s+[IVXLCDM]+\s*[:.)–—]|Option\s+[A-D]\s*[:.)–—]|(?:\(?[ivxlcdmIVXLCDM]+[.)]?)\s+(?:TRUE|FALSE)\b|\d+\.\s+(?:Governing rule|Polarity check|Analysis|Application|Conclusion|Result)\b|Answer\s+[A-D](?=[\s.)]|$)|(?:Conclusion|Result|Policy)\s*:))/g;
+ const label=/^(Step\s+\d+\s*[-–—:.]\s*[^.!?:]{1,45}[:.]|(?:Statement\s+[IVXLCDM]+|Option\s+[A-D])\s*[:.)–—]|\(?[ivxlcdm]+[.)]?\s+(?:TRUE|FALSE)\s*[.:]?|Answer\s+[A-D](?=[\s.)]|$)|(?:Conclusion|Result|Policy)\s*:)/i;
+ const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('en',{granularity:'sentence'}):null;
+ const blocks=value.split(/\r?\n/).flatMap(line=>line.split(marker)).map(line=>line.trim()).filter(Boolean);
  return '<section id="questionReasoning" class="readSection" tabindex="-1"><h2>Recorded reasoning</h2>'+
-  blocks.map(line=>'<p>'+esc(line)+'</p>').join('')+'</section>';
+  blocks.map(block=>{
+   const heading=block.match(label)?.[0]||'';
+   const body=block.slice(heading.length);
+   const sentences=segmenter&&body.length>310?Array.from(segmenter.segment(body),part=>part.segment):[body];
+   const paragraphs=[];
+   let paragraph='';
+   for(const sentence of sentences){
+    if(paragraph.length>=160&&paragraph.length+sentence.length>310){
+     paragraphs.push(paragraph);
+     paragraph='';
+    }
+    paragraph+=sentence;
+   }
+   paragraphs.push(paragraph);
+   return paragraphs.map((part,index)=>'<p>'+(index===0&&heading?'<strong>'+esc(heading)+'</strong>':'')+esc(part)+'</p>').join('');
+  }).join('')+'</section>';
 }
 
 function openQuestion(q){
