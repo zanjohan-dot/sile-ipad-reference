@@ -84,7 +84,7 @@ function flatten(source=DATA){
     obj:x,topicId:meta.id});
   });
   asList(s.questions).forEach(x=>records.push({...base,type:"QUESTION",title:(x.label||"Question")+(x.qno?" · Q"+x.qno:""),
-   text:[x.stem,Object.values(x.options||{}).join(" "),x.explanation,x.tested_rule,x.trap,x.authority,x.course_material].map(str).join(" "),obj:x}));
+   text:[x.stem,Object.values(x.options||{}).join(" "),x.explanation,x.tested_rule,x.trap,x.authority,x.course_material,x.tutor?JSON.stringify(x.tutor):''].map(str).join(" "),obj:x}));
  });
  return records;
 }
@@ -329,6 +329,19 @@ function reasoningSection(value){
   }).join('')+'</section>';
 }
 
+// Structured tutor reader: authored A-J content only; legacy records retain their existing reader.
+function tutorReview(q,perOption){
+ const t=q.tutor;
+ const headings=["What is the examiner testing?","Explain to me in layman's terms","The actual legal rule","Apply the law to the question","Analyse every statement and answer option","What went wrong?","Examiner traps","How to answer faster","Memory aid and open-book technique","Key takeaway"];
+ const body=v=>asList(Array.isArray(v)?v:[v]).filter(x=>x!=null&&x!=='').map(x=>{
+  if(typeof x==='string')return x.split(/\n\s*\n/).map(p=>'<p>'+esc(p)+'</p>').join('');
+  if(x&&Array.isArray(x.headers)&&Array.isArray(x.rows))return '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>'+x.headers.map(h=>'<th style="padding:.65em;text-align:left;border-bottom:1px solid #999">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+x.rows.map(row=>'<tr>'+row.map(cell=>'<td style="padding:.65em;vertical-align:top;border-bottom:1px solid #ddd">'+esc(cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  if(x&&Array.isArray(x.steps))return '<ol class="bulletList">'+x.steps.map(step=>'<li style="margin:.65em 0">'+esc(step)+'</li>').join('')+'</ol>';
+  return '';
+ }).join('');
+ return '<div id="questionReasoningStart" tabindex="-1"><section class="readSection" id="tutorMark" aria-live="polite"><h2>Marking and explanation</h2><p>Correct answer: <strong>'+esc(q.answer)+'</strong> · Original practice key, not official SILE marking.</p><p id="tutorResult">No answer submitted in this view.</p></section>'+
+ headings.map((h,i)=>{const k=String.fromCharCode(65+i);return '<section class="readSection'+(k==='J'?' rule':'')+'"><h2>'+k+'. '+esc(h)+'</h2>'+ (body(t[k])||'<p>Detailed tutor content not recorded.</p>')+(k==='E'?perOption:'')+(k==='F'?'<p id="tutorMistake" aria-live="polite"></p>':'')+'</section>';}).join('')+'</div>';
+}
 function openQuestion(q){
  const rapid=mode==='rapid';
  const status=String(q.answer_status||'').toUpperCase();
@@ -357,7 +370,7 @@ function openQuestion(q){
   questionDetails('Explain in Layman Terms',layman,'plainExplanation')+
   questionDetails('Explain Each Option',perOption,'optionExplanations')+
   questionDetails('Show Legal Authority',section('Authority',q.authority)+section('Course material',q.course_material)+section('Contact Session guidance',q.cs_guidance),'legalAuthority')+'</div>';
- const review='<div id="answerContent" class="questionReview" tabindex="-1">'+(rapid?explanation+resources:key+warning+answerNotes+resources+explanation)+source+'</div>';
+ const review='<div id="answerContent" class="questionReview" tabindex="-1">'+(q.tutor&&status==='PRACTICE'?tutorReview(q,perOption):rapid?explanation+resources:key+warning+answerNotes+resources+explanation)+source+'</div>';
  const similar='<div class="studyActions"><button id="findSimilar" class="secondaryButton">Find Similar Questions</button></div>';
  enterFocus();
  setScreen('<div class="reader questionReader" data-question-id="'+esc(q.id)+'">'+
@@ -369,7 +382,7 @@ function openQuestion(q){
   (excluded?'<div class="dataNote"><strong>Excluded from practice and scoring.</strong></div>':'')+
   section('Factual scenario',q.scenario||q.facts,'questionWording')+section('Question',q.stem,'rule questionWording')+
   '<section class="readSection questionChoices"><h2>'+(rapid||excluded?'Recorded answer choices':'Choose your answer')+'</h2>'+
-  (rapid||excluded?opts:window.SILEUX.questionAttemptUI(q,studyProgress.questions[q.id]))+'</section>'+
+  (rapid||excluded?opts:(q.tutor?'<label for="tutorReason">Reasoning (optional)</label><textarea id="tutorReason" rows="3" maxlength="4000"></textarea><label for="tutorConfidence">Confidence level</label><select id="tutorConfidence"><option>Not specified</option><option>Guessing</option><option>Low</option><option>Medium</option><option>High</option></select>':'')+window.SILEUX.questionAttemptUI(q,studyProgress.questions[q.id]))+'</section>'+
   (excluded?section('Exclusion basis',q.answer_basis)+source:
    similar+(rapid?review:'<details id="answerBlock" class="questionDetails answerDisclosure"><summary>Show Answer</summary>'+review+'</details>'))+
   '<details class="readSection questionDetails"><summary>Bookmark and notes</summary><div class="studyActions">'+
@@ -415,6 +428,10 @@ function openQuestion(q){
  if(rapid||excluded)return;
  function reveal(selected){
   $('#practiceFeedback').textContent=window.SILEUX.interpretation(q,selected);
+  const result=$('#tutorResult'),mistake=$('#tutorMistake');
+  if(result){const correct=selected===q.answer;result.textContent=(correct?'Correct — 1/1':'Incorrect — 0/1')+' | Your answer: '+selected+' | Confidence: '+($('#tutorConfidence')?.value||'Not specified')+' | Written reasoning not automatically assessed.';result.style.color=correct?'#15803d':'#b91c1c';}
+  if(mistake)mistake.textContent=selected===q.answer?'Your selected answer matches the practice key.':('Your selected option: '+(q.option_expl?.[selected]||'No option explanation recorded.'));
+
   $('#answerBlock').open=true;
   $('#answerBlock').scrollIntoView({block:'start'});
   $('#answerBlock > summary').focus({preventScroll:true});
@@ -427,7 +444,7 @@ function openQuestion(q){
   try{
    await saveStudyProgress('questions',q.id,(old={attempts:0,officialCorrect:0})=>({
     attempts:old.attempts+1,officialCorrect:(old.officialCorrect||0)+(official&&selected.value===q.answer?1:0),
-    lastSelected:selected.value,lastStatus:status,lastAttempt:new Date().toISOString()
+    lastSelected:selected.value,lastStatus:status,lastAttempt:new Date().toISOString(),... (q.tutor?{practiceCorrect:(old.practiceCorrect||0)+(selected.value===q.answer?1:0),confidence:$('#tutorConfidence')?.value||'Not specified',reasoning:$('#tutorReason')?.value||''}:{})
    }));
    if(submit.isConnected)reveal(selected.value);
   }catch(err){feedback.textContent='Could not save this attempt: '+err.message;submit.disabled=false;}
