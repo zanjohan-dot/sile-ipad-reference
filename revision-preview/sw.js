@@ -1,8 +1,8 @@
 /* Cache the full SILE shell. Updates only replace this app’s shell caches. */
-const CACHE="sile-revision-preview-shell-v41";
+const CACHE="sile-revision-preview-shell-v42";
 const ASSETS=[
  "./","./index.html","./reader.html","./offline-study.html","./reading.html","./styles.css?v=23","./app.js?v=28","./app.js?v=30","./study-ux.js?v=23","./tools-enhancements.js?v=23",
- "./retrieval-enhancements.js?v=25","./retrieval-enhancements.js?v=41","./diagnostic.html","./reset.html","./manifest.webmanifest",
+ "./retrieval-enhancements.js?v=25","./retrieval-enhancements.js?v=41","./retrieval-enhancements.js?v=42","./diagnostic.html","./reset.html","./manifest.webmanifest",
  "./icon-192.png","./icon-512.png","./apple-touch-icon.png"
 ];
 const scope=new URL(self.registration.scope);
