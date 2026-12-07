@@ -604,11 +604,12 @@ function explainPastedText(value,subjects){
 }
 
 function bindPlainEnglish(){
- const input=document.getElementById("plainEnglishText");
- const result=document.getElementById("plainEnglishResult");
- input.oninput=()=>result.replaceChildren();
- document.getElementById("plainEnglishForm").onsubmit=event=>{
-  event.preventDefault();
+ const input=document.getElementById("findQuery");
+ const result=document.getElementById("recordedAnswer");
+ document.getElementById("explainFindText").onclick=()=>{
+  clearTimeout(inputTimer);
+  document.getElementById("findResults").replaceChildren();
+  lastMatches=[];
   const value=input.value.trim();
   if(!value){result.textContent="Paste the text you want explained.";input.focus();return;}
   if(value.length>5000){result.textContent="Paste one passage of up to 5,000 characters.";return;}
@@ -617,19 +618,13 @@ function bindPlainEnglish(){
    result.textContent="I can’t reliably simplify this passage with the available study materials. Try a shorter passage with a specific legal term.";
    return;
   }
-  result.innerHTML=(changed?'<h3>Simpler wording</h3><p>'+E(simpler)+'</p>':'')+
+  result.innerHTML='<section class="readSection"><h2>Plain-English explanation</h2>'+(changed?'<h3>Simpler wording</h3><p>'+E(simpler)+'</p>':'')+
    (terms.length?'<h3>Terms in your study bank</h3>'+terms.map(term=>
     '<p><strong>'+E(term.term)+'</strong> · '+E(term.subject)+'<br>'+E(term.plain)+
     (term.source?'<br><small class="sourceMeta">'+E(term.source)+'</small>':'')+'</p>').join(""):'')+
-   '<p class="sourceMeta">These wording changes and definitions do not decide how the rule applies to your facts.</p>';
+   '<p class="sourceMeta">These wording changes and definitions do not decide how the rule applies to your facts.</p></section>';
  };
 }
-
-const pastePanel='<details class="readSection questionDetails"><summary>Explain pasted text</summary>'+
- '<form id="plainEnglishForm"><label class="findLabel" for="plainEnglishText">Paste a passage</label>'+
- '<textarea id="plainEnglishText" rows="4" maxlength="5000" spellcheck="false"></textarea>'+
- '<div class="studyActions"><button class="primaryButton" type="submit">Explain in plain English</button></div></form>'+
- '<div id="plainEnglishResult" aria-live="polite"></div></details>';
 
 function submitSearch(){
  clearTimeout(inputTimer);
@@ -648,7 +643,7 @@ function render(preserve=false){
   returnToQuestion=null;
   visibleLimit=25;
  }
- setScreen('<div class="findPage"><h1 class="pageTitle">'+(similarSource?'Similar questions':'Search')+'</h1>'+pastePanel+(returnToQuestion?'<button id="returnToQuestion" class="backButton">← Back to question</button>':'')+'<div class="searchPanel"><label class="findLabel" for="findQuery">Question, key facts or legal issue</label><textarea id="findQuery" rows="3" placeholder="e.g. Dec 2025 Q18, BF-D25-01 or ship arrest"></textarea><div class="findControls"><label><input id="findSubjectOnly" type="checkbox" '+(lastSubjectScope?"checked":"")+(subject?"":" disabled")+'> This subject only</label><label><input id="findAllPapers" type="checkbox" '+(lastAll?"checked":"")+'> Include both papers</label><button id="findNow" class="primaryButton">Search</button></div></div><div id="recordedAnswer" aria-live="polite"></div><div id="findResults" class="searchResults" aria-live="polite"></div><div id="findHistory"></div></div>');
+ setScreen('<div class="findPage"><h1 class="pageTitle">'+(similarSource?'Similar questions':'Search')+'</h1>'+(returnToQuestion?'<button id="returnToQuestion" class="backButton">← Back to question</button>':'')+'<div class="searchPanel"><label class="findLabel" for="findQuery">Question, legal issue or text to explain</label><textarea id="findQuery" rows="3" placeholder="Paste text to explain, or enter a question or legal issue"></textarea><div class="findControls"><button id="findNow" class="primaryButton" type="button">Search</button><button id="explainFindText" class="secondaryButton" type="button">Explain in plain English</button></div><div class="findControls"><label><input id="findSubjectOnly" type="checkbox" '+(lastSubjectScope?"checked":"")+(subject?"":" disabled")+'> This subject only</label><label><input id="findAllPapers" type="checkbox" '+(lastAll?"checked":"")+'> Include both papers</label></div></div><div id="recordedAnswer" aria-live="polite"></div><div id="findResults" class="searchResults" aria-live="polite"></div><div id="findHistory"></div></div>');
  bindPlainEnglish();
  const backToQuestion=document.getElementById("returnToQuestion");
  if(backToQuestion)backToQuestion.onclick=returnToQuestion;
