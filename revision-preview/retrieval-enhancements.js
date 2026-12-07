@@ -442,6 +442,7 @@ function show(){
  const answer=document.getElementById("recordedAnswer");
  answer.replaceChildren();
  lastMatches=evidence();
+ if(!DATA){box.textContent="Import your study file to search the question bank.";return;}
  if(!lastText.trim()){
   box.innerHTML='<div class="emptyHint">Search by question text, answer choice, question ID, legal term or citation.</div>';
   return;
@@ -564,6 +565,72 @@ function showRecordedAnswer(box){
  document.getElementById("openRecordedAnswer").onclick=()=>open(item,lastMatches.indexOf(item),"#openRecordedAnswer");
  return true;
 }
+// Use simple wording changes and the glossary already present in the local study bank.
+const plainPhrases={
+ "in the event that":"if",
+ "prior to":"before",
+ "subsequent to":"after",
+ "in accordance with":"under",
+ "by virtue of":"because of",
+ "for the avoidance of doubt":"to make this clear",
+ "notwithstanding":"despite",
+ "shall not":"must not"
+};
+
+function explainPastedText(value,subjects){
+ const input=value.trim();
+ const simpler=input.replace(/\b(?:in the event that|prior to|subsequent to|in accordance with|by virtue of|for the avoidance of doubt|notwithstanding|shall not)\b/gi,phrase=>{
+  const plain=plainPhrases[phrase.toLowerCase()];
+  return phrase[0]===phrase[0].toUpperCase()?plain[0].toUpperCase()+plain.slice(1):plain;
+ });
+ const query=normalize(input);
+ const glossary=new Map();
+ for(const group of subjects){
+  for(const entry of Array.isArray(group.teach?.glossary)?group.teach.glossary:[]){
+   if(typeof entry.term!=="string"||typeof entry.plain!=="string"||!entry.plain.trim())continue;
+   const name=normalize(entry.term.replace(/\s*\([^)]*\)\s*$/,""));
+   const abbreviation=entry.term.match(/\(([A-Z][A-Z0-9]{2,8})\)$/)?.[1];
+   const matched=[name,normalize(abbreviation)].find(word=>word.length>=3&&
+    (containsPhrase(query,word)||containsPhrase(query,word+"s")));
+   if(!matched)continue;
+   const variants=glossary.get(name)||new Map();
+   variants.set(entry.plain,{term:entry.term,plain:entry.plain,source:entry.source,subject:group.subject,weight:matched.length});
+   glossary.set(name,variants);
+  }
+ }
+ const terms=[...glossary.values()].sort((a,b)=>b.values().next().value.weight-a.values().next().value.weight)
+  .slice(0,5).flatMap(group=>[...group.values()]);
+ return {simpler,changed:simpler!==input,terms};
+}
+
+function bindPlainEnglish(){
+ const input=document.getElementById("plainEnglishText");
+ const result=document.getElementById("plainEnglishResult");
+ input.oninput=()=>result.replaceChildren();
+ document.getElementById("plainEnglishForm").onsubmit=event=>{
+  event.preventDefault();
+  const value=input.value.trim();
+  if(!value){result.textContent="Paste the text you want explained.";input.focus();return;}
+  if(value.length>5000){result.textContent="Paste one passage of up to 5,000 characters.";return;}
+  const {simpler,changed,terms}=explainPastedText(value,DATA?.subjects||[]);
+  if(!changed&&!terms.length){
+   result.textContent="I can’t reliably simplify this passage with the available study materials. Try a shorter passage with a specific legal term.";
+   return;
+  }
+  result.innerHTML=(changed?'<h3>Simpler wording</h3><p>'+E(simpler)+'</p>':'')+
+   (terms.length?'<h3>Terms in your study bank</h3>'+terms.map(term=>
+    '<p><strong>'+E(term.term)+'</strong> · '+E(term.subject)+'<br>'+E(term.plain)+
+    (term.source?'<br><small class="sourceMeta">'+E(term.source)+'</small>':'')+'</p>').join(""):'')+
+   '<p class="sourceMeta">These wording changes and definitions do not decide how the rule applies to your facts.</p>';
+ };
+}
+
+const pastePanel='<details class="readSection questionDetails"><summary>Explain pasted text</summary>'+
+ '<form id="plainEnglishForm"><label class="findLabel" for="plainEnglishText">Paste a passage</label>'+
+ '<textarea id="plainEnglishText" rows="4" maxlength="5000" spellcheck="false"></textarea>'+
+ '<div class="studyActions"><button class="primaryButton" type="submit">Explain in plain English</button></div></form>'+
+ '<div id="plainEnglishResult" aria-live="polite"></div></details>';
+
 function submitSearch(){
  clearTimeout(inputTimer);
  visibleLimit=25;
@@ -571,7 +638,6 @@ function submitSearch(){
  show();
 }
 function render(preserve=false){
- if(!DATA)return;
  clearTimeout(inputTimer);
  document.body.classList.remove("focusMode","navOpen");
  if(!preserve){
@@ -582,7 +648,8 @@ function render(preserve=false){
   returnToQuestion=null;
   visibleLimit=25;
  }
- setScreen('<div class="findPage"><h1 class="pageTitle">'+(similarSource?'Similar questions':'Search')+'</h1>'+(returnToQuestion?'<button id="returnToQuestion" class="backButton">← Back to question</button>':'')+'<div class="searchPanel"><label class="findLabel" for="findQuery">Question, key facts or legal issue</label><textarea id="findQuery" rows="3" placeholder="e.g. Dec 2025 Q18, BF-D25-01 or ship arrest"></textarea><div class="findControls"><label><input id="findSubjectOnly" type="checkbox" '+(lastSubjectScope?"checked":"")+(subject?"":" disabled")+'> This subject only</label><label><input id="findAllPapers" type="checkbox" '+(lastAll?"checked":"")+'> Include both papers</label><button id="findNow" class="primaryButton">Search</button></div></div><div id="recordedAnswer" aria-live="polite"></div><div id="findResults" class="searchResults" aria-live="polite"></div><div id="findHistory"></div></div>');
+ setScreen('<div class="findPage"><h1 class="pageTitle">'+(similarSource?'Similar questions':'Search')+'</h1>'+pastePanel+(returnToQuestion?'<button id="returnToQuestion" class="backButton">← Back to question</button>':'')+'<div class="searchPanel"><label class="findLabel" for="findQuery">Question, key facts or legal issue</label><textarea id="findQuery" rows="3" placeholder="e.g. Dec 2025 Q18, BF-D25-01 or ship arrest"></textarea><div class="findControls"><label><input id="findSubjectOnly" type="checkbox" '+(lastSubjectScope?"checked":"")+(subject?"":" disabled")+'> This subject only</label><label><input id="findAllPapers" type="checkbox" '+(lastAll?"checked":"")+'> Include both papers</label><button id="findNow" class="primaryButton">Search</button></div></div><div id="recordedAnswer" aria-live="polite"></div><div id="findResults" class="searchResults" aria-live="polite"></div><div id="findHistory"></div></div>');
+ bindPlainEnglish();
  const backToQuestion=document.getElementById("returnToQuestion");
  if(backToQuestion)backToQuestion.onclick=returnToQuestion;
  const input=document.getElementById("findQuery");
