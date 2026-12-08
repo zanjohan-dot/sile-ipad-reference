@@ -56,6 +56,16 @@ function picker(){
  f.onchange=async()=>{const v=f.files&&f.files[0];try{if(v)await importFile(v)}catch(e){alert("Private tools import failed: "+e.message)}finally{f.remove()}};
  f.click();
 }
+const privateGroups={
+ BF:[["Listing and IPO","MBQT SPREAD DIST CATPROMO"],["Prospectus and investor eligibility","PROSEX AI PROSPECTUS"],["After listing","MORAT FLOAT BLACKOUT"]],
+ CG:[["Related-party and associate tests","IPT ASSOC30 IPT-TEST"],["Director independence","ID9 ID3FY INDEP"],["Disclosure and reporting deadlines","RPT DISCLOSE"]],
+ ICR:[["Scheme votes and protection","SCHEME"],["Statutory demands and winding up","SD WINDUP"],["Recoveries and creditor payouts","CLAWBACK SETOFF AVOID"],["Personal bankruptcy","DRS"]],
+ ADM:[["Identify the shipping claim","CLAIM LIEN"],["Can the ship be arrested or released?","GATEWAY BM5 SISTER SECURITY"]],
+ IP:[["Trade mark term and challenges","TMTERM TMNONUSE TMROUTE"],["Patent and copyright dates","PATTERM PATCLAIMS CRTERM"]],
+ MA:[["Takeover route, price and acceptance","AMBIT MGO PRICE ACCEPT ROUTE CONCERT"],["Takeover timetable and scheme votes","R22 SCHEME"]],
+ COMP:[["Which competition rule or merger threshold applies?","MERGER WHICH"],["Financial penalties","PENALTY CAP"]],
+ TAX:[["Income tax dates and shareholding tests","YA BP SST-CA SST-LOSS"],["Stamp duty amounts, deadlines and relief","SD-SHARES SD-DUE SD-RELIEF"],["GST and registration","GST-OUT GST-REG GST-OVR GST-VOL"],["Cross-border tax","WHT-ROY WHT-INT 10L"],["Corporate income, allowances and restructuring","CIT BC 19B 13W S32 34C"]]
+};
 function catalog(code){
  const a=loaded?window.CALCS.filter(x=>x.code===code):[];
  const d=loaded?window.DTOOLS.filter(x=>x.code===code):[];
@@ -67,12 +77,22 @@ function catalog(code){
   (loaded?'<p>53 calculators and 16 decision tools stored locally.</p>':
   '<p>Import the approved private tools file from Files to add more calculators and decision tools.</p>')+
   '<label class="calcField"><span>'+(loaded?"Replace verified package":"Choose verified private tools package")+'</span><input id="privateEngineImportFile" type="file" accept=".js,text/javascript,application/javascript"><small>Choose SILE_Private_Tools_2026-11-08.js from Files</small></label></details>';
- const calc=a.map(x=>'<button class="toolLaunch toolFinderCard" data-calc="'+E(x.id)+'"><span class="rowType">Calculator</span><strong>'+E(x.title)+'</strong><small>'+E(x.what||x.formula||"")+'</small>'+
+ const calc=x=>'<button class="toolLaunch toolFinderCard" data-calc="'+E(x.id)+'"><span class="rowType">Calculator</span><strong>'+E(x.title)+'</strong><small>'+E(x.what||x.formula||"")+'</small>'+
    (items(x.inputs).length?'<small><b>Enter</b> '+E(items(x.inputs).slice(0,3).map(field=>field.label).join(" · "))+'</small>':"")+
-   '<small><b>Gives you</b> Result and calculation steps</small></button>').join("");
- const dec=d.map(x=>'<button class="toolLaunch toolFinderCard" data-decision="'+E(x.id)+'"><span class="rowType">Guided checklist</span><strong>'+E(x.short||x.head)+'</strong><small>'+E(x.desc||"")+'</small><small><b>Gives you</b> Which rule to check and what facts you still need</small></button>').join("");
- const group=(title,cards,count)=>cards?'<details class="readSection" data-tool-category><summary>'+title+' ('+count+')</summary><div class="toolLaunchGrid">'+cards+'</div></details>':"";
- return finder+simulation+group("More calculators",calc,a.length)+group("More legal checklists",dec,d.length)+'</section>'+install;
+   '<small><b>Gives you</b> The result and working for this calculation</small></button>';
+ const dec=x=>'<button class="toolLaunch toolFinderCard" data-decision="'+E(x.id)+'"><span class="rowType">Guided checklist</span><strong>'+E(x.short||x.head)+'</strong><small>'+E(x.desc||"")+'</small><small><b>Enter</b> The facts requested at each step</small><small><b>Gives you</b> Which rule to check and what facts you still need</small></button>';
+ const privateCards=new Map([...a.map(x=>[x.id,calc(x)]),...d.map(x=>[x.id,dec(x)])]);
+ const group=(title,cards)=>cards.length?'<details class="readSection" data-tool-category><summary>'+E(title)+' ('+cards.length+')</summary><div class="toolLaunchGrid">'+cards.join("")+'</div></details>':"";
+ const grouped=(privateGroups[code]||[]).map(([title,ids])=>{
+  const cards=ids.split(" ").flatMap(id=>{
+   const key=code+"-"+id,card=privateCards.get(key);
+   privateCards.delete(key);
+   return card?[card]:[];
+  });
+  return group(title,cards);
+ }).join("");
+ const imported=grouped+group("Other imported tools",[...privateCards.values()]);
+ return finder+simulation+(imported?'<h3 class="sectionTitle">More tools from your installed package</h3>'+imported:"")+'</section>'+install;
 }
 function bind(){
  const screen=document.getElementById("screen");

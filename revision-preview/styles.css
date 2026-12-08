@@ -475,3 +475,13 @@ body.questionMode .screen {
 .toolFinderCard .rowType{display:inline-block;margin-top:0}
 .toolCategoryHint{display:block;margin:4px 0 0 1em;color:var(--muted);font-size:.85rem;font-weight:400}
 .toolFinder .toolLaunchGrid{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+
+.memorySection{margin-bottom:16px}
+.memoryGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:10px;align-items:start}
+.memoryCard{border:1px solid var(--line);border-radius:9px;padding:11px 13px;background:var(--surface,#fff)}
+.memoryCard summary{font-weight:750;cursor:pointer;line-height:1.4}
+.memoryCard summary .sourceMeta{display:block;margin-left:1em;font-weight:400}
+.memoryCard ul{margin:9px 0 0;padding-left:1.25em}
+.memoryCard li+li{margin-top:.55em}
+.memoryCard p.sourceMeta{margin-bottom:0;overflow-wrap:anywhere}
+.rowExcerpt mark{background:#fff0b3;color:#24201a;padding:0 2px;border-radius:3px}
