@@ -563,8 +563,10 @@ function openQuestion(q){
   questionDetails('Explain in Layman Terms',layman,'plainExplanation')+
   questionDetails('Explain Each Option',perOption,'optionExplanations')+
   questionDetails('Show Legal Authority',section('Authority',q.authority)+section('Course material',q.course_material)+section('Contact Session guidance',q.cs_guidance),'legalAuthority')+'</div>';
- const review='<div id="answerContent" class="questionReview" tabindex="-1">'+(q.tutor&&status==='PRACTICE'?tutorReview(q,perOption):rapid?explanation+resources:key+warning+answerNotes+resources+explanation)+source+'</div>';
- const similar='<div class="studyActions"><button id="findSimilar" class="secondaryButton">Find Similar Questions</button></div>';
+ const actions=excluded?'':window.SILESIM?.questionActions(q)||'';
+ const toolActions=actions?'<div class="studyActions">'+actions+'</div>':'';
+ const review='<div id="answerContent" class="questionReview" tabindex="-1">'+toolActions+section('Legal accuracy update',q.accuracy_note,'rule')+(q.tutor&&status==='PRACTICE'?tutorReview(q,perOption):rapid?explanation+resources:key+warning+answerNotes+resources+explanation)+source+'</div>';
+ const similar='<div class="studyActions"><button id="findSimilar" class="secondaryButton">Find Similar Questions</button>'+actions+'</div>';
  enterFocus();
  setScreen('<div class="reader questionReader" data-question-id="'+esc(q.id)+'">'+
 
@@ -592,24 +594,42 @@ function openQuestion(q){
   target.scrollIntoView({block:'start'});
   target.focus({preventScroll:true});
  };
- const related=$('#findSimilar');
- if(related)related.onclick=()=>{
+ function returnToReader(focusSelector){
   const back=$('#backBtn');
   const returnToResults=back.onclick;
   const label=back.innerHTML;
   const accessibleLabel=back.getAttribute("aria-label");
   const scroll=$('#screen').scrollTop;
-  const openPanels=$$('.questionReader details[open]').map(el=>el.id).filter(Boolean);
-  window.SILEFIND.findSimilar(q,()=>{
+  const details=$$('.questionReader details').map(el=>({open:el.open,hidden:el.hidden}));
+  const editable=$$('.questionReader input,.questionReader textarea,.questionReader select').map(el=>({value:el.value,checked:el.checked}));
+  const nextHidden=$('#nextTutor')?.hidden;
+  const feedback=['practiceFeedback','tutorResult','tutorMistake'].map(id=>[$('#'+id)?.textContent,$('#'+id)?.style.color]);
+  return ()=>{
    openQuestion(q);
-   $('#backBtn').innerHTML=label;
-   if(accessibleLabel)$('#backBtn').setAttribute('aria-label',accessibleLabel);
-   $('#backBtn').onclick=returnToResults;
-   for(const id of openPanels){const panel=document.getElementById(id);if(panel&&!(q.tutor&&id==='answerBlock'))panel.open=true;}
+   const restoredBack=$('#backBtn');
+   restoredBack.innerHTML=label;
+   if(accessibleLabel)restoredBack.setAttribute('aria-label',accessibleLabel);
+   restoredBack.onclick=returnToResults;
+   $$('.questionReader details').forEach((el,i)=>{Object.assign(el,details[i]);});
+   $$('.questionReader input,.questionReader textarea,.questionReader select').forEach((el,i)=>{
+    if(editable[i])Object.assign(el,editable[i]);
+   });
+   if(nextHidden!==undefined)$('#nextTutor').hidden=nextHidden;
+   ['practiceFeedback','tutorResult','tutorMistake'].forEach((id,i)=>{
+    const el=$('#'+id),[message,color]=feedback[i];
+    if(el&&message!==undefined){el.textContent=message;el.style.color=color||'';}
+   });
+   $(focusSelector)?.focus({preventScroll:true});
    $('#screen').scrollTop=scroll;
-   $('#findSimilar').focus({preventScroll:true});
-  });
- };
+  };
+ }
+ const related=$('#findSimilar');
+ if(related)related.onclick=()=>window.SILEFIND.findSimilar(q,returnToReader('#findSimilar'));
+ $$('[data-question-tool]').forEach(button=>button.onclick=()=>{
+  const id=button.dataset.questionTool;
+  const scope=button.closest('#answerContent')?'#answerContent ':'.questionReader > .studyActions ';
+  window.SILESIM.open(id,returnToReader(scope+'[data-question-tool="'+id+'"]'),q);
+ });
  $('#saveQuestionNote').onclick=async()=>{
   const feedback=$('#reviewFeedback');
   const entry={bookmarked:$('#questionBookmark').checked,note:$('#questionNote').value.trim()};
@@ -693,8 +713,8 @@ function openLesson(topicId){
 }
 function renderToolsContent(s){return window.SILETOOLS?.catalog(s.code)||'<p>Tools unavailable.</p>';}
 const SUBJECT_TOOL_GUIDES={
- BF:"Loan interest, borrowing costs and rights issues",
- CG:"Board independence and interested-person transactions",
+ BF:"Loan facilities, contract clauses, default, security and rights issues",
+ CG:"Board and committee composition, governance compliance and interested-person transactions",
  ICR:"Scheme votes, statutory demands, winding up, bankruptcy and creditor payouts",
  ADM:"Identify shipping claims, check ship arrest and split sale proceeds",
  IP:"Trade mark renewal, non-use and patent dates",
@@ -706,7 +726,12 @@ function renderTools(){
  if(!DATA)return;
  const s=currentSubject();if(s){activeTab='tools';renderSubjectDashboard();return}
  const subs=DATA.subjects.filter(x=>x.paper===paper);
- setScreen('<div class="paperHero"><div class="eyebrow">Private offline tools</div><h1 class="pageTitle">Calculators and guided legal tests</h1><p>Choose the subject that matches the facts in your question.</p><div class="subjectGrid">'+subs.map(x=>'<button class="subjectCard" data-select-tools="'+esc(x.code)+'"><div class="subjectCardTitle">'+esc(x.subject)+'</div><div class="subjectCardMeta">'+esc(SUBJECT_TOOL_GUIDES[x.code]||"Calculators and guided legal checks")+'</div></button>').join('')+'</div></div>');
+ setScreen('<div class="paperHero"><div class="eyebrow">Private offline tools</div><h1 class="pageTitle">Calculators and guided legal tests</h1><p>Choose the subject that matches the facts in your question.</p><div class="subjectGrid">'+subs.map(x=>'<button class="subjectCard" data-select-tools="'+esc(x.code)+'"><div class="subjectCardTitle">'+esc(x.subject)+'</div><div class="subjectCardMeta">'+esc(SUBJECT_TOOL_GUIDES[x.code]||"Calculators and guided legal checks")+'</div></button>').join('')+'</div></div>'+(window.SILESIM?.recent()||''));
+ window.SILESIM?.bind($('#screen'),(position,button)=>{
+  renderTools();
+  $('[data-simulation-topic="'+button.dataset.simulationTopic+'"]')?.focus({preventScroll:true});
+  $('#screen').scrollTop=position;
+ });
  $$('[data-select-tools]').forEach(b=>b.onclick=()=>{subject=b.dataset.selectTools;activeTab='tools';renderSubjects();updateContext();renderSubjectDashboard()});
 }
 
@@ -886,7 +911,7 @@ async function importStudyFile(file,report=()=>{}){
   },dataset);
   const bank=mergeStudyBank(dataset,practice);
   const records=flatten(bank);
-  const combined={...dataset,originalPractice:{format:PRACTICE_FORMAT,questions:practice}};
+  const combined={...dataset,originalPractice:{...embeddedPractice,format:PRACTICE_FORMAT,questions:practice}};
   const nextProgress=await dbPutAll([['dataset',combined]],revisionProgress);
   if(nextProgress)studyProgress=nextProgress;
   sourceBank=combined;
@@ -905,7 +930,7 @@ async function importStudyFile(file,report=()=>{}){
  }
 }
 function combinedStudyBank(){
- return {...sourceBank,originalPractice:{format:PRACTICE_FORMAT,questions:originalPractice},
+ return {...sourceBank,originalPractice:{...sourceBank.originalPractice,format:PRACTICE_FORMAT,questions:originalPractice},
   revisionProgress:studyProgress};
 }
 function backup(){

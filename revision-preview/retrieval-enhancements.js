@@ -18,7 +18,7 @@ const bankAllows=it=>!bankView||
   (!bankSource||questionCategory(it.obj)===bankSource));
 
 const HISTORY_KEY="sile_preview_search_history_v1";
-let inputTimer=null,visibleLimit=25,returnToQuestion=null;
+let inputTimer=null,visibleLimit=25,returnToQuestion=null,returnLabel="Back to question";
 function history(){
  try{
   const stored=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");
@@ -54,7 +54,7 @@ function showHistory(){
 function open(it,resultIndex,focusSelector){
  remember();
  const context={paper,subject,mode};
- const searchState={lastText,lastAll,lastSubjectScope,questionsOnly,bankView,bankPaper,bankSubject,bankSource,similarSource,visibleLimit,returnToQuestion};
+ const searchState={lastText,lastAll,lastSubjectScope,questionsOnly,bankView,bankPaper,bankSubject,bankSource,similarSource,visibleLimit,returnToQuestion,returnLabel};
  const scroll=document.getElementById("screen").scrollTop;
  subject=it.code;paper=it.paper;
  if(bankView&&questionCategory(it.obj)==="ORIGINAL_PRACTICE")mode="learn";
@@ -472,20 +472,25 @@ function showSimulationTools(){
  if(questionsOnly)return;
  const results=document.getElementById("findSimulationMatches");
  const ids=similarSource?[]:window.SILESIM.keysFor(lastText);
- results.hidden=!ids.length;
- results.innerHTML=ids.length?'<h2 class="sectionTitle">Related tools</h2><div class="toolLaunchGrid">'+window.SILESIM.buttons(ids)+'</div>':"";
+ const privateMatches=similarSource?"":window.SILETOOLS?.searchCards(lastText,lastSubjectScope?subject:null)||"";
+ const hasMatches=Boolean(ids.length||privateMatches);
+ results.hidden=!hasMatches;
+ results.innerHTML=hasMatches?'<h2 class="sectionTitle">Related tools</h2><div class="toolLaunchGrid">'+window.SILESIM.buttons(ids)+privateMatches+'</div>':"";
  const screen=document.getElementById("screen");
- window.SILESIM.bind(container,(position,button)=>{
+ const back=(position,button)=>{
   const openGroups=Array.from(container.querySelectorAll("details"),group=>group.open);
   const fromMenu=Boolean(button.closest("details"));
   render(true);
   const menu=document.getElementById("findSimulationMenu");
   document.querySelectorAll("#findSimulationTools details").forEach((group,i)=>{group.open=Boolean(openGroups[i]);});
   const area=fromMenu?menu:document.getElementById("findSimulationMatches");
-  const target=area.querySelector('[data-simulation-topic="'+button.dataset.simulationTopic+'"]');
+  const attr=button.hasAttribute("data-simulation-topic")?"data-simulation-topic":button.hasAttribute("data-calc")?"data-calc":"data-decision";
+  const target=[...area.querySelectorAll("["+attr+"]")].find(item=>item.getAttribute(attr)===button.getAttribute(attr));
   (target||document.getElementById("findQuery")).focus({preventScroll:true});
   screen.scrollTop=position;
- });
+ };
+ window.SILESIM.bind(container,back);
+ window.SILETOOLS?.bindPrivate(results,back);
 }
 function keywordSnippet(question, query){
  const terms=contentTokens(query);
@@ -815,7 +820,7 @@ function render(preserve=false){
   returnToQuestion=null;
   resetSearchState();
  }
- setScreen('<div class="findPage"><h1 class="pageTitle">'+(similarSource?'Similar questions':bankView?'Question bank':'Search')+'</h1>'+(returnToQuestion?'<button id="returnToQuestion" class="backButton">← Back to question</button>':'')+(bankView?questionBankFilters():"")+'<div class="searchPanel"><label class="findLabel" for="findQuery">'+(bankView?'Question or keywords':'Question, legal issue or text to explain')+'</label><textarea id="findQuery" rows="3" placeholder="Try: statutory demand 3 weeks, or paste a few words from a question"></textarea><div class="findControls"><button id="findNow" class="primaryButton" type="button">'+(bankView?'Find questions':'Search')+'</button><button id="resetFind" class="secondaryButton" type="button" aria-label="Reset search">Reset</button></div>'+(bankView?'':'<div class="findControls"><label><input id="findQuestionsOnly" type="checkbox" '+(questionsOnly?"checked":"")+'> Questions only</label><label><input id="findSubjectOnly" type="checkbox" '+(lastSubjectScope?"checked":"")+(subject?"":" disabled")+'> This subject only</label><label><input id="findAllPapers" type="checkbox" '+(lastAll?"checked":"")+'> Include both papers</label></div>')+'</div><div id="recordedAnswer" aria-live="polite"></div>'+(window.SILESIM?'<div id="findSimulationTools"><div id="findSimulationMatches" hidden></div><details id="findSimulationMenu" class="readSection"><summary>Calculators and checklists</summary>'+window.SILESIM.catalog()+'</details></div>':'')+'<div id="findResults" class="searchResults" aria-live="polite"></div><div id="findHistory"></div></div>');
+ setScreen('<div class="findPage"><h1 class="pageTitle">'+(similarSource?'Similar questions':bankView?'Question bank':'Search')+'</h1>'+(returnToQuestion?'<button id="returnToQuestion" class="backButton">← '+E(returnLabel)+'</button>':'')+(bankView?questionBankFilters():"")+'<div class="searchPanel"><label class="findLabel" for="findQuery">'+(bankView?'Question or keywords':'Question, legal issue or text to explain')+'</label><textarea id="findQuery" rows="3" placeholder="Try: statutory demand 3 weeks, or paste a few words from a question"></textarea><div class="findControls"><button id="findNow" class="primaryButton" type="button">'+(bankView?'Find questions':'Search')+'</button><button id="resetFind" class="secondaryButton" type="button" aria-label="Reset search">Reset</button></div>'+(bankView?'':'<div class="findControls"><label><input id="findQuestionsOnly" type="checkbox" '+(questionsOnly?"checked":"")+'> Questions only</label><label><input id="findSubjectOnly" type="checkbox" '+(lastSubjectScope?"checked":"")+(subject?"":" disabled")+'> This subject only</label><label><input id="findAllPapers" type="checkbox" '+(lastAll?"checked":"")+'> Include both papers</label></div>')+'</div><div id="recordedAnswer" aria-live="polite"></div>'+(window.SILESIM?'<div id="findSimulationTools"><div id="findSimulationMatches" hidden></div><details id="findSimulationMenu" class="readSection"><summary>Calculators and checklists</summary>'+window.SILESIM.catalog()+'</details></div>':'')+'<div id="findResults" class="searchResults" aria-live="polite"></div><div id="findHistory"></div></div>');
  const backToQuestion=document.getElementById("returnToQuestion");
  if(backToQuestion)backToQuestion.onclick=returnToQuestion;
  const input=document.getElementById("findQuery");
@@ -823,7 +828,6 @@ function render(preserve=false){
  input.oninput=e=>{
   lastText=e.target.value;
   similarSource=null;
-  returnToQuestion=null;
   visibleLimit=25;
   clearTimeout(inputTimer);
   inputTimer=setTimeout(show,170);
@@ -858,6 +862,15 @@ function render(preserve=false){
 }
 window.SILEFIND={
  render,
+ lookupPastQuestion:(id,back)=>{
+  bankView=false;
+  resetSearchState();
+  questionsOnly=true;
+  returnToQuestion=back;
+  returnLabel="Back to tool";
+  lastText=id;
+  render(true);
+ },
  openQuestionBank:()=>{
   if(!DATA){renderSetup();return;}
   bankView=true;
@@ -884,6 +897,7 @@ window.SILEFIND={
  findSimilar:(q,back)=>{
   bankView=false;
   returnToQuestion=back;
+  returnLabel="Back to question";
   similarSource=q;
   lastText=String(q.really_testing||q.tested_rule||q.stem||q.id);
   lastAll=true;

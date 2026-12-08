@@ -488,3 +488,21 @@ body.questionMode .screen {
 
 .findControls .bankFilter{display:grid;gap:4px;min-width:min(100%,145px)}
 .bankFilter select{font:inherit;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface,#fff);color:inherit}
+
+/* Exam tool inputs and results, including compact Split View. */
+.examField, .examFieldGroup { min-width: 0; }
+.examField[hidden], .examFieldGroup[hidden] { display: none; }
+.examFieldGroup { grid-column: 1 / -1; border: 1px solid var(--line); border-radius: 9px; padding: 12px; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: 12px; }
+.examFieldGroup legend { font-weight: 750; padding: 0 5px; }
+#simulationOutput dd { margin: 0 0 .8em; overflow-wrap: anywhere; }
+#simulationOutput .examResult-pass, #simulationOutput .examResult-fail, #simulationOutput .examResult-check { padding: .5em .65em; border-radius: 6px; }
+.examResult-pass { color: #155c37; background: #e8f7ef; }
+.examResult-fail { color: #912430; background: #fcecee; }
+.examResult-check { color: #59472b; background: #f8f2e4; }
+.examBoardBar { display: flex; height: 1.15em; gap: 2px; border-radius: 5px; overflow: hidden; }
+.examBoard-ed { background: #8250a1; }
+.examBoard-nined { background: #236d9b; }
+.examBoard-ined { background: #22745d; }
+.examBoardLegend { display: flex; flex-wrap: wrap; gap: .6em 1em; list-style: none; padding: 0; }
+.examBoardLegend li { display: flex; gap: .4em; align-items: center; }
+.examBoardLegend span { width: .75em; height: .75em; border-radius: 2px; }

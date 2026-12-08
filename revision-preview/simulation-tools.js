@@ -396,22 +396,66 @@
   paperTwo?.upgrade(topics);
   const paperTwoTools=paperTwo?.newTools||{};
 
+  const examTools=window.SILEEXAM?.tools||{};
+  const consolidated=new Set(["schemeVote","schemeAbstain","schemeTutor","schemeClasses","demandTutor","admiralty"]);
   function entries() {
-    const builtIn = [...Object.entries(paperOneTools),...Object.entries(paperTwoTools),...Object.entries(topics)];
+    const builtIn=Object.entries({...paperOneTools,...paperTwoTools,...topics,...examTools}).filter(([id])=>!consolidated.has(id)||Object.hasOwn(examTools,id));
     if(typeof extraTutorHTML!=="function")return builtIn;
-    return builtIn.concat(Object.entries(existing).map(([id,[group,title,match,plain,render]])=>
-      ["existing-"+id,{group,title,match,plain,render:render||(()=>extraTutorHTML(id))}]));
+    return builtIn.concat(Object.entries(existing).filter(([id])=>!consolidated.has(id)&&!Object.hasOwn(examTools,id))
+      .map(([id,[group,title,match,plain,render]])=>["existing-"+id,{group,title,match,plain,render:render||(()=>extraTutorHTML(id))}]));
   }
 
   function keysFor(query) {
-    return entries().filter(([,topic]) => topic.match.test(query)).map(([id])=>id);
+    const phrase=String(query||"").trim().toLowerCase();
+    if(!phrase)return [];
+    const reference=phrase.match(/^q(?:uestion\s+)?(\d+)$/);
+    return entries().filter(([,topic])=>topic.match.test(query)||topic.title.toLowerCase().includes(phrase)||
+      (reference&&topic.questions?.includes(Number(reference[1])))).map(([id])=>id);
+  }
+
+  const recentKey="sile_preview_recent_tools_v1";
+  function recentIds(){
+    try{
+      const ids=JSON.parse(localStorage.getItem(recentKey)||"[]");
+      return Array.isArray(ids)?ids.filter(id=>typeof id==="string").slice(0,5):[];
+    }catch(_){return [];}
+  }
+  function remember(id){
+    try{localStorage.setItem(recentKey,JSON.stringify([id,...recentIds().filter(key=>key!==id)].slice(0,5)));}catch(_){}
+  }
+  function recent(code){
+    const group=catalogGroups[code]?.[0];
+    const available=new Map(entries());
+    const ids=recentIds().filter(id=>available.has(id)&&(!group||available.get(id).group===group||
+      code==="ICR"&&available.get(id).group===insolvency));
+    return ids.length?'<section class="readSection"><h2>Recently used tools</h2><div class="toolLaunchGrid">'+buttons(ids)+'</div></section>':"";
+  }
+
+  function questionTools(question){
+    const original=String(question?.id||"").match(/^P1-(BF|CG|ICR|ADM)-9(\d\d)$/);
+    const numbered=original?Number(original[2]):null;
+    const exact=Object.entries(examTools).filter(([,tool])=>numbered&&tool.questions.includes(numbered)).map(([id])=>id);
+    return exact.length?exact:Object.entries(examTools).filter(([,tool])=>tool.topics.includes(question?.topic)&&tool.match.test(question?.stem||"")).map(([id])=>id);
+  }
+  function questionActions(question){
+    const available=new Map(entries());
+    return questionTools(question).map(id=>'<button type="button" class="secondaryButton" data-question-tool="'+esc(id)+'">Open tool · '+esc(available.get(id).title)+'</button>').join("");
+  }
+
+  function relatedQuestions(topic){
+    if(!topic.topics||typeof DATA==="undefined"||!DATA)return "";
+    const links=DATA.subjects.flatMap(subject=>subject.questions||[]).filter(question=>topic.topics.includes(question.topic)&&
+      String(question.category).toUpperCase()==="PAST"&&String(question.answer_status).toUpperCase()!=="EXCLUDED").slice(0,6);
+    return links.length?'<details class="readSection"><summary>Related past-year questions</summary><div class="dataActions">'+links.map(q=>
+      '<button type="button" class="secondaryButton" data-tool-past="'+esc(q.id)+'">'+esc(q.id)+'</button>').join("")+'</div></details>':"";
   }
 
   const insolvencyGroups = [
     ["Scheme votes and protection","Creditors are voting on a repayment deal, some abstain, a class objects, or you need the filing or approval dates.",
-     ["schemeTutor","schemeVote","schemeAbstain","schemeClasses","cram","schemeStages","lodgment","moratorium"]],
+     ["schemeClasses","cram","schemeStages","lodgment","moratorium"]],
     ["Statutory demands and winding up","A creditor served a demand, the company cannot pay, or you need to know if court permission is required.",
-     ["demandTutor","demand","crossclaim","cashflow","windingStages"]],
+     ["demand","crossclaim","cashflow","windingStages"]],
+    ["Judicial management","Check whether the company qualifies and whether a pending or entered process restricts an act.",["judicialEligibility","judicialStay"]],
     ["Recoveries and creditor payouts","Check an older transaction, work out who gets paid from the assets, or net debts owed both ways.",
      ["lookback","waterfall","setoff"]],
     ["Personal bankruptcy","Check the individual’s Singapore connection, restrictions or potential eligibility for a repayment plan.",
@@ -422,16 +466,18 @@
   const catalogGroups = {
     BF:["Banking & Fundraising",[
       ["Borrowing and loan costs","A borrower draws money and you need the interest or total cash cost.",["loanCost"]],
+      ["Facility mechanics and lender remedies","Identify facility clauses, borrowing capacity, security and default remedies.",["facility","clauseFinder","negativePledge","defaultRemedies","chargePool"]],
       ["Share issues and dilution","New shares are offered to existing holders and you need the effect on price or ownership.",["rightsPrice"]]
     ]],
     CG:["Corporate Governance",[
       ["Related-party transactions","A company deals with an interested person and you need to check announcement or approval thresholds.",["iptThresholds"]],
-      ["Board composition","You need to check how many directors are independent or non-executive.",["boardCount"]]
+      ["Board and committee composition","Check the chair, independent and non-executive counts and the committee’s own rules.",["boardCount","committees"]],
+      ["Governance obligations","Identify the applicable requirement and whether a variation needs disclosure.",["governanceCompliance","disclosure703"]]
     ]],
     ICR:["Insolvency & Corporate Restructuring",insolvencyGroups],
     ADM:["Admiralty",[
       ["Identify the shipping claim","A ship, cargo or service is involved and you need the right HCAJA claim category.",["claimCategory"]],
-      ["Can the ship be arrested?","You need to check the vessel, the liable person and their connection at the relevant dates.",["arrestTutor","admiralty"]],
+      ["Can the ship be arrested?","You need to check the vessel, the liable person and their connection at the relevant dates.",["arrestTutor"]],
       ["Who gets the ship sale money?","The vessel has been sold and creditors are competing for what is available.",["priorityTutor","admiraltyPriority"]]
     ]],
     IP:["Intellectual Property",[
@@ -452,7 +498,7 @@
     ]],
     TAX:["Taxation",[
       ["GST charged and payable","Work out the GST in a sale price and the balance after input tax.",["gstNet"]],
-      ["Company income tax","Work out the partial exemption and tax before rebates and credits.",["corporatePte"]]
+      ["Company income tax","Work out the partial exemption and tax before rebates and credits.",["corporatePte","shareholdingCarryForward"]]
     ]]
   };
 
@@ -532,6 +578,7 @@
       ];
       return '<button type="button" class="toolLaunch toolFinderCard" data-simulation-topic="'+id+'"><span class="rowType">'+esc(type)+'</span><strong>'+
         esc(topic.title)+'</strong><small>'+esc(topic.plain)+'</small>'+
+        (topic.keywords?'<small class="toolKeywords">'+esc(topic.keywords)+(topic.questions?.length?" · "+topic.questions.map(n=>"Q"+n).join(" · "):"")+'</small>':"")+
         (inputs?'<small><b>Enter</b> '+esc(inputs)+'</small>':"")+
         (result?'<small><b>Gives you</b> '+esc(result)+'</small>':"")+'</button>';
     }).join("");
@@ -562,6 +609,29 @@
       (f.optional ? '' : ' required')+'></label>';
   }
 
+  function formFields(fields){
+    let markup="", section;
+    for(const field of fields){
+      if(section!==field.section){
+        if(section)markup+="</fieldset>";
+        section=field.section;
+        if(section)markup+='<fieldset class="examFieldGroup"><legend>'+esc(section)+'</legend>';
+      }
+      markup+='<div class="examField" data-tool-field="'+esc(field.name)+'">'+fieldHTML(field)+'</div>';
+    }
+    return markup+(section?"</fieldset>":"");
+  }
+
+  function diagramHTML(boards){
+    return boards.map((b,i)=>{
+      const title=boards.length===1?"Board diagram":"Option "+String.fromCharCode(65+i)+" board";
+      const types=[["ed",b.ed,"ED"],["nined",b.nonind,"NINED"],["ined",b.ind,"INED"]];
+      return '<div class="examBoard"><h3>'+title+'</h3><div class="examBoardBar" aria-hidden="true">'+types.map(([kind,total])=>
+        total?'<span class="examBoard-'+kind+'" style="flex:'+total+'"></span>':"").join("")+
+        '</div><ul class="examBoardLegend">'+types.map(([kind,total,label])=>'<li><span class="examBoard-'+kind+'" aria-hidden="true"></span>'+label+" "+total+"</li>").join("")+"</ul></div>";
+    }).join("");
+  }
+
   function tutorPractice(topic) {
     const data=topic.tutor;
     if(!data)return "";
@@ -587,15 +657,28 @@
     });
   }
 
-  function open(id, back) {
+  function datasetExamples(id) {
+    const examples=typeof DATA==="undefined"?null:DATA?.simulationToolExamples?.[id];
+    return Array.isArray(examples)?examples.slice(0,20).filter(item=>typeof item?.label==="string"&&item.inputs&&
+      typeof item.inputs==="object"&&!Array.isArray(item.inputs)):[];
+  }
+
+  function examplesSelect(id,examples){
+    return examples.length?'<label class="calcField"><span>Worked example</span><select id="'+id+'"><option value="">General example</option>'+
+      examples.map((item,i)=>'<option value="'+i+'">'+esc(item.label)+'</option>').join("")+'</select></label>':"";
+  }
+
+  function open(id, back, question) {
     const topic = new Map(entries()).get(id);
     if (!topic) return;
-    document.body.classList.remove("navOpen");
-    const authorities=window.SILELAWS?.panel(id)||"";
+    remember(id);
+    document.body.classList.remove("navOpen","focusMode");
+    const authorities=window.SILELAWS?.panel(id)||"", examples=question?[]:datasetExamples(id);
     const intro='<div class="reader"><button id="simulationBack" type="button" class="backButton">← Back</button><h1 class="pageTitle">'+
       esc(topic.title)+'</h1>'+
       (topic.tutor?'<section class="readSection"><h2>A. The facts</h2><p>'+esc(topic.tutor.facts)+'</p></section>':'')+
-      '<section class="readSection"><h2>'+(topic.tutor?"B. In plain English":"In plain English")+'</h2><p>'+esc(topic.plain)+'</p></section>'+authorities;
+      '<section class="readSection"><h2>'+(topic.questions?"When to use this tool":topic.tutor?"B. In plain English":"In plain English")+'</h2><p>'+esc(topic.plain)+'</p>'+
+      (topic.keywords?'<p class="readerMeta">Question keywords · '+esc(topic.keywords)+'</p>'+(topic.questions?.length?'<p class="readerMeta">Simulation · '+topic.questions.map(n=>"Q"+n).join(", ")+'</p>':""):"")+'</section>'+authorities;
     if(topic.render){
       setScreen(intro+'<h2>Try it with these facts</h2>'+topic.render()+'</div>');
       document.getElementById("simulationBack").onclick=back;
@@ -604,41 +687,90 @@
     }
     const method=topic.tutor?'<section class="readSection"><h2>C. How to approach it</h2><ol class="numberedList">'+
       topic.tutor.method.map(step=>'<li>'+esc(step)+'</li>').join("")+'</ol></section><h2>D. Worked example</h2>':"";
-    setScreen(intro+method+'<div class="dataActions"><button type="button" id="simulationExample" class="secondaryButton">Load worked example</button></div>'+
-      '<h2>'+(topic.tutor?"E. Try it with your own facts":"Try it with your own facts")+'</h2><form id="simulationForm" class="calcForm">'+topic.fields.map(fieldHTML).join("")+
+    setScreen(intro+method+examplesSelect('simulationPreset',examples)+'<div class="dataActions"><button type="button" id="simulationExample" class="secondaryButton">Load worked example</button></div>'+
+      '<h2>'+(topic.tutor?"E. Try it with your own facts":"Try it with your own facts")+'</h2><form id="simulationForm" class="calcForm">'+formFields(topic.fields)+
       '<div class="dataActions"><button type="submit" class="primaryButton">'+(topic.fields.every(f=>f.type==="select") ? "Check next steps" : "Calculate")+
       '</button><button type="reset" class="secondaryButton">Reset</button></div></form>'+
       '<div id="simulationOutput" aria-live="polite"></div>'+
       (topic.steps ? '<section class="readSection"><h2>Transfer steps</h2><ol class="numberedList">'+topic.steps.map(step=>'<li>'+esc(step)+'</li>').join("")+'</ol></section>' : '')+
       '<section class="readSection"><h2>'+(topic.tutor?"G. Common mistake":"Common mistake")+'</h2><p>'+esc(topic.trap)+'</p></section>'+tutorPractice(topic)+
-      '<section class="readSection"><h2>Source and scope</h2><p>'+esc(topic.source)+'</p>'+
-      (topic.links ? '<ul class="bulletList">'+topic.links.map(([name,url])=>'<li><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(name)+'</a></li>').join("")+'</ul>' : '')+'</section></div>');
+      '<details class="readSection"><summary>Applicable legal rule and sources</summary><p>'+esc(topic.source)+'</p>'+
+      (topic.questions?'<p class="readerMeta">Use the legislation, Listing Rules and assumptions specified in your examination or course materials if they differ.</p>':"")+
+      (topic.links ? '<ul class="bulletList">'+topic.links.map(([name,url])=>'<li><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(name)+'</a></li>').join("")+'</ul>' : '')+'</details>'+relatedQuestions(topic)+'</div>');
     const form = document.getElementById("simulationForm");
     const output = document.getElementById("simulationOutput");
-    form.onsubmit = e => {
-      e.preventDefault();
-      try {
-        const values = Object.fromEntries(new FormData(form));
-        for (const field of topic.fields) {
-          const value = values[field.name];
-          if (field.type === "amount" && value !== undefined) values[field.name] = window.SILENUMBERS?.raw(value) ?? value;
-        }
-        const result = topic.calculate(values);
-        output.innerHTML =  '<section class="readSection"><h2>'+(topic.tutor?"F. ":"")+(topic.fields.every(f=>f.type==="select") ? "What to check" : "Result and working") +
-          '</h2><dl>'+result.map(([label,value])=>'<dt><strong>'+esc(label)+'</strong></dt><dd style="margin:0 0 0.8em">'+esc(value)+'</dd>').join("")+'</dl></section>';
-      } catch (error) {
-        output.textContent = error.message;
+    const controls=new Map(topic.fields.map(field=>[field.name,form.elements.namedItem(field.name)]));
+    function readValues(){
+      const values=Object.fromEntries([...controls].map(([key,input])=>[key,input.value]));
+      for(const field of topic.fields){
+        if(field.type==="amount")values[field.name]=window.SILENUMBERS?.raw(values[field.name])??values[field.name];
       }
-      output.scrollIntoView({ block: "nearest" });
-    };
-    form.addEventListener("input", () => output.replaceChildren());
-    form.addEventListener("reset", () => output.replaceChildren());
-    document.getElementById("simulationExample").onclick = () => {
-      topic.fields.forEach(f => {
-        form.elements.namedItem(f.name).value = f.type === "amount" ? window.SILENUMBERS?.format(f.example) ?? f.example : f.example;
+      return values;
+    }
+    function refreshFields(values){
+      for(const field of topic.fields){
+        const input=controls.get(field.name), active=!field.when||field.when(values);
+        input.disabled=!active;
+        input.closest("[data-tool-field]").hidden=!active;
+      }
+      form.querySelectorAll(".examFieldGroup").forEach(group=>{group.hidden=!group.querySelector("[data-tool-field]:not([hidden])");});
+    }
+    function showResult(scroll=false){
+      const values=readValues();
+      refreshFields(values);
+      if(!form.checkValidity()){
+        output.textContent="Complete the fields shown to see a result.";
+        return;
+      }
+      try {
+        const result=topic.calculate(values);
+        const diagram=topic.diagram?diagramHTML(topic.diagram(values)):"";
+        output.innerHTML='<section class="readSection"><h2>'+(topic.tutor?"F. ":"")+(topic.fields.every(f=>f.type==="select") ? "What to check" : "Result and working")+
+          '</h2>'+diagram+'<dl>'+result.map(([label,value,status])=>'<dt><strong>'+esc(label)+'</strong></dt><dd'+
+            (["pass","fail","check"].includes(status)?' class="examResult-'+status+'"':"")+'>'+esc(value)+'</dd>').join("")+'</dl></section>';
+      }catch(error){output.textContent=error.message;}
+      if(scroll)output.scrollIntoView({block:"nearest"});
+    }
+    form.onsubmit=e=>{e.preventDefault();showResult(true);};
+    form.addEventListener("input",()=>topic.questions?showResult():output.replaceChildren());
+    form.addEventListener("reset",()=>queueMicrotask(()=>{
+      refreshFields(readValues());
+      output.replaceChildren();
+    }));
+    const exampleButton=document.getElementById("simulationExample");
+    const sourceExample=question?.simulation?.calculator_example?.inputs;
+    const questionValues=sourceExample&&typeof sourceExample==="object"&&!Array.isArray(sourceExample)
+      ?topic.exampleInput?.(sourceExample)??sourceExample:null;
+    function loadExample(values={}){
+      topic.fields.forEach(field=>{
+        const example=values[field.name]??field.example??"";
+        const value=field.type==="select"&&typeof example==="boolean"?(example?"yes":"no"):String(example);
+        controls.get(field.name).value=field.type==="amount"?(window.SILENUMBERS?.format(value)??value):value;
       });
-      form.requestSubmit();
-    };
+      showResult();
+    }
+    const preset=document.getElementById("simulationPreset");
+    const loadSelected=()=>loadExample(questionValues??examples[preset?.value]?.inputs??{});
+    exampleButton.onclick=loadSelected;
+    if(preset)preset.onchange=loadSelected;
+    refreshFields(readValues());
+    if(questionValues){
+      exampleButton.textContent="Load question facts";
+      loadExample(questionValues);
+    }
+    document.querySelectorAll("[data-tool-past]").forEach(button=>{
+      button.onclick=()=>{
+        const saved=readValues();
+        const reopen=()=>{open(id,back,question);
+          Object.entries(saved).forEach(([key,value])=>{
+            const input=document.getElementById("simulationForm").elements.namedItem(key);
+            if(input)input.value=value;
+          });
+          document.getElementById("simulationForm").dispatchEvent(new Event("input"));
+        };
+        window.SILEFIND?.lookupPastQuestion(button.dataset.toolPast,reopen);
+      };
+    });
     document.getElementById("simulationBack").onclick = back;
     document.getElementById("simulationBack").focus();
     bindPractice(topic);
@@ -653,5 +785,5 @@
     });
   }
 
-  window.SILESIM = { keysFor, buttons, catalog, bind };
+  window.SILESIM = { keysFor, buttons, catalog, bind, recent, open, questionActions, datasetExamples, examplesSelect };
 })();
