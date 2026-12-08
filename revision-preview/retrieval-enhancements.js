@@ -519,6 +519,23 @@ function plainStudyNote(value){
  const excerpt=note.length>750?note.slice(0,note.lastIndexOf(" ",750)>0?note.lastIndexOf(" ",750):750)+"…":note;
  return '<div class="studyPlainNote"><h3>In plain English</h3><p>'+E(excerpt)+'</p></div>';
 }
+function teachingParagraph(label,value){
+ const content=text(value).trim();
+ return content?'<p><strong>'+E(label)+'</strong> '+E(content)+'</p>':"";
+}
+function teachingDetails(lesson, label, options={}){
+ if(!lesson)return "";
+ const {example,how_it_works,exam_trap_plain}=lesson.obj;
+ const steps=Array.isArray(how_it_works)?how_it_works.filter(step=>typeof step==="string"&&step.trim()).slice(0,5):[];
+ const worked=example?.facts&&example?.working&&example?.result&&example?.source?
+  '<details class="readSection"><summary>'+E(label)+'</summary>'+
+  teachingParagraph("What happened",example.facts)+teachingParagraph("How it works",example.working)+
+  teachingParagraph("Outcome in this example",example.result)+'<p class="sourceMeta">'+E(example.source)+'</p></details>':"";
+ return worked+(steps.length?'<details class="readSection"><summary>What to check</summary><ol class="numberedList">'+
+  steps.map(step=>'<li>'+E(step)+'</li>').join("")+'</ol></details>':"")+
+  (!options.hideTrap&&text(exam_trap_plain).trim()?'<details class="readSection"><summary>Common exam trap</summary>'+
+  '<p>'+E(text(exam_trap_plain))+'</p></details>':"");
+}
 function explanationQuery(value){
  return normalize(value).replace(/^(?:please )?(?:can you |could you |could u |can u )?(?:explain(?: to me)?(?: in (?:plain english|layman s terms|layman terms))?|what (?:does|do|is|are)|define) (?:what |the meaning of )?/,"")
   .replace(/ (?:mean|means|meaning|in plain english|in layman s terms|in layman terms|simply)(?: please)?$/,"")
@@ -531,7 +548,8 @@ function showVerifiedClaim(box){
  if(matches.length!==1)return false;
  const [{claim,lesson,question}]=matches;
  box.innerHTML='<section class="readSection questionKey"><h2>Answer from SILE materials</h2>'+
-  '<p><strong>'+E(claim.answer)+'</strong></p>'+plainStudyNote(claim.plain)+
+   '<p><strong>'+E(claim.answer)+'</strong></p>'+teachingParagraph("Why",claim.plain)+
+  teachingDetails(lesson,"See a worked example",{hideTrap:mode==="learn"})+
   '<details id="verifiedSource"><summary>Show SILE source</summary><p class="sourceMeta">'+
   E(claim.source.title+' · '+claim.source.locator)+'</p><blockquote>'+E(claim.source.passage)+'</blockquote></details>'+
   '<div class="studyActions"><button class="secondaryButton" id="openVerifiedLesson">Read related lesson</button>'+
@@ -573,7 +591,8 @@ function showStudyMatches(box){
  box.innerHTML='<section class="readSection"><h2>What your study bank says</h2>'+
   (lesson?'<h3>'+E(lesson.title)+'</h3>'+plainStudyNote(overview||rule)+
    (rule&&rule!==overview?'<p><strong>Relevant passage</strong> '+E(rule)+'</p>':''):'')+
-  '<p class="sourceMeta">This is related study material. Check the source for the facts and exceptions needed to answer your question.</p>'+
+  '<p class="sourceMeta">I found a related rule. The outcome depends on which facts and exceptions apply to your scenario.</p>'+
+  teachingDetails(lesson,"See a related worked example",{hideTrap:mode==="learn"})+
   related.map((hit,i)=>'<div class="studyActions">'+
    (hit.lesson?'<button class="secondaryButton" data-study-lesson="'+i+'">Read '+E(hit.title)+'</button>':'')+
    (hit.question?'<button class="secondaryButton" data-study-question="'+i+'">Open related question '+E(hit.question.obj.id)+'</button>':'')+'</div>').join("")+'</section>';
@@ -589,7 +608,16 @@ function showStudyMatches(box){
 }
 function showRecordedAnswer(box){
  const exact=lastMatches.filter(it=>it.type==="QUESTION"&&(it.idMatch||it.exact));
- if(!exact.length)return showVerifiedClaim(box)||showProvision(box)||showPlainSearch(box)||showStudyMatches(box);
+ if(!exact.length){
+  if(!lastText.trim())return false;
+  const expectedExplanation=explanationQuery(lastText)!==normalize(lastText);
+  const supported=showVerifiedClaim(box)||showProvision(box)||showPlainSearch(box)||showStudyMatches(box);
+  if(!supported&&expectedExplanation){
+   box.textContent="I couldn’t find a supported explanation in your study bank. Try the legal term, provision or question ID.";
+   return true;
+  }
+  return supported;
+ }
  if(exact.length>1){
   box.textContent="Several records match this wording. Use the question ID or choose a result.";
   return true;
@@ -656,27 +684,37 @@ function showProvision(box){
  return true;
 }
 
+function lookupDefinitions(query, glossary, allowed){
+ const variants=new Set([query,query.replace(/^(?:a|an|the) /,"")]);
+ for(const group of normalizedAliases)if(group.some(name=>variants.has(name)))group.forEach(name=>variants.add(name));
+ const exact=[...variants].flatMap(name=>glossary.get(name)||[]).filter(allowed);
+ return [...new Map(exact.map(entry=>[entry.plain,entry])).values()];
+}
+
 function showPlainSearch(box){
  const input=lastText.trim();
  if(!input||input.length>5000)return false;
  const query=explanationQuery(input);
  const allowed=group=>(lastAll||Number(group.paper)===paper)&&(!lastSubjectScope||!subject||group.code===subject);
- const variants=new Set([query,query.replace(/^(?:a|an|the) /,"")]);
- for(const group of normalizedAliases)if(group.some(name=>variants.has(name)))group.forEach(name=>variants.add(name));
  const gloss=getIndex().glossary;
- const exact=[...variants].flatMap(name=>gloss.get(name)||[]).filter(allowed);
- const definitions=[...new Map(exact.map(entry=>[entry.plain,entry])).values()];
+ const compare=normalize(input).match(/(?:^| )difference between (.+) and (.+?)(?: in (?:plain english|layman s terms|layman terms))?$/)||
+  query.match(/^(.+?) (?:versus|vs) (.+)$/);
+ const pair=compare?compare.slice(1).map(value=>lookupDefinitions(value,gloss,allowed)):[];
+ const hasPair=pair.length===2&&pair.every(matches=>matches.length===1)&&pair[0][0].plain!==pair[1][0].plain;
+ const definitions=hasPair?pair.flat():lookupDefinitions(query,gloss,allowed);
  const explicit=query!==normalize(input);
  const result=definitions.length?{changed:false,terms:[]}:explainPastedText(input,(DATA.subjects||[]).filter(allowed));
  const terms=definitions.length?definitions:explicit||input.length>=80?result.terms:[];
+ const mainLesson=definitions.length===1?getIndex().lessonDocs.get(definitions[0].topic)?.it:null;
  if(!terms.length&&!result.changed)return false;
- box.innerHTML='<section class="readSection"><h2>'+(definitions.length?'In plain English':'Help with the wording')+'</h2>'+
+ box.innerHTML='<section class="readSection"><h2>'+(hasPair?'The difference in plain English':definitions.length?'In plain English':'Help with the wording')+'</h2>'+
   (result.changed&&!definitions.length?'<h3>Simpler wording</h3><p>'+E(result.simpler)+'</p>':'')+
   terms.map((term,i)=>'<div class="conceptCard"><h3>'+E(term.term)+'</h3><p>'+E(term.plain)+'</p>'+
    (term.legal?'<p><strong>Legal meaning</strong> '+E(term.legal)+'</p>':'')+
    (term.source?'<p class="sourceMeta">'+E(term.source)+'</p>':'')+
    (getIndex().lessonDocs.get(term.topic)?'<button class="secondaryButton" data-plain-lesson="'+i+'">Read source lesson</button>':'')+'</div>').join("")+
-   (!definitions.length?'<p class="sourceMeta">These wording changes and definitions can help you read it. The search has no verified answer to apply to these facts.</p>':'')+'</section>';
+   (definitions.length?teachingDetails(mainLesson,"See a related worked example",{hideTrap:mode==="learn"}):
+    '<p class="sourceMeta">I can explain the terms I found. The study bank does not give a verified answer for these facts.</p>')+'</section>';
  box.querySelectorAll("[data-plain-lesson]").forEach(button=>{
   const i=Number(button.dataset.plainLesson);
   button.onclick=()=>open(getIndex().lessonDocs.get(terms[i].topic).it,undefined,'[data-plain-lesson="'+i+'"]');
