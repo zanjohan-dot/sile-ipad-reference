@@ -666,12 +666,22 @@ function openLesson(topicId){
    "Marked as understood. Now practise related questions.":"Marked for revision. Return after reviewing examples and questions.";
  });
 }
-function renderToolsContent(s){return (s.code==='ICR'?schemeVotingHTML()+schemeClassHTML('abstention19')+schemeClassHTML('multi21')+schemeClassHTML('multi22')+schemeClassHTML('cram')+schemeStagesHTML()+Object.keys(TUTOR_CALC).filter(k=>!k.startsWith('admiralty')).map(k=>extraTutorHTML(k)).join(''):s.code==='ADM'?extraTutorHTML('admiralty')+extraTutorHTML('admiraltyPriority'):'')+(window.SILETOOLS?window.SILETOOLS.catalog(s.code):'<p>Private tools unavailable.</p>')}
+function renderToolsContent(s){return window.SILETOOLS?.catalog(s.code)||'<p>Tools unavailable.</p>';}
+const SUBJECT_TOOL_GUIDES={
+ BF:"Loan interest, borrowing costs and rights issues",
+ CG:"Board independence and interested-person transactions",
+ ICR:"Scheme votes, statutory demands, winding up, bankruptcy and creditor payouts",
+ ADM:"Identify shipping claims, check ship arrest and split sale proceeds",
+ IP:"Trade mark renewal, non-use and patent dates",
+ MA:"Purchase price, share transfers and takeover deadlines",
+ COMP:"Market shares, merger concentration and competitive effects",
+ TAX:"GST, stamp duty and corporate tax"
+};
 function renderTools(){
  if(!DATA)return;
  const s=currentSubject();if(s){activeTab='tools';renderSubjectDashboard();return}
  const subs=DATA.subjects.filter(x=>x.paper===paper);
- setScreen('<div class="paperHero"><div class="eyebrow">Private offline tools</div><h1 class="pageTitle">Calculators and guided legal tests</h1><p>Select a subject to access its locally installed calculators and decision trees. Private source data and formula code are not on GitHub.</p><div class="subjectGrid">'+subs.map(x=>'<button class="subjectCard" data-select-tools="'+esc(x.code)+'"><div class="subjectCardTitle">'+esc(x.subject)+'</div><div class="subjectCardMeta">Open subject tools</div></button>').join('')+'</div></div>');
+ setScreen('<div class="paperHero"><div class="eyebrow">Private offline tools</div><h1 class="pageTitle">Calculators and guided legal tests</h1><p>Choose the subject that matches the facts in your question.</p><div class="subjectGrid">'+subs.map(x=>'<button class="subjectCard" data-select-tools="'+esc(x.code)+'"><div class="subjectCardTitle">'+esc(x.subject)+'</div><div class="subjectCardMeta">'+esc(SUBJECT_TOOL_GUIDES[x.code]||"Calculators and guided legal checks")+'</div></button>').join('')+'</div></div>');
  $$('[data-select-tools]').forEach(b=>b.onclick=()=>{subject=b.dataset.selectTools;activeTab='tools';renderSubjects();updateContext();renderSubjectDashboard()});
 }
 
