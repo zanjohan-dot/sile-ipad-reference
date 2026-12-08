@@ -521,9 +521,28 @@ function bindExtraTutor(){
 function tutorInline(value){
  return esc(value).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/`([^`\n]+)`/g,'<code>$1</code>');
 }
+const tutorSentences=typeof Intl.Segmenter==='function'?new Intl.Segmenter('en',{granularity:'sentence'}):null;
+function tutorParagraphs(value){
+ const labels=/(?<=\s)(?=(?:Step\s+\d+\s*[-–—:.]|Statement\s+[IVXLCDM]+\s*[:.)–—]|Option\s+[A-D]\s*[:.)–—]|(?:Conclusion|Result|Policy)\s*:))/gi;
+ return value.split(/\r?\n/).flatMap(line=>line.split(labels)).flatMap(line=>{
+  const text=line.trim();
+  if(!text)return [];
+  if(text.length<=220||!tutorSentences)return [text];
+  const chunks=[];
+  let current='';
+  for(const {segment} of tutorSentences.segment(text)){
+   if(current&&current.length+segment.length>205){
+    chunks.push(current.trim());current='';
+   }
+   current+=segment;
+  }
+  if(current.trim())chunks.push(current.trim());
+  return chunks;
+ });
+}
 function tutorBlocks(value,q){
  return asList(Array.isArray(value)?value:[value]).filter(x=>x!=null&&x!=='').map(x=>{
-  if(typeof x==='string')return x.split(/\n\s*\n/).map(p=>'<p class="coachingParagraph">'+tutorInline(p)+'</p>').join('');
+  if(typeof x==='string')return tutorParagraphs(x).map(p=>'<p class="coachingParagraph">'+tutorInline(p)+'</p>').join('');
   if(x&&Array.isArray(x.headers)&&Array.isArray(x.rows))return '<div class="coachingTable"><table><thead><tr>'+x.headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+x.rows.map(row=>'<tr>'+row.map(cell=>'<td>'+tutorInline(cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
   if(x&&x.calculator==='schemeVoting')return schemeVotingHTML();
   if(x&&x.calculator==='stages')return schemeStagesHTML();
@@ -564,20 +583,28 @@ function coachedReview(q,{rapid,answer,answerNotes,toolActions,source}){
   const content=tutorBlocks(item.blocks,q);
   const feedback=letters.includes('F')?'<p>Use the feedback above to compare the chosen option with the recorded analysis.</p>':'';
   const actions=(hasToolSection?/interactive|calculator|simulator|decision tool/i.test(item.title):letters.includes('D'))?toolActions:'';
-  return '<section class="readSection coachingSection">'+
+  return '<section class="readSection coachingSection" id="coaching-'+esc(letters[0])+'">'+
    '<h3>'+esc(letters.length>1?letters[0]+'–'+letters.at(-1):letters)+'. '+esc(item.title)+'</h3>'+
    content+feedback+(letters.includes('E')?options:'')+actions+'</section>';
  }).join('');
+ const destinations=[['C','Legal rule'],['D','Application'],['E','Options']].flatMap(([letter,label])=>{
+  const item=sections.find(section=>section.letters.includes(letter));
+  return item?['<a href="#coaching-'+esc(item.letters[0])+'">'+esc(label)+'</a>']:[];
+ });
+ const navigation=destinations.length?'<nav class="coachingJumps" aria-label="Jump within the explanation">'+destinations.join('')+'</nav>':'';
  const historical=coaching.historical?.length?questionDetails('Original Simulation attempt and score',tutorBlocks(coaching.historical,q),'coachingHistory'):'';
+ const audit=q.legalAudit20261209;
+ const sourceKey=audit?.sourceLimitation&&audit.publishedKey?
+  '<p class="coachingParagraph"><strong>Published sample key '+esc(audit.publishedKey)+'</strong> · This question remains unresolved for scoring.</p>':'';
  const legal=questionDetails('Legal authority and course sources',
   section('Authority',q.authority)+section('Course material',q.course_material)+section('Contact Session guidance',q.cs_guidance)+section('Answer basis',q.answer_basis)+source,'legalAuthority');
  return '<div id="questionReasoningStart" tabindex="-1" class="answerCoaching">'+
   '<section class="readSection coachingLead" id="plainExplanation"><h2>In plain English</h2>'+tutorBlocks(coaching.plain,q)+terms+'</section>'+
   '<section class="readSection coachingMark" id="tutorMark"><h2>Answer and feedback</h2><p><strong>'+esc(answer)+'</strong></p>'+
-  '<div class="provenanceStrip">'+answerClassification(q)+'</div>'+answerNotes+
+  '<div class="provenanceStrip">'+answerClassification(q)+'</div>'+sourceKey+answerNotes+
   '<p id="tutorResult" role="status"></p><p id="tutorMistake" class="coachingParagraph"></p></section>'+
   notes+'<details class="readSection questionDetails fullCoaching" id="fullCoaching"'+(rapid?'':' open')+
-  '><summary>Full A–J explanation and every option</summary>'+sectionBody+
+  '><summary>Full A–J explanation and every option</summary>'+navigation+sectionBody+
   '</details>'+historical+legal+'</div>';
 }
 
@@ -687,6 +714,11 @@ function openQuestion(q){
    $('#screen').scrollTop=scroll;
   };
  }
+ $$('.coachingJumps a').forEach(link=>link.onclick=event=>{
+  event.preventDefault();
+  const target=document.getElementById(link.hash.slice(1));
+  if(target){target.tabIndex=-1;target.scrollIntoView({block:'start'});target.focus({preventScroll:true});}
+ });
  const related=$('#findSimilar');
  if(related)related.onclick=()=>window.SILEFIND.findSimilar(q,returnToReader('#findSimilar'));
  $$('[data-question-tool]').forEach(button=>button.onclick=()=>{

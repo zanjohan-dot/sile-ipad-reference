@@ -523,3 +523,11 @@ body.questionMode .screen {
 .coachingFigure {margin:.75rem 0;}
 .coachingFigure figcaption {font-weight:600;}
 .coachingMark p:empty {display:none;}
+
+/* Short reading lines, distinct reasoning steps and section links on iPad. */
+.coachingLead,.coachingSection,.coachingMark {line-height:1.53;}
+.answerCoaching .coachingParagraph {max-width:66ch;margin:.55em 0 .85em;}
+.answerCoaching .coachingParagraph:last-child {margin-bottom:0;}
+.coachingSection {scroll-margin-top:.8rem;}
+.coachingJumps {display:flex;flex-wrap:wrap;gap:.55rem;margin:.65rem 0 1rem;}
+.coachingJumps a {display:inline-flex;align-items:center;min-height:44px;padding:.4rem .8rem;border:1px solid currentColor;border-radius:.55rem;}
