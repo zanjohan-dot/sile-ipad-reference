@@ -154,17 +154,265 @@
     }
   };
 
+  const choice = (name,label,example,options) => ({name,label,example,options,type:"select"});
+  const prompt = (name,label,example) => ({name,label,example,type:"text"});
+  const yesNo = (name,label,example="yes") => choice(name,label,example,[["yes","Yes"],["no","No"],["unknown","Unclear"]]);
+  const amount = (v,k) => {
+    const result = cents(v[k], k.replace(/([A-Z])/g," $1"));
+    if (result < 0) throw new Error("Enter zero or a positive number.");
+    return result;
+  };
+  const sharePrice = value => {
+    const raw=String(value).trim();
+    if(!/^\d{1,8}(?:\.\d{1,4})?$/.test(raw))throw new Error("Enter positive or zero prices with up to four decimal places.");
+    return Math.round(Number(raw)*10000);
+  };
+  const priceText = value => (value/10000).toLocaleString("en-SG",{style:"currency",currency:"SGD",currencyDisplay:"code",maximumFractionDigits:4});
+  const whole = (v,k) => {
+    const result=amount(v,k);
+    if(result%100)throw new Error("Enter a whole number for share or vote counts.");
+    return result/100;
+  };
+  const pct = (v,k) => {
+    const result=amount(v,k);
+    if(result>10000)throw new Error("Enter percentages from 0 to 100.");
+    return result;
+  };
+  const percent = n => (n/100).toFixed(2)+"%";
+  const list = (raw, label) => {
+    const values=String(raw??"").trim().split(/[;\n]+/).filter(value=>value.trim());
+    if(!values.length||values.length>60)throw new Error("Enter 1 to 60 "+label+" separated by semicolons.");
+    return values;
+  };
+  const contract="Original study illustration. Check the actual agreement, definitions, exceptions and procedure.";
+  const mas="Singapore Code on Take-overs and Mergers, June 2026 amended text";
+  const companies="Companies Act 1967, sections 26, 26A, 39 and 184.";
+  const spec=(group,title,match,plain,fields,calculate,trap,source=contract)=>({group,title,match,plain,fields,calculate,trap,source});
+  const deal="Buying a business", equity="Shareholder rights", exit="Deadlock and exit", offer="Public takeovers";
+  const threshold=(before,after,acquired)=>before<3000&&after>=3000?"30% crossing indicated":before>=3000&&before<=5000&&acquired>100?"Six-month acquisition trigger indicated":"Neither basic trigger is shown";
+  Object.assign(topics,{
+    structure:spec(deal,"Share purchase or asset purchase",/\b(?:share versus asset|asset purchase|asset acquisition|share purchase|share acquisition)\b/i,
+      "Buy shares and you buy the company that owns the business. Buy assets and you choose the assets and agreed liabilities that move across.",
+      [choice("route","What are you buying?","assets",[["shares","Shares in the company"],["assets","Selected business assets"]])],
+      v=>v.route==="shares"?[["What changes","Ownership of the company changes."],["What to check","Existing liabilities stay with the company. Review change-of-control provisions and approvals."]]:[["What changes","Identify which assets and assumed liabilities transfer."],["What to check","Check assignments, consents and any liabilities imposed by law."]],
+      "Check the transfer mechanism for each asset. A commercial deal can still need separate legal steps."),
+    locked:spec(deal,"Locked box and leakage",/\b(?:locked[ -]box|leakage)\b/i,
+      "The price is anchored to an earlier balance sheet. A leakage clause deals with value taken out of the target for the seller’s benefit after that date.",
+      [amountField("payment","Payment to seller group","120000"),amountField("permitted","Agreed permitted leakage","20000")],
+      v=>{const a=amount(v,"payment"),b=amount(v,"permitted");if(b>a)throw new Error("Permitted leakage cannot exceed this payment.");return [["Potential non-permitted leakage",money(a-b)],["Working",money(a)+" − "+money(b)+". Check that the payment falls within the definition."]];},
+      "A payment listed as permitted leakage can be allowed. Check the contract before treating the difference as recoverable."),
+    basket:spec(deal,"Warranty claims: de minimis, basket and cap",/\b(?:de minimis|basket|warranty claims?|liability cap)\b/i,
+      "Deal with small claims first. Add the qualifying claims, apply the basket, then check how much is left under the total liability cap.",
+      [prompt("claims","Claim amounts (SGD, separate with semicolons)","75000; 50000; 5000"),amountField("minimum","Minimum per claim","10000"),
+       amountField("basket","Aggregate basket","100000"),choice("type","Basket type","tipping",[["tipping","Tipping: recover the whole qualifying total"],["deductible","Deductible: recover only the excess"]]),
+       amountField("cap","Overall cap","120000"),amountField("paid","Payments already counted against cap","0")],
+      v=>{const minimum=amount(v,"minimum"),basket=amount(v,"basket"),cap=amount(v,"cap"),paid=amount(v,"paid");
+        const qualifying=list(v.claims,"claims").map(value=>amount({value},"value")).filter(value=>value>=minimum);
+        const total=qualifying.reduce((a,b)=>a+b,0), after=total>basket?(v.type==="tipping"?total:total-basket):0;
+        return [["Qualifying claims",qualifying.length+" totalling "+money(total)],["After basket",money(after)],["Remaining cap",money(Math.max(0,cap-paid))],["Illustrated recoverable amount",money(Math.min(after,Math.max(0,cap-paid)))]];},
+      "This example uses at least the per-claim minimum and strictly more than the aggregate basket. Read equality wording and exclusions in the actual clause."),
+    preemption:spec(equity,"ROFO and ROFR",/\b(?:rofo|rofr|right of first offer|right of first refusal|pre[ -]?emption)\b/i,
+      "A right of first offer gives the holder the first opportunity. A right of first refusal normally allows the holder to match a third-party offer.",
+      [choice("kind","Right in the agreement","rofr",[["rofo","Right of first offer"],["rofr","Right of first refusal"]]),yesNo("third","Is there a qualifying third-party offer?","no")],
+      v=>v.kind==="rofo"?[["Start here","Offer to the protected holder first, following the contract."],["Then","If the sale proceeds outside that process, check permitted terms, timing and any obligation to reoffer."]]:
+      [["Start here",v.third==="yes"?"Notify the protected holder and check the matching procedure.":"Check whether the trigger has occurred before beginning the matching process."],["Then","Check the matching deadline and which terms must match."]],
+      "Test the sequence and exact trigger before assuming a sale is permitted."),
+    tag:spec(equity,"Tag-along and drag-along",/\b(?:tag[ -]?along|drag[ -]?along|tag rights|drag rights)\b/i,
+      "Tag lets a protected holder join a sale. Drag can require other holders to sell if the clause’s conditions are met.",
+      [choice("right","Right to apply","tag",[["tag","Tag-along"],["drag","Drag-along"]]),yesNo("trigger","Are the contract’s trigger and notice requirements met?"),
+       amountField("shares","Shares covered by this right","1200"),amountField("price","Price per share","4")],
+      v=>{const n=whole(v,"shares"),p=amount(v,"price");if(!Number.isSafeInteger(n*p))throw new Error("Enter smaller amounts.");
+        return [["Effect",v.trigger!=="yes"?"Application remains unconfirmed.":v.right==="tag"?"The holder may exercise the right to join.":"The qualifying seller may require the other holder to sell under the clause."],["Gross proceeds if all covered shares sell",money(n*p)]];},
+      "Some clauses are proportional. Enter only the shares covered and check whether the consideration and terms must match."),
+    shareholderVote:spec(equity,"Shareholder voting and reserved matters",/\b(?:shareholder vot|reserved matter|investor consent)/i,
+      "A decision can need both enough shareholder votes and a particular investor’s separate consent.",
+      [amountField("forVotes","Votes for","70"),amountField("against","Votes against","30"),amountField("target","Required percentage of votes cast (at least)","65"),
+       choice("consent","Separate consent","missing",[["none","None required"],["given","Required and given"],["missing","Required and missing or unclear"]])],
+      v=>{const a=whole(v,"forVotes"),b=whole(v,"against"),target=pct(v,"target");if(!a&&!b)throw new Error("Enter at least one vote cast.");
+        return [["Votes in favour",percent(10000*a/(a+b))],["Illustrated result",BigInt(a)*10000n<BigInt(a+b)*BigInt(target)?"Voting threshold missed.":v.consent==="missing"?"Voting threshold met. Separate consent still needed.":"Voting and selected consent requirements met."]];},
+      "Check the denominator, quorum, abstentions and any class or investor veto. Use this only for a clause measured as at least a percentage of votes cast."),
+    board:spec(equity,"Board voting and veto",/\b(?:board vot|board veto|board representation|director votes)/i,
+      "A board seat gives a director a vote. A separate veto or required affirmative vote can affect the outcome even if most directors support it.",
+      [amountField("forVotes","Directors voting for","3"),amountField("against","Directors voting against","2"),
+       choice("veto","Required affirmative vote","missing",[["none","None required"],["given","Given"],["missing","Missing or unclear"]]),yesNo("quorum","Was quorum met?")],
+      v=>{const a=whole(v,"forVotes"),b=whole(v,"against");
+        return [["Ordinary majority of votes cast",a>b?"Met":"Not met"],["After separate checks",v.quorum!=="yes"?"Quorum is not established.":a<=b?"The ordinary majority is not met.":v.veto==="missing"?"Required affirmative vote remains outstanding.":"Illustrated voting requirements met."]];},
+      "Check the actual quorum, conflicts, any casting vote and the wording of the veto."),
+    dilution:spec(equity,"Shareholding dilution",/\b(?:dilution|dilut(?:e|ed)|new shares|pro rata subscription)\b/i,
+      "If the company issues more shares and you buy none, your share count stays the same while the total grows. Your percentage falls.",
+      [amountField("held","Shares you own before issue","200"),amountField("total","Total shares before issue","1000"),amountField("issued","Total new shares","500"),amountField("take","New shares you subscribe for","0")],
+      v=>{const held=whole(v,"held"),total=whole(v,"total"),issued=whole(v,"issued"),take=whole(v,"take");
+        if(!total||held>total||take>issued)throw new Error("Check the total and the shares held or subscribed.");
+        return [["Before issue",percent(10000*held/total)],["After issue",percent(10000*(held+take)/(total+issued))],["Working",(held+take)+" held ÷ "+(total+issued)+" issued shares"]];},
+      "Economic ownership and voting power may differ if the shares have different voting rights."),
+    amendment:spec(equity,"Constitution versus shareholders’ agreement amendment",/\b(?:constitution amendment|amend(?:ing)? the constitution|special resolution|sha amendment|amend(?:ing)? the sha|constitution versus)\b/i,
+      "The constitution is changed under company law. The shareholders’ agreement changes under its own contract terms.",
+      [choice("document","Which document?","constitution",[["constitution","Company constitution"],["sha","Shareholders’ agreement"]]),
+       amountField("forVotes","Eligible votes cast for","75"),amountField("against","Eligible votes cast against","25"),yesNo("consent","Is any separate or higher approval satisfied?","unknown")],
+      v=>{if(v.document==="sha")return [["Start with the clause","Check the shareholders’ agreement’s amendment terms and required signatories."],["Effect","A company special resolution alone does not vary the agreement."]];
+        const a=whole(v,"forVotes"),b=whole(v,"against");if(!a&&!b)throw new Error("Enter at least one vote cast.");
+        return [["Votes in favour",percent(10000*a/(a+b))+" (usual threshold is at least 75% of eligible votes cast)."],["What next",4*a<3*(a+b)?"The usual threshold is missed.":v.consent==="yes"?"Arithmetic threshold met. Check notice and procedure.":"Arithmetic threshold met. Check notice, entrenchment or separate approvals."]];},
+      "Special resolution procedure, class rights and entrenched provisions can matter. A shareholders’ agreement is a separate contract.",companies),
+    accession:spec(equity,"Shareholders’ agreement accession",/\b(?:sha accession|shareholders.? agreement accession|deed of accession|binding effect|future members)\b/i,
+      "A new member is bound by the registered constitution as a member. The shareholders’ agreement binds the people and entities that have joined it on its terms.",
+      [yesNo("signed","Has the incoming holder executed an effective accession?","no"),yesNo("company","Is the company itself a party to the agreement?","no")],
+      v=>[["Incoming holder",v.signed==="yes"?"Accession may bind the holder on its terms.":"Contractual accession is not established."],["Company",v.company==="yes"?"The company has contractual obligations to the extent agreed.":"Company participation in the contract is not established."]],
+      "Look at the parties, the transfer restrictions, and the exact accession or joinder requirements.",companies+" For contractual accession, check the signed agreement."),
+    deadlock:spec(exit,"Deadlock resolution",/\b(?:deadlock|board impasse|shareholder impasse)\b/i,
+      "A disagreement becomes a contractual deadlock only if it meets the agreed trigger. The clause usually tells you who must try to resolve it and what happens if they cannot.",
+      [yesNo("trigger","Has the contractual deadlock trigger been met?"),yesNo("escalated","Have the required escalation and waiting steps been completed?","no")],
+      v=>[["Where you are",v.trigger!=="yes"?"First identify the trigger and check the meeting or voting history.":v.escalated!=="yes"?"Follow the prescribed escalation and waiting steps first.":"Check which final mechanism the contract allows."],["What to read","Notice, timing, who may initiate, pricing and what happens if no party responds."]],
+      "A deadlock does not automatically create a buyout right."),
+    roulette:spec(exit,"Russian roulette buy-sell",/\b(?:russian roulette|shotgun clause)\b/i,
+      "One party names a price per share. The recipient can typically choose to buy the sender’s shares or sell its own at that price.",
+      [choice("action","Recipient’s choice","buy",[["buy","Buy sender’s stake"],["sell","Sell recipient’s stake"]]),amountField("sender","Sender’s shares","1000"),amountField("recipient","Recipient’s shares","600"),amountField("price","Price per share","12")],
+      v=>{const n=whole(v,v.action==="buy"?"sender":"recipient"),p=amount(v,"price");if(!Number.isSafeInteger(n*p))throw new Error("Enter smaller amounts.");return [["Buyer",v.action==="buy"?"Recipient":"Sender"],["Gross price",money(n*p)+" for "+n+" shares"]];},
+      "Check the response deadline, deemed election and funding. The person setting the price may end up on either side."),
+    shootout:spec(exit,"Texas shoot-out",/\b(?:texas shoot[ -]?out|sealed bids)\b/i,
+      "Each party submits a sealed bid. In the version illustrated here, the higher bidder buys the other party’s shares at the winning per-share bid.",
+      [amountField("a","First party’s bid per share","11"),amountField("b","Second party’s bid per share","13"),
+       amountField("heldA","First party’s shares","1200"),amountField("heldB","Second party’s shares","800")],
+      v=>{const a=amount(v,"a"),b=amount(v,"b"),n=whole(v,a>b?"heldB":"heldA");if(a===b)return [["Outcome","Tie. Follow the agreed tie-breaker."],["Working","Both bids are "+money(a)+" per share."]];
+        if(!Number.isSafeInteger(n*Math.max(a,b)))throw new Error("Enter smaller amounts.");return [["Buyer",a>b?"First party":"Second party"],["Gross price",money(n*Math.max(a,b))+" for "+n+" shares"]];},
+      "Some agreements have a different bidding process, price rule or tie-breaker."),
+    option:spec(exit,"Put and call options",/\b(?:put and call|put option|call option|exercise an option)\b/i,
+      "A put lets the option holder require someone to buy. A call lets the holder require someone to sell.",
+      [choice("kind","Option held","put",[["put","Put"],["call","Call"]]),yesNo("trigger","Have the trigger and exercise requirements been met?"),amountField("shares","Shares covered","500"),amountField("price","Agreed exercise price per share","14")],
+      v=>{const n=whole(v,"shares"),p=amount(v,"price");if(!Number.isSafeInteger(n*p))throw new Error("Enter smaller amounts.");return [["Who buys if validly exercised?",v.kind==="put"?"The counterparty.":"The holder."],["Illustrated exercise price",v.trigger==="yes"?money(n*p):"Exercise is unconfirmed. Gross price if valid: "+money(n*p)]];},
+      "A trigger and valid exercise are separate. Check price adjustments, notice and timing."),
+    mgo:spec(offer,"Mandatory general offer threshold",/\b(?:mgo|mandatory general offer|30% crossing)\b/i,
+      "Check whether the acquisition takes the buyer and its concert parties to at least 30%. If they already hold 30% to 50%, check acquisitions across six months.",
+      [amountField("before","Combined voting rights before acquisition (%)","29.50"),amountField("after","Combined voting rights after acquisition (%)","30.00"),amountField("acquired","Voting rights acquired in relevant six months (%)","0.50")],
+      v=>{const before=pct(v,"before"),after=pct(v,"after"),acquired=pct(v,"acquired");return [["Basic threshold screen",threshold(before,after,acquired)],["Working",percent(before)+" before → "+percent(after)+" after. Relevant acquisitions: "+percent(acquired)+"."]];},
+      "This screens basic acquisition triggers only. Check Code scope, concert group changes, individual and subgroup triggers, and any waiver or exception.",mas+", Rule 14.1."),
+    creep:spec(offer,"Six-month cumulative acquisitions",/\b(?:six[ -]month cumulative|six[ -]month acquisitions|creeping|creep limit|cumulative acquisition)\b/i,
+      "In the 30%–50% band, add the qualifying acquisitions in the relevant six-month window. The threshold is more than one percentage point.",
+      [amountField("before","Combined holding immediately before latest acquisition (%)","43"),
+       prompt("purchases","Qualifying acquisitions in that window (%, separated by semicolons)","0.40; 0.35; 0.30")],
+      v=>{const b=pct(v,"before"),a=list(v.purchases,"acquisitions").map(x=>pct({value:x},"value")).reduce((sum,x)=>sum+x,0);
+        if(a>10000)throw new Error("The acquisition percentages exceed 100%.");return [["Combined acquisitions",percent(a)],["Creeping screen",b>=3000&&b<=5000?(a>100?"More than 1%: basic trigger indicated.":"1% or less: basic creeping trigger not shown."):"Outside the illustrated 30% to 50% band. Check the separate 30% test."]];},
+      "Enter acquisitions within the applicable window. Do not assume sales cancel acquisitions or that every transaction uses the same denominator.",mas+", Rule 14.1."),
+    concert:spec(offer,"Concert-party voting rights",/\b(?:concert[ -]part(?:y|ies)|concert[ -]party aggregation|acting in concert)\b/i,
+      "People treated as acting in concert can have their voting rights counted together. First decide who belongs in the group, then add up their separate holdings.",
+      [prompt("holdings","Separate group holdings (%, separated by semicolons)","19; 8; 4")],
+      v=>{const parts=list(v.holdings,"holdings").map(x=>pct({value:x},"value")),sum=parts.reduce((a,b)=>a+b,0);
+        if(sum>10000)throw new Error("The holdings exceed 100% of voting rights. Check overlap and denominators.");return [["Combined holding",percent(sum)],["Working",parts.map(percent).join(" + ")+". Check what acquisition, if any, changed the holding."]];},
+      "Do not double-count the same voting rights. A combined percentage alone cannot establish that parties are in concert or that an offer is triggered.",mas+", Definitions and Rule 14.1."),
+    offerPrice:spec(offer,"MGO and VGO minimum offer price",/\b(?:offer price|minimum consideration|minimum offer|vgo price|mgo price)\b/i,
+      "Look for the highest qualifying price paid by the offeror or its concert parties. The basic look-back differs between mandatory and voluntary offers.",
+      [choice("kind","Offer type","mandatory",[["mandatory","Mandatory general offer"],["voluntary","Voluntary general offer"]]),
+       prompt("prices","Qualifying prices per share in the applicable window (separate with semicolons)","1.12; 1.25; 1.20")],
+      v=>{const p=list(v.prices,"prices").map(sharePrice);return [["Illustrated price floor",priceText(Math.max(...p))+" per share"],["Which prices belong?",v.kind==="mandatory"?"Use qualifying purchases during the offer period and the six months before the start of that period.":"Use qualifying purchases during the offer period and the three months before the start of that period for the basic voluntary price rule."]];},
+      "Select the correct period and check consideration form, later purchases, special deals and any Council directions separately.",mas+", Rules 14.3, 15.2, 17, 20 and 21."),
+    acceptance:spec(offer,"General offer acceptance threshold",/\b(?:acceptance threshold|acceptance calculator|more than 50%|offer acceptances)\b/i,
+      "Count voting rights already held or acquired by the offeror and its concert parties, then add valid acceptances without double-counting.",
+      [amountField("total","Total voting shares in denominator","10000"),amountField("held","Voting shares already held or acquired","3500"),
+       amountField("accepted","Additional valid acceptances","1500"),choice("kind","Offer condition to test","basic",[["basic","Basic more-than-50% condition"],["higher","Voluntary offer with a higher, stated threshold"]]),
+       amountField("target","Higher threshold (%) if selected","75")],
+      v=>{const n=whole(v,"total"),h=whole(v,"held")+whole(v,"accepted"),higher=v.kind==="higher",p=higher?pct(v,"target"):5000;
+        if(!n||h>n||higher&&p<=5000)throw new Error("Check total votes, valid acceptances and the selected threshold.");
+        const pass=higher?BigInt(h)*10000n>=BigInt(n)*BigInt(p):h*2>n;
+        return [["Combined voting rights",percent(10000*h/n)],["Illustrated threshold",pass?"Met.":"Not met."],["Working",h+" voting shares out of "+n+(higher?", tested at or above "+percent(p)+".":", tested strictly above 50%.")]];},
+      "Exactly 50% is short of more than 50%. Apply the voluntary offer’s actual wording and any separate conditions.",mas+", Rules 14.2 and 15.1."),
+    conditions:spec(offer,"MGO versus VGO offer conditions",/\b(?:offer conditions|mgo versus vgo|mgo vs vgo|mandatory versus voluntary|voluntary general offer)\b/i,
+      "A mandatory offer comes from a Code trigger. The Code restricts the conditions an offeror can attach. A voluntary offer has greater scope to set permitted conditions.",
+      [choice("kind","Offer type","mgo",[["mgo","Mandatory"],["vgo","Voluntary"]]),choice("condition","Condition to check","extra",[["accept","Acceptance condition"],["extra","Additional condition"]])],
+      v=>v.kind==="mgo"?[["Basic position",v.condition==="accept"?"Test whether the combined voting rights exceed 50%.":"Check Rule 14.2 and any required Council consent before adding a condition."],["Next check","Confirm the trigger, terms and any exception."]]:
+      [["Basic position",v.condition==="accept"?"Start with Rule 15.1 and the actual acceptance threshold in the offer.":"Check whether the additional condition is permissible and objectively framed."],["Next check","Confirm any Council consent and the actual offer terms."]],
+      "The label mandatory or voluntary changes which conditions to check, even if the same transaction numbers appear.",mas+", Rules 14.2 and 15.1."),
+    extension:spec(offer,"Offer closing extension",/\b(?:offer closing extension|offer extension|day 60 extension|rule 22\.6|no extension)\b/i,
+      "An acceptance condition, a scheduled closing date and the actual last day for acceptance are separate. Under the ordinary Rule 22.6 route, start with the date the offer would otherwise have closed.",
+      [dateField("close","Date offer would otherwise have closed","2026-11-17"),
+       choice("facts","Acceptance and notice facts","ordinary",[["ordinary","Unconditional as to acceptances; ordinary Rule 22.6 applies"],["notice","A qualifying prior no-extension notice may apply"],["unknown","Still conditional or facts unclear"]])],
+      v=>{const close=date(v.close,"scheduled closing");return [["Illustrated earliest date under Rule 22.6",v.facts==="ordinary"?plusDays(close,14):"A 14-day extension is not established by these facts."],["What to verify","Read the actual closing announcement and any prior notice, restrictions or permission from the Council."]];},
+      "Count from the date the offer would otherwise have closed under the ordinary rule. Day 60 answers a different question.",mas+", Rules 22.4–22.7 and 22.9.")
+  });
+
+  Object.assign(topics.price,{group:deal});
+  Object.assign(topics.shares,{group:deal});
+  Object.assign(topics.claims,{group:deal});
+  Object.assign(topics.takeover,{group:offer});
+
+  const insolvency = "Schemes and insolvency", admiralty = "Admiralty";
+  const categories={
+    ownership:"s 3(1)(a) · possession or ownership",
+    mortgage:"s 3(1)(c) · ship mortgage or charge",
+    collision:"s 3(1)(d) · damage done by a ship",
+    cargo:"s 3(1)(g) · loss of or damage to goods carried in a ship",
+    hire:"s 3(1)(h) · carriage agreement or use or hire of a ship",
+    supplies:"s 3(1)(l) · supplies for operation or maintenance",
+    repairs:"s 3(1)(m) · construction, repair, equipment or dock charges",
+    wages:"s 3(1)(n) · qualifying crew wages"
+  };
+  topics.claimCategory=spec(admiralty,"Admiralty claim identification",/admiralty claim|hcaja|claim category|s 3\(1\)|bunker supplies|crew wages/i,
+    "Identify what the claimant is actually claiming. A claim about cargo damage uses a different statutory category from an unpaid supply or repair bill.",
+    [choice("claim","Which describes the claim?","supplies",[["ownership","Possession or ownership of a ship"],["mortgage","Ship mortgage or charge"],
+      ["collision","Damage done by a ship"],["cargo","Lost or damaged cargo"],["hire","Carriage or ship hire agreement"],["supplies","Supplies to operate or maintain a ship"],
+      ["repairs","Repairs, construction, equipment or dock charges"],["wages","Crew wages"],["other","Different claim or unclear facts"]])],
+    v=>[["Starting category",categories[v.claim]||"Check the full section 3(1) list and the pleaded facts."],["Next question","Check the applicable section 4 route before concluding whether an action in rem is available."]],
+    "A matching section 3 category does not itself establish a right to arrest a ship. More than one category may be relevant.",
+    "High Court (Admiralty Jurisdiction) Act 1961, sections 3 and 4.");
+  topics.claimCategory.links=[["High Court (Admiralty Jurisdiction) Act, section 3","https://sso.agc.gov.sg/Act/HCAJA1961?ProvIds=pr3-"]];
+  const masRef="https://www.mas.gov.sg/-/media/mas-media-library/securities-industry-council/2025-code-consultation/code-response-2026/annex-2--marked-up-text-of-amended-code-june-2026.pdf";
+  for(const id of ["mgo","creep","concert","offerPrice","acceptance","conditions","extension"]){
+    topics[id].links=[["MAS Take-over Code",masRef]];
+  }
+  for(const id of ["amendment","accession"]){
+    topics[id].links=[["Companies Act", "https://sso.agc.gov.sg/Act/CoA1967?ProvIds=pr26-%2Cpr26A-%2Cpr39-%2Cpr184-"]];
+  }
+  const existing = {
+    schemeVote:[insolvency,"Scheme voting thresholds",/scheme vot|number and value|headcount/i,"Count the people and the value separately. A majority by headcount does not necessarily carry three-quarters of the value.",()=>schemeVotingHTML()],
+    schemeAbstain:[insolvency,"Scheme vote and abstentions",/scheme.*abstain|abstention/i,"Check which claims count as votes cast before choosing your denominator.",()=>schemeClassHTML("abstention19")],
+    schemeClasses:[insolvency,"Scheme voting by class",/scheme.*class|class vot/i,"Assess each class on its own before asking whether the court can bind a dissenting class.",()=>schemeClassHTML("multi21")+schemeClassHTML("multi22")],
+    cram:[insolvency,"Cross-class cram-down",/cram[ -]?down|dissenting class/i,"A class can reject the scheme even when the overall vote looks strong. Use the separate court route and its conditions.",()=>schemeClassHTML("cram")],
+    schemeStages:[insolvency,"Scheme voting, sanction and lodgment",/court sanction|scheme stages|vote court lodge/i,"The creditors’ vote, the court’s sanction and lodgment answer different questions. Work through them in order.",()=>schemeStagesHTML()],
+    lodgment:[insolvency,"Scheme effective date",/scheme effective|scheme lodg/i,"Ask when the court order was lodged and whether it specifies an earlier effective date."],
+    moratorium:[insolvency,"Automatic scheme moratorium",/moratorium|automatic stay/i,"A moratorium pauses certain steps. Check the filing date, qualification requirements and whether there was earlier protection."],
+    demand:[insolvency,"Statutory demand threshold and period",/statutory demand|21 days/i,"Check whose debt it is, how much is due and how long has passed since service."],
+    crossclaim:[insolvency,"Genuine substantial cross-claim",/cross[ -]?claim/i,"Compare the amount of the genuine cross-claim with the petition debt."],
+    cashflow:[insolvency,"Cash-flow insolvency",/cash[ -]?flow insolvency|ability to pay/i,"Compare what can realistically be collected with what comes due, and check the timing."],
+    windingStages:[insolvency,"Winding-up stages and permission",/winding[ -]?up stage|court permission/i,"Check whether there is only an application, a restraint, an appointment or an order."],
+    lookback:[insolvency,"Antecedent transaction timing",/antecedent|look[ -]?back|connected preference|undervalue/i,"Identify the type of transaction and the statutory reference date first. Then work back for the relevant period."],
+    bankruptcyJurisdiction:[insolvency,"Individual bankruptcy jurisdiction",/bankruptcy jurisdiction|domicile.*bankrupt/i,"Look for a qualifying connection with Singapore before moving to the other bankruptcy conditions."],
+    bankruptRestrictions:[insolvency,"Undischarged bankrupt restrictions",/undischarged|bankruptcy restrictions/i,"Start with the activity. Credit, travel and legal proceedings can have different requirements."],
+    drs:[insolvency,"Debt Repayment Scheme screening",/\bdrs\b|debt repayment scheme/i,"Add the qualifying debts and use the other conditions to screen. Approval and suitability are further steps."],
+    recognition:[insolvency,"Cross-border recognition and relief",/cross[ -]?border insolvency|foreign proceeding|\bcomi\b|recognition and relief/i,"Identify the foreign proceeding and distinguish the debtor’s main centre of interests from a local establishment."],
+    connection:[insolvency,"Foreign company substantial connection",/substantial connection|foreign company/i,"Use the facts to identify links to Singapore. The number of links does not decide the legal question."],
+    waterfall:[insolvency,"Liquidation distribution waterfall",/liquidation distribution|liquidation waterfall|pari passu|ordinary creditor/i,"Pay claims in the order assumed by the illustration. Share what remains proportionately within the same rank."],
+    setoff:[insolvency,"Insolvency set-off",/set[ -]?off/i,"Net qualifying debts between the same parties in the same capacity. Transactions involving other people stay separate."],
+    admiralty:[admiralty,"Action in rem gateway checker",/action in rem|ship arrest|sister ship|bunga melati|s 4\(4\)/i,"First identify the claim and the person liable. Then check their connection to the ship at the dates that matter."],
+    admiraltyPriority:[admiralty,"Admiralty distribution priorities",/admiralty priorit|maritime priorit|ship sale proceeds/i,"Start with sale proceeds and follow the order of claims in the illustration. A higher rank does not guarantee full payment."]
+  };
+
+  function entries() {
+    const builtIn = Object.entries(topics);
+    if(typeof extraTutorHTML!=="function")return builtIn;
+    return builtIn.concat(Object.entries(existing).map(([id,[group,title,match,plain,render]])=>
+      ["existing-"+id,{group,title,match,plain,render:render||(()=>extraTutorHTML(id))}]));
+  }
+
   function keysFor(query) {
-    return Object.keys(topics).filter(id => topics[id].match.test(query));
+    return entries().filter(([,topic]) => topic.match.test(query)).map(([id])=>id);
   }
 
   function buttons(ids) {
-    return ids.map(id => '<button type="button" class="toolLaunch" data-simulation-topic="'+id+'"><strong>'+
-      esc(topics[id].title)+'</strong><small>'+esc(topics[id].fields[0].type === "select" ? "Guided checklist" : "Offline calculator")+'</small></button>').join("");
+    const tools=new Map(entries());
+    return ids.map(id => {
+      const topic=tools.get(id);
+      if(!topic)return "";
+      const type=topic.render?"Offline study tool":topic.fields.some(f=>f.type!=="select")?"Offline calculator":"Guided checklist";
+      return '<button type="button" class="toolLaunch" data-simulation-topic="'+id+'"><strong>'+
+        esc(topic.title)+'</strong><small>'+esc(type)+'</small></button>';
+    }).join("");
   }
 
-  function catalog() {
-    return '<section class="readSection"><h2>M&A simulation tools</h2><div class="toolLaunchGrid">'+buttons(Object.keys(topics))+'</div></section>';
+  function catalog(code) {
+    const all=entries(), groups=[deal,equity,exit,offer,insolvency,admiralty];
+    const show=code==="MA"?groups.slice(0,4):code==="ICR"?[insolvency]:code==="ADM"?[admiralty]:groups;
+    return '<div class="simulationCatalog">'+show.map(group=>{
+      const cards=all.filter(([,topic])=>topic.group===group).map(([id])=>id);
+      return cards.length?'<details class="readSection"><summary>'+esc(group)+' ('+cards.length+')</summary><div class="toolLaunchGrid">'+buttons(cards)+'</div></details>':"";
+    }).join("")+'</div>';
   }
 
   function fieldHTML(f) {
@@ -174,19 +422,26 @@
       return '<label class="calcField">'+label+'<select'+name+'>'+f.options.map(([value, title]) =>
         '<option value="'+value+'">'+esc(title)+'</option>').join("")+'</select></label>';
     }
-    return '<label class="calcField">'+label+'<input'+name+(f.type === "date" ? ' type="date"' : ' inputmode="decimal" autocomplete="off"')+
+    return '<label class="calcField">'+label+'<input'+name+(f.type === "date" ? ' type="date"' : f.type === "amount" ? ' inputmode="decimal" autocomplete="off"' : ' autocomplete="off"')+
       (f.optional ? '' : ' required')+'></label>';
   }
 
   function open(id, back) {
-    const topic = topics[id];
+    const topic = new Map(entries()).get(id);
     if (!topic) return;
     document.body.classList.remove("navOpen");
-    setScreen('<div class="reader"><button id="simulationBack" type="button" class="backButton">← Back</button><h1 class="pageTitle">'+
-      esc(topic.title)+'</h1><section class="readSection"><h2>In plain English</h2><p>'+esc(topic.plain)+'</p></section>'+
-      '<form id="simulationForm" class="calcForm">'+topic.fields.map(fieldHTML).join("")+
-      '<div class="dataActions"><button type="submit" class="primaryButton">'+(id === "claims" ? "Check next steps" : "Calculate")+
-      '</button><button type="button" id="simulationExample" class="secondaryButton">Load worked example</button></div></form>'+
+    const intro='<div class="reader"><button id="simulationBack" type="button" class="backButton">← Back</button><h1 class="pageTitle">'+
+      esc(topic.title)+'</h1><section class="readSection"><h2>In plain English</h2><p>'+esc(topic.plain)+'</p></section>';
+    if(topic.render){
+      setScreen(intro+'<h2>Try it with these facts</h2>'+topic.render()+'</div>');
+      document.getElementById("simulationBack").onclick=back;
+      document.getElementById("simulationBack").focus();
+      return;
+    }
+    setScreen(intro+'<div class="dataActions"><button type="button" id="simulationExample" class="secondaryButton">Load worked example</button></div>'+
+      '<h2>Try it with your own facts</h2><form id="simulationForm" class="calcForm">'+topic.fields.map(fieldHTML).join("")+
+      '<div class="dataActions"><button type="submit" class="primaryButton">'+(topic.fields.every(f=>f.type==="select") ? "Check next steps" : "Calculate")+
+      '</button></div></form>'+
       '<div id="simulationOutput" aria-live="polite"></div>'+
       (topic.steps ? '<section class="readSection"><h2>Transfer steps</h2><ol class="numberedList">'+topic.steps.map(step=>'<li>'+esc(step)+'</li>').join("")+'</ol></section>' : '')+
       '<section class="readSection"><h2>Common mistake</h2><p>'+esc(topic.trap)+'</p></section>'+
@@ -198,7 +453,7 @@
       e.preventDefault();
       try {
         const result = topic.calculate(Object.fromEntries(new FormData(form)));
-        output.innerHTML = '<section class="readSection"><h2>'+ (id === "claims" ? "What to check" : "Result and working") +
+        output.innerHTML = '<section class="readSection"><h2>'+ (topic.fields.every(f=>f.type==="select") ? "What to check" : "Result and working") +
           '</h2><dl>'+result.map(([label,value])=>'<dt><strong>'+esc(label)+'</strong></dt><dd style="margin:0 0 0.8em">'+esc(value)+'</dd>').join("")+'</dl></section>';
       } catch (error) {
         output.textContent = error.message;
