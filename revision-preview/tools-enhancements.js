@@ -1,7 +1,7 @@
 /* SILE private tool runner. No course-derived engine or model is bundled in GitHub. */
 (function(){
 "use strict";
-const APPROVED_PACKAGES={"17a0f825f5ac7c8a735def842d28b07d969a7104b6383dc82f0eb1321d83204b":{calcs:53,decisions:16,tests:488},"94a6c760f635bb7399c6e4e73528aefe4038a2fe02213bf7ead512402125f288":{calcs:67,decisions:16,tests:546}};
+const APPROVED_PACKAGES={"97d949d80568e493712be5e016d43b49877146a25512854d2bf7bebda14c5011":{calcs:83,decisions:16,tests:587},"17a0f825f5ac7c8a735def842d28b07d969a7104b6383dc82f0eb1321d83204b":{calcs:53,decisions:16,tests:488},"94a6c760f635bb7399c6e4e73528aefe4038a2fe02213bf7ead512402125f288":{calcs:67,decisions:16,tests:546}};
 const STORE_KEY="sile_private_tools_2026_11_08";
 let loaded=false, testResult=null, current=null, answers={};
 const toolSearch=new Map();
@@ -77,7 +77,7 @@ function catalog(code){
  const install='<details class="privateInstall"><summary>Private tools package</summary><p>'+mark()+'</p>'+
   (loaded?'<p>'+window.CALCS.length+' calculators and '+window.DTOOLS.length+' decision tools stored locally.</p>':
   '<p>Import the approved private tools file from Files to add more calculators and decision tools.</p>')+
-  '<label class="calcField"><span>'+(loaded?"Replace verified package":"Choose verified private tools package")+'</span><input id="privateEngineImportFile" type="file" accept=".js,text/javascript,application/javascript"><small>Choose the approved original or Paper 1 updated JS from Files</small></label></details>';
+  '<label class="calcField"><span>'+(loaded?"Replace verified package":"Choose verified private tools package")+'</span><input id="privateEngineImportFile" type="file" accept=".js,text/javascript,application/javascript"><small>Choose the approved combined, Paper 1 or original JS from Files</small></label></details>';
  const calc=x=>'<button class="toolLaunch toolFinderCard" data-calc="'+E(x.id)+'"><span class="rowType">Calculator</span><strong>'+E(x.title)+'</strong><small>'+E(x.what||x.formula||"")+'</small>'+
    (items(x.inputs).length?'<small><b>Enter</b> '+E(items(x.inputs).slice(0,3).map(field=>field.label).join(" · "))+'</small>':"")+
    '<small><b>Gives you</b> The result and working for this calculation</small></button>';
