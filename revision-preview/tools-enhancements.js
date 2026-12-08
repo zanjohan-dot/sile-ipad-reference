@@ -58,7 +58,7 @@ function picker(){
 function catalog(code){
  const a=loaded?window.CALCS.filter(x=>x.code===code):[];
  const d=loaded?window.DTOOLS.filter(x=>x.code===code):[];
- const simulation=code==="MA"&&window.SILESIM?window.SILESIM.catalog():"";
+ const simulation=code==="MA"&&window.SILESIM?window.SILESIM.catalog(code):"";
  const install='<div class="privateInstall"><p><strong>Private tools package:</strong> '+mark()+'</p>'+
   (loaded?'<p>53 calculators / 16 legal decision tools · '+testResult.count+' passing tests · locally stored on this iPad.</p>':
   '<p>Import the private SILE tools file from Files once. The GitHub app contains no private formulas, source materials or legal decision rules.</p>')+
@@ -115,18 +115,20 @@ function openCalc(id){
  if(!loaded)return showCatalog();
  const c=window.CALCS.find(x=>x.id===id);if(!c)return;
  current={kind:"calculator",id};focus();
- let fields=items(c.inputs).map(inputField).join("");
+ const fields=items(c.inputs).map(inputField).join("");
+ const example=items(c.tests).find(test=>test.in&&!test.expect?.error&&items(c.inputs).some(f=>Object.hasOwn(test.in,f.k)));
  let fixed=items(c.fixed).map(f=>'<li>'+E(f.label)+': <strong>'+E(f.value)+'</strong> '+E(f.unit||"")+
    (f.verify?' <span class="badge derived">VERIFY THRESHOLD</span>':'')+
    (f.source?'<div class="readerMeta">'+E(f.source)+'</div>':'')+'</li>').join("");
  set(header(c.title,c.code+' · '+c.id)+
-   '<p class="pageLead">'+E(c.what||"")+'</p>'+
-   '<div class="provenanceStrip"><span class="badge official">DETERMINISTIC LOCAL CALCULATOR</span><span class="badge derived">COURSE MATERIALS — VERIFY CURRENT LAW</span></div>'+
-   '<form id="calcForm" class="calcForm">'+fields+'<div class="dataActions"><button type="submit" class="primaryButton">Calculate</button><button type="reset" class="secondaryButton">Clear</button></div></form>'+
+   panel("What this helps you work out",c.what||c.title)+
+   (example?'<div class="dataActions"><button type="button" id="calcExample" class="secondaryButton">Load worked example</button></div>':"")+
+   '<h2>Try it with your own facts</h2><form id="calcForm" class="calcForm">'+fields+'<div class="dataActions"><button type="submit" class="primaryButton">Calculate</button><button type="reset" class="secondaryButton">Clear</button></div></form>'+
    '<div id="calcOutput" aria-live="polite"></div>'+
-   panel("Formula",c.formula)+panel("Exam trap",c.trap,"trap")+
-   (fixed?'<details class="readSection"><summary><strong>Fixed figures and verification flags</strong></summary><ul class="bulletList">'+fixed+'</ul></details>':"")+
-   panel("Source",c.source)+panel("Legal rule",c.rule)+panel("Rounding",c.rounding));
+   panel("Common mistake",c.trap,"trap")+
+   '<details class="readSection"><summary>Formula, rule and sources</summary>'+
+   panel("Formula",c.formula)+panel("Legal rule",c.rule)+panel("Source",c.source)+panel("Rounding",c.rounding)+
+   (fixed?'<h2>Fixed figures and verification flags</h2><ul class="bulletList">'+fixed+'</ul>':"")+'</details>');
  document.getElementById("calcForm").onsubmit=e=>{
    e.preventDefault();const raw={};
    for(const f of c.inputs||[]){const el=document.getElementById("calc_"+f.k);raw[f.k]=el?el.value:""}
@@ -135,7 +137,18 @@ function openCalc(id){
    out.innerHTML=panel("Calculated result",r.answer,"answer")+panel("Working steps",r.working,"rule")+panel("Important notes",r.notes,"trap");
    out.scrollIntoView({behavior:"smooth",block:"nearest"});
  };
- document.getElementById("calcForm").onreset=()=>{document.getElementById("calcOutput").innerHTML=""};
+ const form=document.getElementById("calcForm");
+ const clear=()=>document.getElementById("calcOutput").replaceChildren();
+ form.onreset=clear;
+ form.addEventListener("input",clear);
+ if(example)document.getElementById("calcExample").onclick=()=>{
+   form.reset();
+   for(const [key,value] of Object.entries(example.in)){
+     const input=form.elements.namedItem(key);
+     if(input&&value!=null)input.value=String(value);
+   }
+   form.requestSubmit();
+ };
 }
 function choiceStep(step){
  if(step.type==="yesno"){
@@ -151,14 +164,14 @@ function openDecision(id){
 function stepView(t){
  const v=Object.assign({},answers),state=window.DT.evaluate(t,v);
  let html=header(t.head||t.short,t.code+" · "+t.id)+
-   '<p class="pageLead">'+E(t.desc||"")+'</p><div class="provenanceStrip"><span class="badge derived">GUIDED LEGAL TEST — VERIFY FACTS</span><span class="badge neutral">'+E(t.confidence||"")+" CONFIDENCE</span></div>";
+   panel("What this helps you work out",t.desc||t.short||t.head);
  const recorded=Object.entries(answers).map(([k,val])=>'<li>'+E(k)+': '+E(val)+'</li>').join("");
  if(recorded)html+='<details class="readSection"><summary>Facts supplied ('+Object.keys(answers).length+')</summary><ul class="bulletList">'+recorded+'</ul></details>';
  if(state.error)html+=panel("Tool could not complete",state.error,"trap");
  else if(state.result){
    const r=state.result;
    html+=panel("Conclusion",r.conclusion||r.answer||"No conclusion recorded","answer")+
-     panel("Decision route",r.route,"rule")+panel("Why",r.why)+panel("Missing facts",r.missing,"trap")+
+     panel("Why this follows",r.why)+panel("Decision route",r.route,"rule")+panel("What’s still needed",r.missing,"trap")+
      panel("Facts",r.facts)+panel("Notes",r.notes,"trap");
  }else if(state.next){
    const st=state.next;

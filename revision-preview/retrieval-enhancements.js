@@ -445,11 +445,11 @@ function showSimulationTools(){
  results.innerHTML=ids.length?'<h2 class="sectionTitle">Related tools</h2><div class="toolLaunchGrid">'+window.SILESIM.buttons(ids)+'</div>':"";
  const screen=document.getElementById("screen");
  window.SILESIM.bind(container,(position,button)=>{
-  const menuWasOpen=container.querySelector("details").open;
+  const openGroups=Array.from(container.querySelectorAll("details"),group=>group.open);
   const fromMenu=Boolean(button.closest("details"));
   render(true);
   const menu=document.getElementById("findSimulationMenu");
-  menu.open=menuWasOpen;
+  document.querySelectorAll("#findSimulationTools details").forEach((group,i)=>{group.open=Boolean(openGroups[i]);});
   const area=fromMenu?menu:document.getElementById("findSimulationMatches");
   const target=area.querySelector('[data-simulation-topic="'+button.dataset.simulationTopic+'"]');
   (target||document.getElementById("findQuery")).focus({preventScroll:true});
