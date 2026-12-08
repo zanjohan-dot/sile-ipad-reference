@@ -518,6 +518,69 @@ function bindExtraTutor(){
  });
 }
 
+function tutorInline(value){
+ return esc(value).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/`([^`\n]+)`/g,'<code>$1</code>');
+}
+function tutorBlocks(value,q){
+ return asList(Array.isArray(value)?value:[value]).filter(x=>x!=null&&x!=='').map(x=>{
+  if(typeof x==='string')return x.split(/\n\s*\n/).map(p=>'<p class="coachingParagraph">'+tutorInline(p)+'</p>').join('');
+  if(x&&Array.isArray(x.headers)&&Array.isArray(x.rows))return '<div class="coachingTable"><table><thead><tr>'+x.headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+x.rows.map(row=>'<tr>'+row.map(cell=>'<td>'+tutorInline(cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  if(x&&x.calculator==='schemeVoting')return schemeVotingHTML();
+  if(x&&x.calculator==='stages')return schemeStagesHTML();
+  if(x&&Object.prototype.hasOwnProperty.call(TUTOR_CALC,x.calculator))return extraTutorHTML(x.calculator,q.qno);
+  if(x&&Object.prototype.hasOwnProperty.call(SCHEME_EXAMPLES,x.calculator))return schemeClassHTML(x.calculator);
+  if(x&&Array.isArray(x.flow))return '<ol class="coachingFlow" aria-label="Legal process flowchart">'+x.flow.map(node=>'<li>'+tutorInline(node)+'</li>').join('')+'</ol>';
+  if(x&&typeof x.figure==='string'){
+   const [caption,...steps]=x.figure.split(/\s*→\s*/);
+   return '<figure class="coachingFigure"><figcaption>'+tutorInline(caption)+'</figcaption>'+
+    (steps.length?'<ol>'+steps.map(step=>'<li>'+tutorInline(step)+'</li>').join('')+'</ol>':'')+'</figure>';
+  }
+  if(x&&Array.isArray(x.steps))return '<ol class="bulletList">'+x.steps.map(step=>'<li>'+tutorInline(step)+'</li>').join('')+'</ol>';
+  return '';
+ }).join('');
+}
+function coachedOptions(q){
+ const coaching=q.coaching;
+ const cards=['A','B','C','D'].map(letter=>{
+  const item=coaching.options?.[letter];
+  const recorded=Object.hasOwn(q.options||{},letter);
+  const verdict=recorded?(item?.verdict||'Recorded option'):'Choice unavailable in source';
+  const reason=recorded?(item?.reason||q.option_expl?.[letter]):'This choice cannot be evaluated from the supplied wording.';
+  return '<article class="conceptCard coachingOption"><h3>Option '+letter+' <span class="readerMeta">'+esc(verdict)+'</span></h3>'+
+   (recorded?'<p class="coachingParagraph"><strong>'+tutorInline(q.options[letter])+'</strong></p>':'')+
+   tutorBlocks(reason,q)+tutorBlocks(item?.statementDetails,q)+'</article>';
+ });
+ return '<div class="coachingOptions">'+cards.join('')+'</div>';
+}
+function coachedReview(q,{rapid,answer,answerNotes,toolActions,source}){
+ const coaching=q.coaching;
+ const notes=section('Legal accuracy update',q.accuracy_note,'rule');
+ const terms=coaching.terms?.length?questionDetails('Terms used here','<dl class="coachingTerms">'+coaching.terms.map(item=>'<dt>'+esc(item.term)+'</dt><dd>'+esc(item.plain)+'</dd>').join('')+'</dl>'):'';
+ const options=coachedOptions(q);
+ const sections=coaching.sections||[];
+ const hasToolSection=sections.some(item=>/interactive|calculator|simulator|decision tool/i.test(item.title));
+ const sectionBody=sections.map(item=>{
+  const letters=String(item.letters);
+  const content=tutorBlocks(item.blocks,q);
+  const feedback=letters.includes('F')?'<p>Use the feedback above to compare the chosen option with the recorded analysis.</p>':'';
+  const actions=(hasToolSection?/interactive|calculator|simulator|decision tool/i.test(item.title):letters.includes('D'))?toolActions:'';
+  return '<section class="readSection coachingSection">'+
+   '<h3>'+esc(letters.length>1?letters[0]+'–'+letters.at(-1):letters)+'. '+esc(item.title)+'</h3>'+
+   content+feedback+(letters.includes('E')?options:'')+actions+'</section>';
+ }).join('');
+ const historical=coaching.historical?.length?questionDetails('Original Simulation attempt and score',tutorBlocks(coaching.historical,q),'coachingHistory'):'';
+ const legal=questionDetails('Legal authority and course sources',
+  section('Authority',q.authority)+section('Course material',q.course_material)+section('Contact Session guidance',q.cs_guidance)+section('Answer basis',q.answer_basis)+source,'legalAuthority');
+ return '<div id="questionReasoningStart" tabindex="-1" class="answerCoaching">'+
+  '<section class="readSection coachingLead" id="plainExplanation"><h2>In plain English</h2>'+tutorBlocks(coaching.plain,q)+terms+'</section>'+
+  '<section class="readSection coachingMark" id="tutorMark"><h2>Answer and feedback</h2><p><strong>'+esc(answer)+'</strong></p>'+
+  '<div class="provenanceStrip">'+answerClassification(q)+'</div>'+answerNotes+
+  '<p id="tutorResult" role="status"></p><p id="tutorMistake" class="coachingParagraph"></p></section>'+
+  notes+'<details class="readSection questionDetails fullCoaching" id="fullCoaching"'+(rapid?'':' open')+
+  '><summary>Full A–J explanation and every option</summary>'+sectionBody+
+  '</details>'+historical+legal+'</div>';
+}
+
 function tutorReview(q,perOption){
  const t=q.tutor;
  const headings=["What is the examiner testing?","Explain to me in layman's terms","The actual legal rule","Apply the law to the question","Analyse every statement and answer option","What went wrong?","Examiner traps","How to answer faster","Memory aid and open-book technique","Key takeaway"];
@@ -539,6 +602,7 @@ function openQuestion(q){
  const rapid=mode==='rapid';
  const status=String(q.answer_status||'').toUpperCase();
  const excluded=status==='EXCLUDED';
+ const coached=q.coaching?.version===1&&Array.isArray(q.coaching.plain)&&Array.isArray(q.coaching.sections);
  const entries=Object.entries(q.options||{});
  const incomplete=entries.length!==4;
  const official=status==='OFFICIAL'&&!incomplete&&Object.hasOwn(q.options||{},q.answer);
@@ -565,13 +629,13 @@ function openQuestion(q){
   questionDetails('Show Legal Authority',section('Authority',q.authority)+section('Course material',q.course_material)+section('Contact Session guidance',q.cs_guidance),'legalAuthority')+'</div>';
  const actions=excluded?'':window.SILESIM?.questionActions(q)||'';
  const toolActions=actions?'<div class="studyActions">'+actions+'</div>':'';
- const review='<div id="answerContent" class="questionReview" tabindex="-1">'+toolActions+section('Legal accuracy update',q.accuracy_note,'rule')+(q.tutor&&status==='PRACTICE'?tutorReview(q,perOption):rapid?explanation+resources:key+warning+answerNotes+resources+explanation)+source+'</div>';
+ const review='<div id="answerContent" class="questionReview" tabindex="-1">'+(coached?coachedReview(q,{rapid,answer,answerNotes,toolActions,source}):toolActions+section('Legal accuracy update',q.accuracy_note,'rule')+(q.tutor&&status==='PRACTICE'?tutorReview(q,perOption):rapid?explanation+resources:key+warning+answerNotes+resources+explanation)+source)+'</div>';
  const similar='<div class="studyActions"><button id="findSimilar" class="secondaryButton">Find Similar Questions</button>'+actions+'</div>';
  enterFocus();
  setScreen('<div class="reader questionReader" data-question-id="'+esc(q.id)+'">'+
 
   '<h1 class="pageTitle" id="questionTitle" tabindex="-1">Question '+esc(q.qno||q.id)+'</h1>'+
-  (rapid&&!excluded?key+warning+answerNotes+'<button id="jumpToReasoning" class="questionJump">Read reasoning ↓</button>':excluded?provenance:'')+
+  (rapid&&!excluded?(coached?'':key+warning+answerNotes)+'<button id="jumpToReasoning" class="questionJump">'+(coached?'Read explanation ↓':'Read reasoning ↓')+'</button>':excluded?provenance:'')+
   '<div class="readerMeta">'+esc(q.sitting||q.category||'Source question')+'</div>'+
   (incomplete?'<div class="dataNote">The source contains '+entries.length+' recorded choices. This question does not count toward official accuracy.</div>':'')+
   (excluded?'<div class="dataNote"><strong>Excluded from practice and scoring.</strong></div>':'')+(q.supplementary?'<div class="dataNote"><strong>Supplementary practice — not counted in core tutor score.</strong> Check examination scope or unresolved legal issues.</div>':'')+
@@ -663,8 +727,13 @@ function openQuestion(q){
  function reveal(selected){
   $('#practiceFeedback').textContent=window.SILEUX.interpretation(q,selected);
   const result=$('#tutorResult'),mistake=$('#tutorMistake');
-  if(result){const correct=selected===q.answer;result.textContent=(correct?'Correct — 1/1':'Incorrect — 0/1')+' | Your answer: '+selected+' | Confidence: '+($('#tutorConfidence')?.value||'Not specified')+' | Written reasoning not automatically assessed.';result.style.color=correct?'#15803d':'#b91c1c';}
-  if(mistake)mistake.textContent=selected===q.answer?'Your selected answer matches the practice key.':('Your selected option: '+(q.option_expl?.[selected]||'No option explanation recorded.'));
+  if(coached){
+   const attempt=window.SILEUX.interpretation(q,selected);
+   if(result)result.textContent='Your answer: '+selected+' · '+attempt;
+   const option=q.coaching.options?.[selected];
+   if(mistake)mistake.textContent=[option?.reason||q.option_expl?.[selected],...asList(option?.statementDetails)].filter(Boolean).join('\n');
+  }else if(result){const correct=selected===q.answer;result.textContent=(correct?'Correct — 1/1':'Incorrect — 0/1')+' | Your answer: '+selected+' | Confidence: '+($('#tutorConfidence')?.value||'Not specified')+' | Written reasoning not automatically assessed.';result.style.color=correct?'#15803d':'#b91c1c';}
+  if(!coached&&mistake)mistake.textContent=selected===q.answer?'Your selected answer matches the practice key.':('Your selected option: '+(q.option_expl?.[selected]||'No option explanation recorded.'));
 
   $('#answerBlock').hidden=false;$('#answerBlock').open=true;const next=$('#nextTutor');if(next)next.hidden=false;
   $('#answerBlock').scrollIntoView({block:'start'});
