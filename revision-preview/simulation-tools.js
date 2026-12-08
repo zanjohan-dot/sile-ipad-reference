@@ -419,7 +419,82 @@
     ["Foreign companies and proceedings","A company is based abroad or a foreign insolvency order needs recognition or relief.",
      ["recognition","connection"]]
   ];
+  const catalogGroups = {
+    BF:["Banking & Fundraising",[
+      ["Borrowing and loan costs","A borrower draws money and you need the interest or total cash cost.",["loanCost"]],
+      ["Share issues and dilution","New shares are offered to existing holders and you need the effect on price or ownership.",["rightsPrice"]]
+    ]],
+    CG:["Corporate Governance",[
+      ["Related-party transactions","A company deals with an interested person and you need to check announcement or approval thresholds.",["iptThresholds"]],
+      ["Board composition","You need to check how many directors are independent or non-executive.",["boardCount"]]
+    ]],
+    ICR:["Insolvency & Corporate Restructuring",insolvencyGroups],
+    ADM:["Admiralty",[
+      ["Identify the shipping claim","A ship, cargo or service is involved and you need the right HCAJA claim category.",["claimCategory"]],
+      ["Can the ship be arrested?","You need to check the vessel, the liable person and their connection at the relevant dates.",["arrestTutor","admiralty"]],
+      ["Who gets the ship sale money?","The vessel has been sold and creditors are competing for what is available.",["priorityTutor","admiraltyPriority"]]
+    ]],
+    IP:["Intellectual Property",[
+      ["Trade mark dates","Find the renewal date or check the period that matters for non-use.",["markDates"]],
+      ["Patent dates","Find the ordinary expiry date and distinguish filing from priority.",["patentDates"]]
+    ]],
+    MA:["Mergers & Acquisitions",[
+      ["Deal price and completion","Work out what is being bought, the price adjustment, any leakage or ordinary share duty.",["structure","price","locked","shares"]],
+      ["Buyer claims after completion","Check a warranty or indemnity and how the minimum claim, basket or cap affects recovery.",["claims","basket"]],
+      ["Shareholder rights, voting and dilution","Work out who can buy or sell, what votes count, and what happens when shares are issued or transferred.",["preemption","tag","shareholderVote","board","dilution","amendment","accession"]],
+      ["Deadlock and ways to exit","Use the agreed exit route when owners cannot agree or a buy/sell right is triggered.",["deadlock","roulette","shootout","option"]],
+      ["Public takeover thresholds and price","Check whether an offer is triggered, what price applies or what acceptance condition is met.",["mgo","creep","concert","offerPrice","acceptance","conditions"]],
+      ["Public takeover dates","Find the posting window, closing dates or consequences of keeping an offer open.",["takeover","extension"]]
+    ]],
+    COMP:["Competition Law",[
+      ["Merger market shares","You have sales or market shares and need to measure how concentrated the market becomes.",["mergerShares"]],
+      ["Merger harm","The facts describe rivals, suppliers or customers and you need to identify which competitive concern to test.",["mergerTheory"]]
+    ]],
+    TAX:["Taxation",[
+      ["GST charged and payable","Work out the GST in a sale price and the balance after input tax.",["gstNet"]],
+      ["Company income tax","Work out the partial exemption and tax before rebates and credits.",["corporatePte"]]
+    ]]
+  };
+
   const useHints = {
+    loanCost:["Amount drawn, interest rate, number of days, day-count basis and charges","Interest and total cash paid"],
+    rightsPrice:["Existing and new share counts, market and subscription prices, and shares held","Theoretical ex-rights price and illustrated ownership dilution"],
+    iptThresholds:["Latest audited group NTA, current value and amounts to aggregate","Percentages to compare with announcement and approval thresholds"],
+    boardCount:["Total seats, independent and non-executive counts and chair status","Which board composition tests the numbers satisfy"],
+    claimCategory:["The fact pattern that describes the shipping claim","Likely HCAJA claim category and the next jurisdiction check"],
+    arrestTutor:["Claim, liable person, vessel and ownership or charter facts","Whether the illustrated offending-ship or sister-ship route is supported"],
+    priorityTutor:["Sale proceeds, qualifying costs and claims by rank","Payout by rank and any shortfall"],
+    markDates:["Filing date, date registration completed and relevant use facts","Renewal and initial non-use dates to check"],
+    patentDates:["Filing date and any earlier priority date","Ordinary expiry date and the date used to calculate it"],
+    mergerShares:["Market shares of the merging firms and the other firms","Combined market share and change in concentration"],
+    mergerTheory:["Relationship between the firms, closeness of rivalry and other market facts","Theories of harm to examine and what to check next"],
+    gstNet:["Sale price, whether it includes GST and allowable input tax","GST on the sale, price before or after GST, and net GST"],
+    corporatePte:["Normal chargeable income before partial exemption","Exempt amounts, remaining income and illustrative company tax"],
+    structure:["Whether the transaction buys shares or assets","Which liabilities, contracts and approvals to check"],
+    price:["Enterprise value, actual cash, debt and working capital, target and provisional price","Final price, adjustment and who pays whom"],
+    locked:["Payments to seller group and amounts permitted under the contract","Potential non-permitted leakage"],
+    shares:["Purchase price, share value, signing location and date","Ordinary share duty and stamping deadline"],
+    claims:["Type of contractual claim and how the matter was disclosed","Which contractual clause, claim conditions and limits to check"],
+    basket:["Claim amounts, minimum per claim, basket and remaining cap","Qualifying claims and illustrated recoverable amount"],
+    preemption:["Which right the agreement gives and whether there is a third-party offer","Which offer sequence to check"],
+    tag:["Tag or drag right, trigger and notice facts","Who may join or can be required to sell"],
+    shareholderVote:["Votes for and against and any reserved-matter condition","Voting percentage and additional consent check"],
+    board:["Directors voting, applicable majority and any separate veto","Board vote result and separate veto check"],
+    dilution:["Shares held, total shares, new shares and participation","Ownership percentage before and after the issue"],
+    amendment:["Document being changed, votes or consent and any special requirements","Approval route and whether the illustrated threshold is met"],
+    accession:["Whether the incoming holder signed and which parties are bound","Whether the incoming holder is bound under the agreement"],
+    deadlock:["Contract trigger, escalation and waiting-period facts","Next step to check under the deadlock clause"],
+    roulette:["Recipient’s buy or sell choice, share counts and price","Who buys, who sells and the consideration"],
+    shootout:["Both bids per share and the applicable share count","Illustrated winning bid, buyer and consideration"],
+    option:["Put or call right plus trigger and exercise facts","Who can require whom to buy or sell"],
+    mgo:["Combined voting rights before and after the acquisition","Whether the illustrated mandatory-offer thresholds are crossed"],
+    creep:["Starting combined holding and acquisitions in the six-month window","Cumulative acquisitions and the threshold check"],
+    concert:["Voting holdings of the parties acting together","Combined holding for the offer threshold check"],
+    offerPrice:["Offer type and qualifying prices in the relevant period","Illustrated minimum offer price"],
+    acceptance:["Voting-share denominator, holdings or purchases, acceptances and threshold","Whether the acceptance threshold is reached"],
+    conditions:["Offer type and proposed condition","Whether to check a restriction on that condition"],
+    takeover:["Announcement date and actual posting date","Posting window, circular deadline, earliest close and Day 60 cutoff"],
+    extension:["Original closing date, acceptances and notice facts","Whether the illustrated extension rules apply and which dates to check"],
     schemeTutor:["Yes and no voter counts and admitted debt values","Whether one class passes the ordinary number and value tests"],
     demandTutor:["Company debt, service date and subsequent facts","Debt threshold and three-week date for a company demand"],
     schemeVote:["Voting totals, votes in favour and any court headcount waiver","One class’s voting percentages and result"],
@@ -463,28 +538,17 @@
   }
 
   function catalog(code) {
-    const all=entries();
-    const groups={BF:["Banking & Fundraising"],CG:["Corporate Governance"],ICR:[insolvency],ADM:[admiralty],
-      IP:["Intellectual Property"],MA:[deal,equity,exit,offer],COMP:["Competition Law"],TAX:["Taxation"]};
-    const renderGroup=group=>{
-      if (group===insolvency) {
-        return insolvencyGroups.map(([title,description,ids])=>{
-          const cards=ids.map(id=>all.some(([key])=>key===id)?id:"existing-"+id)
-            .filter(id=>all.some(([key])=>key===id));
-          return cards.length?'<details class="readSection" data-tool-category><summary>'+esc(title)+' ('+cards.length+')<span class="toolCategoryHint">'+esc(description)+'</span></summary>'+
-            '<div class="toolLaunchGrid">'+buttons(cards)+'</div></details>':"";
-        }).join("");
-      }
-      const cards=all.filter(([,topic])=>topic.group===group).map(([id])=>id);
-      return cards.length?'<details class="readSection" data-tool-category><summary>'+esc(group)+' ('+cards.length+')</summary><div class="toolLaunchGrid">'+buttons(cards)+'</div></details>':"";
+    const known=new Set(entries().map(([id])=>id));
+    const category=([title,description,ids])=>{
+      const cards=ids.map(id=>known.has(id)?id:"existing-"+id).filter(id=>known.has(id));
+      return cards.length?'<details class="readSection" data-tool-category><summary>'+esc(title)+' ('+cards.length+')<span class="toolCategoryHint">'+esc(description)+'</span></summary>'+
+        '<div class="toolLaunchGrid">'+buttons(cards)+'</div></details>':"";
     };
-    const renderSubject=key=>groups[key].map(renderGroup).join("");
-    const paperOne=renderSubject("BF")+renderSubject("CG")+
-      '<details class="readSection"><summary>Insolvency &amp; Corporate Restructuring</summary>'+renderSubject("ICR")+'</details>'+renderSubject("ADM");
-    const ma='<details class="readSection"><summary>Mergers &amp; Acquisitions</summary>'+renderSubject("MA")+'</details>';
-    const paperTwoCatalog=renderSubject("IP")+ma+renderSubject("COMP")+renderSubject("TAX");
-    return '<div class="simulationCatalog">'+(groups[code]?renderSubject(code):
-      '<h2 class="sectionTitle">Paper 1</h2>'+paperOne+'<h2 class="sectionTitle">Paper 2</h2>'+paperTwoCatalog)+'</div>';
+    const subjectGroups=key=>catalogGroups[key][1].map(category).join("");
+    const paper=keys=>keys.map(key=>'<details class="readSection"><summary>'+esc(catalogGroups[key][0])+'</summary>'+subjectGroups(key)+'</details>').join("");
+    return '<div class="simulationCatalog">'+(Object.hasOwn(catalogGroups,code)?subjectGroups(code):
+      '<h2 class="sectionTitle">Paper 1</h2>'+paper(["BF","CG","ICR","ADM"])+
+      '<h2 class="sectionTitle">Paper 2</h2>'+paper(["IP","MA","COMP","TAX"]))+'</div>';
   }
 
   function fieldHTML(f) {

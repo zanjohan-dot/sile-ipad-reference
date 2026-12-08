@@ -177,15 +177,13 @@ function renderSubjectDashboard(){
  $$('[data-nav-tab]').forEach(b=>b.onclick=()=>{activeTab=b.dataset.navTab;renderSubjectDashboard()});
  $$('[data-start-lesson]').forEach(b=>b.onclick=()=>openLesson(b.dataset.startLesson));
  $$('[data-ref-category]').forEach(b=>b.onclick=()=>{referenceCategory=b.dataset.refCategory;renderSubjectDashboard()});
- const rs=$('#subjectSearchNow');if(rs)rs.onclick=()=>window.SILEFIND.render();
+ const rs=$('#subjectSearchNow');if(rs)rs.onclick=()=>window.SILEFIND.findSubjectQuestions();
  bindRows();
 }
 
 function renderRapidEssentials(s){
- return '<div class="modeIntro quickMode"><div class="eyebrow">Rapid reference · concise facts</div>'+
- '<h2>Get to the point</h2><p>No lessons or progress tracking in this mode. Go directly to the rule, relevant deadline, procedure or exam trap.</p>'+
- '<button class="primaryButton" id="subjectSearchNow">Search within '+esc(s.subject)+'</button></div>'+
- renderSubjectOverview(s);
+ return '<div class="modeIntro quickMode"><button class="primaryButton" id="subjectSearchNow">Find a question by keyword</button>'+
+ '<p>Type a few words from the question or an answer choice.</p></div>'+renderSubjectOverview(s);
 }
 function renderLearningPlan(s){
  const topics=asList(s.topics),done=topics.filter(t=>studyProgress.topics?.[t.id]?.state==='understood'),
@@ -215,15 +213,22 @@ function renderReferenceHub(s){
 }
 
 function renderSubjectOverview(s){
-  const last=asList(s.lastminute).slice(0,3);
+  const last=asList(s.lastminute);
   const rules=asList(s.rules).filter(x=>x.priority==='P1').slice(0,4);
   const deadlines=asList(s.deadlines).slice(0,4);
   const traps=asList(s.traps).slice(0,4);
-  const memory=last.length?last.map(x=>'<li>'+esc(asList(x.points).join(' | '))+'</li>').join(''):'<li>Use the Rules, Deadlines and Traps tabs for the exam-critical material.</li>';
+  const memory=last.map((entry,i)=>{
+   const title=topicMeta(s,entry.topic)?.name||entry.title||entry.topic||"Revision notes";
+   const points=asList(entry.points);
+   return '<details class="memoryCard"'+(i===0?' open':'')+'><summary>'+esc(title)+
+    '<span class="sourceMeta"> '+points.length+' '+(points.length===1?'point':'points')+'</span></summary><ul>'+
+    points.map(point=>'<li>'+esc(point)+'</li>').join('')+'</ul>'+
+    (entry.source?'<p class="sourceMeta">'+esc(entry.source)+'</p>':'')+'</details>';
+  }).join('');
   const ruleList=rules.length?rules.map(x=>'<li>'+esc(x.title||x.rule)+'</li>').join(''):'<li>No P1 rules flagged in this subject.</li>';
   const deadlineList=deadlines.length?deadlines.map(x=>'<li><strong>'+esc(x.deadline||'Deadline')+':</strong> '+esc(x.action||x.title||'')+'</li>').join(''):'<li>No deadline entries.</li>';
   const trapList=traps.length?traps.map(x=>'<li>'+esc(x.trap||x.title||'')+'</li>').join(''):'<li>No trap entries.</li>';
-  return '<h2 class="sectionTitle">Exam essentials</h2><div class="essentialsGrid"><section class="essentialBlock"><h3>Last-minute memory</h3><ul>'+memory+'</ul></section><section class="essentialBlock"><h3>Priority rules</h3><ul>'+ruleList+'</ul></section><section class="essentialBlock"><h3>Deadlines</h3><ul>'+deadlineList+'</ul></section><section class="essentialBlock"><h3>Common traps</h3><ul>'+trapList+'</ul></section></div>';
+  return '<h2 class="sectionTitle">Exam essentials</h2><section class="essentialBlock memorySection"><h3>Last-minute memory</h3><div class="memoryGrid">'+(memory||'<p>See the Rules, Deadlines and Traps tabs.</p>')+'</div></section><div class="essentialsGrid"><section class="essentialBlock"><h3>Priority rules</h3><ul>'+ruleList+'</ul></section><section class="essentialBlock"><h3>Deadlines</h3><ul>'+deadlineList+'</ul></section><section class="essentialBlock"><h3>Common traps</h3><ul>'+trapList+'</ul></section></div>';
 }
 
 function renderLearnList(s){
