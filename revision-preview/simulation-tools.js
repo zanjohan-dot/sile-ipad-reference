@@ -388,8 +388,14 @@
     amountField,dateField,choice,yesNo,amount,whole,pct,percent,money,date,plusDays,day,spec
   })||{};
 
+  const paperTwo=window.SILEPAPER2?.build({
+    amountField,dateField,choice,prompt,yesNo,amount,whole,pct,percent,money,date,plusDays,list,spec
+  });
+  paperTwo?.upgrade(topics);
+  const paperTwoTools=paperTwo?.newTools||{};
+
   function entries() {
-    const builtIn = [...Object.entries(paperOneTools),...Object.entries(topics)];
+    const builtIn = [...Object.entries(paperOneTools),...Object.entries(paperTwoTools),...Object.entries(topics)];
     if(typeof extraTutorHTML!=="function")return builtIn;
     return builtIn.concat(Object.entries(existing).map(([id,[group,title,match,plain,render]])=>
       ["existing-"+id,{group,title,match,plain,render:render||(()=>extraTutorHTML(id))}]));
@@ -404,7 +410,7 @@
     return ids.map(id => {
       const topic=tools.get(id);
       if(!topic)return "";
-      const type=topic.paperOne?"Paper 1 · Worked example and practice":topic.render?"Offline study tool":topic.fields.some(f=>f.type!=="select")?"Offline calculator":"Guided checklist";
+      const type=topic.paperOne?"Paper 1 · Worked example and practice":topic.paperTwo?"Paper 2 · Worked example and practice":topic.render?"Offline study tool":topic.fields.some(f=>f.type!=="select")?"Offline calculator":"Guided checklist";
       return '<button type="button" class="toolLaunch" data-simulation-topic="'+id+'"><strong>'+
         esc(topic.title)+'</strong><small>'+esc(type)+'</small></button>';
     }).join("");
@@ -412,15 +418,18 @@
 
   function catalog(code) {
     const all=entries();
-    const subjects={
-      BF:["Banking & Fundraising"],CG:["Corporate Governance"],ICR:[insolvency],ADM:[admiralty],
-      MA:[deal,equity,exit,offer]
-    };
-    const show=subjects[code]||Object.values(subjects).flat();
-    return '<div class="simulationCatalog">'+show.map(group=>{
+    const groups={BF:["Banking & Fundraising"],CG:["Corporate Governance"],ICR:[insolvency],ADM:[admiralty],
+      IP:["Intellectual Property"],MA:[deal,equity,exit,offer],COMP:["Competition Law"],TAX:["Taxation"]};
+    const renderGroup=group=>{
       const cards=all.filter(([,topic])=>topic.group===group).map(([id])=>id);
       return cards.length?'<details class="readSection"><summary>'+esc(group)+' ('+cards.length+')</summary><div class="toolLaunchGrid">'+buttons(cards)+'</div></details>':"";
-    }).join("")+'</div>';
+    };
+    const renderSubject=key=>groups[key].map(renderGroup).join("");
+    const paperOne=["BF","CG","ICR","ADM"].map(renderSubject).join("");
+    const ma='<details class="readSection"><summary>Mergers &amp; Acquisitions</summary>'+renderSubject("MA")+'</details>';
+    const paperTwoCatalog=renderSubject("IP")+ma+renderSubject("COMP")+renderSubject("TAX");
+    return '<div class="simulationCatalog">'+(groups[code]?renderSubject(code):
+      '<h2 class="sectionTitle">Paper 1</h2>'+paperOne+'<h2 class="sectionTitle">Paper 2</h2>'+paperTwoCatalog)+'</div>';
   }
 
   function fieldHTML(f) {
