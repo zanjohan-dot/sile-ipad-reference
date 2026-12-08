@@ -436,11 +436,32 @@ function evidence(){
  return out.sort(rank);
 
 }
+function showSimulationTools(){
+ const container=document.getElementById("findSimulationTools");
+ if(!container||!window.SILESIM)return;
+ const results=document.getElementById("findSimulationMatches");
+ const ids=similarSource?[]:window.SILESIM.keysFor(lastText);
+ results.hidden=!ids.length;
+ results.innerHTML=ids.length?'<h2 class="sectionTitle">Related tools</h2><div class="toolLaunchGrid">'+window.SILESIM.buttons(ids)+'</div>':"";
+ const screen=document.getElementById("screen");
+ window.SILESIM.bind(container,(position,button)=>{
+  const menuWasOpen=container.querySelector("details").open;
+  const fromMenu=Boolean(button.closest("details"));
+  render(true);
+  const menu=document.getElementById("findSimulationMenu");
+  menu.open=menuWasOpen;
+  const area=fromMenu?menu:document.getElementById("findSimulationMatches");
+  const target=area.querySelector('[data-simulation-topic="'+button.dataset.simulationTopic+'"]');
+  (target||document.getElementById("findQuery")).focus({preventScroll:true});
+  screen.scrollTop=position;
+ });
+}
 function show(){
  const box=document.getElementById("findResults");
  if(!box)return;
  const answer=document.getElementById("recordedAnswer");
  answer.replaceChildren();
+ showSimulationTools();
  lastMatches=evidence();
  if(!DATA){box.textContent="Import your study file to search the question bank.";return;}
  if(!lastText.trim()){
@@ -608,6 +629,7 @@ function bindPlainEnglish(){
  const result=document.getElementById("recordedAnswer");
  document.getElementById("explainFindText").onclick=()=>{
   clearTimeout(inputTimer);
+  document.getElementById("findSimulationMatches")?.replaceChildren();
   document.getElementById("findResults").replaceChildren();
   lastMatches=[];
   const value=input.value.trim();
@@ -643,7 +665,7 @@ function render(preserve=false){
   returnToQuestion=null;
   visibleLimit=25;
  }
- setScreen('<div class="findPage"><h1 class="pageTitle">'+(similarSource?'Similar questions':'Search')+'</h1>'+(returnToQuestion?'<button id="returnToQuestion" class="backButton">← Back to question</button>':'')+'<div class="searchPanel"><label class="findLabel" for="findQuery">Question, legal issue or text to explain</label><textarea id="findQuery" rows="3" placeholder="Paste text to explain, or enter a question or legal issue"></textarea><div class="findControls"><button id="findNow" class="primaryButton" type="button">Search</button><button id="explainFindText" class="secondaryButton" type="button">Explain in plain English</button></div><div class="findControls"><label><input id="findSubjectOnly" type="checkbox" '+(lastSubjectScope?"checked":"")+(subject?"":" disabled")+'> This subject only</label><label><input id="findAllPapers" type="checkbox" '+(lastAll?"checked":"")+'> Include both papers</label></div></div><div id="recordedAnswer" aria-live="polite"></div><div id="findResults" class="searchResults" aria-live="polite"></div><div id="findHistory"></div></div>');
+ setScreen('<div class="findPage"><h1 class="pageTitle">'+(similarSource?'Similar questions':'Search')+'</h1>'+(returnToQuestion?'<button id="returnToQuestion" class="backButton">← Back to question</button>':'')+'<div class="searchPanel"><label class="findLabel" for="findQuery">Question, legal issue or text to explain</label><textarea id="findQuery" rows="3" placeholder="Paste text to explain, or enter a question or legal issue"></textarea><div class="findControls"><button id="findNow" class="primaryButton" type="button">Search</button><button id="explainFindText" class="secondaryButton" type="button">Explain in plain English</button></div><div class="findControls"><label><input id="findSubjectOnly" type="checkbox" '+(lastSubjectScope?"checked":"")+(subject?"":" disabled")+'> This subject only</label><label><input id="findAllPapers" type="checkbox" '+(lastAll?"checked":"")+'> Include both papers</label></div></div><div id="recordedAnswer" aria-live="polite"></div>'+(window.SILESIM?'<div id="findSimulationTools"><div id="findSimulationMatches" hidden></div><details id="findSimulationMenu" class="readSection"><summary>Calculators and checklists</summary>'+window.SILESIM.catalog()+'</details></div>':'')+'<div id="findResults" class="searchResults" aria-live="polite"></div><div id="findHistory"></div></div>');
  bindPlainEnglish();
  const backToQuestion=document.getElementById("returnToQuestion");
  if(backToQuestion)backToQuestion.onclick=returnToQuestion;

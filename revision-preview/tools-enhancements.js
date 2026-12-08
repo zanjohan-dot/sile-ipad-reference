@@ -58,19 +58,21 @@ function picker(){
 function catalog(code){
  const a=loaded?window.CALCS.filter(x=>x.code===code):[];
  const d=loaded?window.DTOOLS.filter(x=>x.code===code):[];
+ const simulation=code==="MA"&&window.SILESIM?window.SILESIM.catalog():"";
  const install='<div class="privateInstall"><p><strong>Private tools package:</strong> '+mark()+'</p>'+
   (loaded?'<p>53 calculators / 16 legal decision tools · '+testResult.count+' passing tests · locally stored on this iPad.</p>':
   '<p>Import the private SILE tools file from Files once. The GitHub app contains no private formulas, source materials or legal decision rules.</p>')+
   '<label class="calcField"><span>'+(loaded?"Replace verified package":"Choose verified private tools package")+'</span><input id="privateEngineImportFile" type="file" accept=".js,text/javascript,application/javascript"><small>Choose SILE_Private_Tools_2026-11-08.js from Files</small></label></div>';
  if(!loaded){
-   return install+'<p class="dataNote">The old Tools screen listed descriptions without running calculations. Importing the verified private package enables real inputs, validation, workings and decision trees. No information is uploaded.</p>';
+   return simulation+install+'<p class="dataNote">The old Tools screen listed descriptions without running calculations. Importing the verified private package enables real inputs, validation, workings and decision trees. No information is uploaded.</p>';
  }
  const calc=a.map(x=>'<button class="toolLaunch" data-calc="'+E(x.id)+'"><span class="rowType">CALCULATOR · '+E(x.id)+'</span><strong>'+E(x.title)+'</strong><small>'+E(x.what||x.formula||"")+'</small></button>').join("");
  const dec=d.map(x=>'<button class="toolLaunch" data-decision="'+E(x.id)+'"><span class="rowType">LEGAL DECISION TOOL · '+E(x.id)+'</span><strong>'+E(x.short||x.head)+'</strong><small>'+E(x.desc||"")+'</small></button>').join("");
- return install+'<h2 class="sectionTitle">Calculators ('+a.length+')</h2><div class="toolLaunchGrid">'+(calc||"<p>None for this subject.</p>")+'</div>'+
+ return simulation+install+'<h2 class="sectionTitle">Calculators ('+a.length+')</h2><div class="toolLaunchGrid">'+(calc||"<p>None for this subject.</p>")+'</div>'+
  '<h2 class="sectionTitle">Guided legal tests ('+d.length+')</h2><div class="toolLaunchGrid">'+(dec||"<p>None for this subject.</p>")+'</div>';
 }
 function bind(){
+ if(window.SILESIM)window.SILESIM.bind(document.getElementById("screen"),showCatalog);
  const b=document.getElementById("privateEngineImportFile");if(b)b.onchange=async()=>{const f=b.files&&b.files[0];try{if(f)await importFile(f)}catch(err){alert("Private tools import failed: "+err.message)}finally{if(b.isConnected)b.value=""}};
  document.querySelectorAll("[data-calc]").forEach(x=>x.onclick=()=>openCalc(x.dataset.calc));
  document.querySelectorAll("[data-decision]").forEach(x=>x.onclick=()=>openDecision(x.dataset.decision));
