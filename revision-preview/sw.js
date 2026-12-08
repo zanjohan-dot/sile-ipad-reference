@@ -1,8 +1,8 @@
 /* Cache the full SILE shell. Updates only replace this app’s shell caches. */
-const CACHE="sile-revision-preview-shell-v46";
+const CACHE="sile-revision-preview-shell-v48";
 const ASSETS=[
- "./","./index.html","./reader.html","./offline-study.html","./reading.html","./styles.css?v=23","./app.js?v=28","./app.js?v=30","./study-ux.js?v=23","./tools-enhancements.js?v=23","./tools-enhancements.js?v=43","./simulation-tools.js?v=1","./simulation-tools.js?v=2","./simulation-tools.js?v=3","./simulation-tools.js?v=4","./paper-two-tools.js?v=1","./tools-enhancements.js?v=46","./paper-one-tools.js?v=1","./tools-enhancements.js?v=45","./tools-enhancements.js?v=44",
- "./retrieval-enhancements.js?v=25","./retrieval-enhancements.js?v=41","./retrieval-enhancements.js?v=42","./retrieval-enhancements.js?v=43","./retrieval-enhancements.js?v=44","./diagnostic.html","./reset.html","./manifest.webmanifest",
+ "./","./index.html","./reader.html","./offline-study.html","./reading.html","./styles.css?v=23","./app.js?v=28","./app.js?v=30","./study-ux.js?v=23","./tools-enhancements.js?v=23","./tools-enhancements.js?v=43","./simulation-tools.js?v=1","./simulation-tools.js?v=2","./simulation-tools.js?v=3","./simulation-tools.js?v=4","./simulation-tools.js?v=5","./tool-law.js?v=1","./tools-enhancements.js?v=47","./paper-two-tools.js?v=1","./tools-enhancements.js?v=46","./paper-one-tools.js?v=1","./tools-enhancements.js?v=45","./tools-enhancements.js?v=44",
+ "./retrieval-enhancements.js?v=25","./retrieval-enhancements.js?v=41","./retrieval-enhancements.js?v=42","./retrieval-enhancements.js?v=43","./retrieval-enhancements.js?v=44","./retrieval-enhancements.js?v=45","./diagnostic.html","./reset.html","./manifest.webmanifest",
  "./icon-192.png","./icon-512.png","./apple-touch-icon.png"
 ];
 const scope=new URL(self.registration.scope);

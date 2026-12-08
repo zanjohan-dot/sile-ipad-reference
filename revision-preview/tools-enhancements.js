@@ -121,7 +121,7 @@ function openCalc(id){
    (f.verify?' <span class="badge derived">VERIFY THRESHOLD</span>':'')+
    (f.source?'<div class="readerMeta">'+E(f.source)+'</div>':'')+'</li>').join("");
  set(header(c.title,c.code+' · '+c.id)+
-   panel("What this helps you work out",c.what||c.title)+
+   panel("What this helps you work out",c.what||c.title)+(window.SILELAWS?.panel(c.id)||"")+
    (example?'<div class="dataActions"><button type="button" id="calcExample" class="secondaryButton">Load worked example</button></div>':"")+
    '<h2>Try it with your own facts</h2><form id="calcForm" class="calcForm">'+fields+'<div class="dataActions"><button type="submit" class="primaryButton">Calculate</button><button type="reset" class="secondaryButton">Clear</button></div></form>'+
    '<div id="calcOutput" aria-live="polite"></div>'+
@@ -164,7 +164,7 @@ function openDecision(id){
 function stepView(t){
  const v=Object.assign({},answers),state=window.DT.evaluate(t,v);
  let html=header(t.head||t.short,t.code+" · "+t.id)+
-   panel("What this helps you work out",t.desc||t.short||t.head);
+   panel("What this helps you work out",t.desc||t.short||t.head)+(window.SILELAWS?.panel(t.id)||"");
  const recorded=Object.entries(answers).map(([k,val])=>'<li>'+E(k)+': '+E(val)+'</li>').join("");
  if(recorded)html+='<details class="readSection"><summary>Facts supplied ('+Object.keys(answers).length+')</summary><ul class="bulletList">'+recorded+'</ul></details>';
  if(state.error)html+=panel("Tool could not complete",state.error,"trap");
