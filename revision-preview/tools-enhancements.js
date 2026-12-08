@@ -58,7 +58,7 @@ function picker(){
 function catalog(code){
  const a=loaded?window.CALCS.filter(x=>x.code===code):[];
  const d=loaded?window.DTOOLS.filter(x=>x.code===code):[];
- const simulation=code==="MA"&&window.SILESIM?window.SILESIM.catalog(code):"";
+ const simulation=["BF","CG","ICR","ADM","MA"].includes(code)&&window.SILESIM?window.SILESIM.catalog(code):"";
  const install='<div class="privateInstall"><p><strong>Private tools package:</strong> '+mark()+'</p>'+
   (loaded?'<p>53 calculators / 16 legal decision tools · '+testResult.count+' passing tests · locally stored on this iPad.</p>':
   '<p>Import the private SILE tools file from Files once. The GitHub app contains no private formulas, source materials or legal decision rules.</p>')+

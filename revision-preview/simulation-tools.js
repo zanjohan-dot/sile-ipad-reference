@@ -384,8 +384,12 @@
     admiraltyPriority:[admiralty,"Admiralty distribution priorities",/admiralty priorit|maritime priorit|ship sale proceeds/i,"Start with sale proceeds and follow the order of claims in the illustration. A higher rank does not guarantee full payment."]
   };
 
+  const paperOneTools=window.SILEPAPER1?.build({
+    amountField,dateField,choice,yesNo,amount,whole,pct,percent,money,date,plusDays,day,spec
+  })||{};
+
   function entries() {
-    const builtIn = Object.entries(topics);
+    const builtIn = [...Object.entries(paperOneTools),...Object.entries(topics)];
     if(typeof extraTutorHTML!=="function")return builtIn;
     return builtIn.concat(Object.entries(existing).map(([id,[group,title,match,plain,render]])=>
       ["existing-"+id,{group,title,match,plain,render:render||(()=>extraTutorHTML(id))}]));
@@ -400,15 +404,19 @@
     return ids.map(id => {
       const topic=tools.get(id);
       if(!topic)return "";
-      const type=topic.render?"Offline study tool":topic.fields.some(f=>f.type!=="select")?"Offline calculator":"Guided checklist";
+      const type=topic.paperOne?"Paper 1 · Worked example and practice":topic.render?"Offline study tool":topic.fields.some(f=>f.type!=="select")?"Offline calculator":"Guided checklist";
       return '<button type="button" class="toolLaunch" data-simulation-topic="'+id+'"><strong>'+
         esc(topic.title)+'</strong><small>'+esc(type)+'</small></button>';
     }).join("");
   }
 
   function catalog(code) {
-    const all=entries(), groups=[deal,equity,exit,offer,insolvency,admiralty];
-    const show=code==="MA"?groups.slice(0,4):code==="ICR"?[insolvency]:code==="ADM"?[admiralty]:groups;
+    const all=entries();
+    const subjects={
+      BF:["Banking & Fundraising"],CG:["Corporate Governance"],ICR:[insolvency],ADM:[admiralty],
+      MA:[deal,equity,exit,offer]
+    };
+    const show=subjects[code]||Object.values(subjects).flat();
     return '<div class="simulationCatalog">'+show.map(group=>{
       const cards=all.filter(([,topic])=>topic.group===group).map(([id])=>id);
       return cards.length?'<details class="readSection"><summary>'+esc(group)+' ('+cards.length+')</summary><div class="toolLaunchGrid">'+buttons(cards)+'</div></details>':"";
@@ -426,25 +434,54 @@
       (f.optional ? '' : ' required')+'></label>';
   }
 
+  function tutorPractice(topic) {
+    const data=topic.tutor;
+    if(!data)return "";
+    return '<section class="readSection"><h2>H. Try a question</h2><p>'+esc(data.question)+'</p><div class="toolLaunchGrid">'+
+      data.options.map(([option],index)=>'<button type="button" class="toolLaunch" data-paper-one-option="'+index+
+        '" aria-pressed="false"><strong>'+String.fromCharCode(65+index)+'. '+esc(option)+'</strong></button>').join("")+
+      '</div><div id="paperOnePracticeFeedback" aria-live="polite"></div></section>'+
+      '<section class="readSection"><h2>J. Remember this</h2><p>'+esc(data.memory)+'</p></section>';
+  }
+
+  function bindPractice(topic) {
+    if(!topic.tutor)return;
+    const { options,key }=topic.tutor;
+    const buttons=[...document.querySelectorAll("[data-paper-one-option]")];
+    buttons.forEach((button,index)=>{
+      button.onclick=()=>{
+        buttons.forEach((candidate,i)=>candidate.setAttribute("aria-pressed",String(i===index)));
+        const message=index===key?"Correct.":"Review "+String.fromCharCode(65+key)+".";
+        document.getElementById("paperOnePracticeFeedback").innerHTML=
+          '<h3>I. '+esc(message)+'</h3><ol class="numberedList">'+options.map(([,why],i)=>
+            '<li><strong>'+String.fromCharCode(65+i)+'. '+(i===key?"Correct":"Incorrect")+'</strong><p>'+esc(why)+'</p></li>').join("")+'</ol>';
+      };
+    });
+  }
+
   function open(id, back) {
     const topic = new Map(entries()).get(id);
     if (!topic) return;
     document.body.classList.remove("navOpen");
     const intro='<div class="reader"><button id="simulationBack" type="button" class="backButton">← Back</button><h1 class="pageTitle">'+
-      esc(topic.title)+'</h1><section class="readSection"><h2>In plain English</h2><p>'+esc(topic.plain)+'</p></section>';
+      esc(topic.title)+'</h1>'+
+      (topic.tutor?'<section class="readSection"><h2>A. The facts</h2><p>'+esc(topic.tutor.facts)+'</p></section>':'')+
+      '<section class="readSection"><h2>'+(topic.tutor?"B. In plain English":"In plain English")+'</h2><p>'+esc(topic.plain)+'</p></section>';
     if(topic.render){
       setScreen(intro+'<h2>Try it with these facts</h2>'+topic.render()+'</div>');
       document.getElementById("simulationBack").onclick=back;
       document.getElementById("simulationBack").focus();
       return;
     }
-    setScreen(intro+'<div class="dataActions"><button type="button" id="simulationExample" class="secondaryButton">Load worked example</button></div>'+
-      '<h2>Try it with your own facts</h2><form id="simulationForm" class="calcForm">'+topic.fields.map(fieldHTML).join("")+
+    const method=topic.tutor?'<section class="readSection"><h2>C. How to approach it</h2><ol class="numberedList">'+
+      topic.tutor.method.map(step=>'<li>'+esc(step)+'</li>').join("")+'</ol></section><h2>D. Worked example</h2>':"";
+    setScreen(intro+method+'<div class="dataActions"><button type="button" id="simulationExample" class="secondaryButton">Load worked example</button></div>'+
+      '<h2>'+(topic.tutor?"E. Try it with your own facts":"Try it with your own facts")+'</h2><form id="simulationForm" class="calcForm">'+topic.fields.map(fieldHTML).join("")+
       '<div class="dataActions"><button type="submit" class="primaryButton">'+(topic.fields.every(f=>f.type==="select") ? "Check next steps" : "Calculate")+
       '</button></div></form>'+
       '<div id="simulationOutput" aria-live="polite"></div>'+
       (topic.steps ? '<section class="readSection"><h2>Transfer steps</h2><ol class="numberedList">'+topic.steps.map(step=>'<li>'+esc(step)+'</li>').join("")+'</ol></section>' : '')+
-      '<section class="readSection"><h2>Common mistake</h2><p>'+esc(topic.trap)+'</p></section>'+
+      '<section class="readSection"><h2>'+(topic.tutor?"G. Common mistake":"Common mistake")+'</h2><p>'+esc(topic.trap)+'</p></section>'+tutorPractice(topic)+
       '<section class="readSection"><h2>Source and scope</h2><p>'+esc(topic.source)+'</p>'+
       (topic.links ? '<ul class="bulletList">'+topic.links.map(([name,url])=>'<li><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(name)+'</a></li>').join("")+'</ul>' : '')+'</section></div>');
     const form = document.getElementById("simulationForm");
@@ -453,7 +490,7 @@
       e.preventDefault();
       try {
         const result = topic.calculate(Object.fromEntries(new FormData(form)));
-        output.innerHTML = '<section class="readSection"><h2>'+ (topic.fields.every(f=>f.type==="select") ? "What to check" : "Result and working") +
+        output.innerHTML =  '<section class="readSection"><h2>'+(topic.tutor?"F. ":"")+(topic.fields.every(f=>f.type==="select") ? "What to check" : "Result and working") +
           '</h2><dl>'+result.map(([label,value])=>'<dt><strong>'+esc(label)+'</strong></dt><dd style="margin:0 0 0.8em">'+esc(value)+'</dd>').join("")+'</dl></section>';
       } catch (error) {
         output.textContent = error.message;
@@ -467,6 +504,7 @@
     };
     document.getElementById("simulationBack").onclick = back;
     document.getElementById("simulationBack").focus();
+    bindPractice(topic);
   }
 
   function bind(root, back) {
