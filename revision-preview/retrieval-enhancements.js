@@ -240,6 +240,15 @@ function makeIndex(items){
    postings.get(word).push({doc,weight});
   }
  }
+ const glossary=new Map();
+ for(const group of DATA.subjects||[]){
+  for(const entry of Array.isArray(group.teach?.glossary)?group.teach.glossary:[]){
+   if(typeof entry.term!=="string"||typeof entry.plain!=="string"||!entry.plain.trim())continue;
+   const names=new Set([normalize(entry.term),normalize(entry.term.replace(/\s*\([^)]*\)\s*$/,"")),
+    normalize(entry.term.match(/\(([A-Z][A-Z0-9]{2,8})\)$/)?.[1])]);
+   for(const name of names)addLookup(glossary,name,{...entry,paper:Number(group.paper),code:group.code});
+  }
+ }
  const verifiedClaims=new Map();
  for(const claim of Array.isArray(DATA.verifiedStudyClaims)?DATA.verifiedStudyClaims:[]){
   const lesson=lessonDocs.get(claim?.topicId)?.it;
@@ -253,7 +262,7 @@ function makeIndex(items){
    addLookup(verifiedClaims,normalize(query),row);
   }
  }
- return {docs,postings,ids,sessions,stems,optionLookup,subjects,codes,lessonDocs,verifiedClaims,spelling:new Map(),studyTopics:null};
+ return {docs,postings,ids,sessions,stems,optionLookup,subjects,codes,lessonDocs,glossary,verifiedClaims,spelling:new Map(),studyTopics:null};
 }
 
 function getIndex(){
@@ -463,7 +472,7 @@ function show(){
  answer.replaceChildren();
  showSimulationTools();
  lastMatches=evidence();
- if(!DATA){box.textContent="Import your study file to search the question bank.";return;}
+ if(!DATA){if(lastText.trim()&&!similarSource)showProvision(answer);box.textContent="Import your study file to search the question bank.";return;}
  if(!lastText.trim()){
   box.innerHTML='<div class="emptyHint">Search by question text, answer choice, question ID, legal term or citation.</div>';
   return;
@@ -510,8 +519,14 @@ function plainStudyNote(value){
  const excerpt=note.length>750?note.slice(0,note.lastIndexOf(" ",750)>0?note.lastIndexOf(" ",750):750)+"…":note;
  return '<div class="studyPlainNote"><h3>In plain English</h3><p>'+E(excerpt)+'</p></div>';
 }
+function explanationQuery(value){
+ return normalize(value).replace(/^(?:please )?(?:can you |could you |could u |can u )?(?:explain(?: to me)?(?: in (?:plain english|layman s terms|layman terms))?|what (?:does|do|is|are)|define) (?:what |the meaning of )?/,"")
+  .replace(/ (?:mean|means|meaning|in plain english|in layman s terms|in layman terms|simply)(?: please)?$/,"")
+  .replace(/ please$/,"");
+}
 function showVerifiedClaim(box){
- const matches=(getIndex().verifiedClaims.get(normalize(lastText))||[])
+ const claims=getIndex().verifiedClaims;
+ const matches=(claims.get(normalize(lastText))||claims.get(explanationQuery(lastText))||[])
   .filter(({lesson})=>(lastAll||lesson.paper===paper)&&(!lastSubjectScope||!subject||lesson.code===subject));
  if(matches.length!==1)return false;
  const [{claim,lesson,question}]=matches;
@@ -546,15 +561,22 @@ function studyExcerpt(query,doc,fallback){
 function showStudyMatches(box){
  const idx=getIndex();
  idx.studyTopics??=fitStudyTopics(flat);
- const related=classifyStudyQuery(lastText,idx.studyTopics);
+ const query=explanationQuery(lastText);
+ const related=classifyStudyQuery(query,idx.studyTopics);
  if(!related.length){
   return false;
  }
- box.innerHTML='<section class="readSection"><h2>Likely study topics</h2><p>No verified direct answer for this wording. Check the relevant rule and whether the facts, timing and exceptions in the source fit your question.</p>'+
-  related.map((hit,i)=>'<div class="readSection"><h3>'+E(hit.title)+'</h3><div class="sourceMeta">'+E(hit.subject)+'</div>'+
-   (i===0&&hit.lesson?plainStudyNote(studyExcerpt(lastText,idx.lessonDocs.get(hit.lesson.topicId),hit.lesson.obj.big_picture)):'')+
-   '<div class="studyActions">'+(hit.lesson?'<button class="secondaryButton" data-study-lesson="'+i+'">Read lesson</button>':'')+
-   (hit.question?'<button class="secondaryButton" data-study-question="'+i+'">Open '+E(hit.question.obj.id)+'</button>':'')+'</div></div>').join("")+'</section>';
+ const primary=related[0];
+ const lesson=primary.lesson;
+ const rule=lesson&&studyExcerpt(query,idx.lessonDocs.get(lesson.topicId),"");
+ const overview=lesson&&text(lesson.obj.big_picture);
+ box.innerHTML='<section class="readSection"><h2>What your study bank says</h2>'+
+  (lesson?'<h3>'+E(lesson.title)+'</h3>'+plainStudyNote(overview||rule)+
+   (rule&&rule!==overview?'<p><strong>Relevant passage</strong> '+E(rule)+'</p>':''):'')+
+  '<p class="sourceMeta">This is related study material. Check the source for the facts and exceptions needed to answer your question.</p>'+
+  related.map((hit,i)=>'<div class="studyActions">'+
+   (hit.lesson?'<button class="secondaryButton" data-study-lesson="'+i+'">Read '+E(hit.title)+'</button>':'')+
+   (hit.question?'<button class="secondaryButton" data-study-question="'+i+'">Open related question '+E(hit.question.obj.id)+'</button>':'')+'</div>').join("")+'</section>';
  box.querySelectorAll("[data-study-lesson],[data-study-question]").forEach(button=>{
   button.onclick=()=>{
    const hit=related[Number(button.dataset.studyLesson??button.dataset.studyQuestion)];
@@ -567,7 +589,7 @@ function showStudyMatches(box){
 }
 function showRecordedAnswer(box){
  const exact=lastMatches.filter(it=>it.type==="QUESTION"&&(it.idMatch||it.exact));
- if(!exact.length)return showVerifiedClaim(box)||showStudyMatches(box);
+ if(!exact.length)return showVerifiedClaim(box)||showProvision(box)||showPlainSearch(box)||showStudyMatches(box);
  if(exact.length>1){
   box.textContent="Several records match this wording. Use the question ID or choose a result.";
   return true;
@@ -615,7 +637,7 @@ function explainPastedText(value,subjects){
     (containsPhrase(query,word)||containsPhrase(query,word+"s")));
    if(!matched)continue;
    const variants=glossary.get(name)||new Map();
-   variants.set(entry.plain,{term:entry.term,plain:entry.plain,source:entry.source,subject:group.subject,weight:matched.length});
+   variants.set(entry.plain,{...entry,subject:group.subject,weight:matched.length});
    glossary.set(name,variants);
   }
  }
@@ -624,28 +646,42 @@ function explainPastedText(value,subjects){
  return {simpler,changed:simpler!==input,terms};
 }
 
-function bindPlainEnglish(){
- const input=document.getElementById("findQuery");
- const result=document.getElementById("recordedAnswer");
- document.getElementById("explainFindText").onclick=()=>{
-  clearTimeout(inputTimer);
-  document.getElementById("findSimulationMatches")?.replaceChildren();
-  document.getElementById("findResults").replaceChildren();
-  lastMatches=[];
-  const value=input.value.trim();
-  if(!value){result.textContent="Paste the text you want explained.";input.focus();return;}
-  if(value.length>5000){result.textContent="Paste one passage of up to 5,000 characters.";return;}
-  const {simpler,changed,terms}=explainPastedText(value,DATA?.subjects||[]);
-  if(!changed&&!terms.length){
-   result.textContent="I can’t reliably simplify this passage with the available study materials. Try a shorter passage with a specific legal term.";
-   return;
-  }
-  result.innerHTML='<section class="readSection"><h2>Plain-English explanation</h2>'+(changed?'<h3>Simpler wording</h3><p>'+E(simpler)+'</p>':'')+
-   (terms.length?'<h3>Terms in your study bank</h3>'+terms.map(term=>
-    '<p><strong>'+E(term.term)+'</strong> · '+E(term.subject)+'<br>'+E(term.plain)+
-    (term.source?'<br><small class="sourceMeta">'+E(term.source)+'</small>':'')+'</p>').join(""):'')+
-   '<p class="sourceMeta">These wording changes and definitions do not decide how the rule applies to your facts.</p></section>';
- };
+function showProvision(box){
+ if(lastSubjectScope&&subject!=="ADM"||!lastAll&&paper!==1)return false;
+ const rules=window.SILELAWS?.findAdmiraltyProvision?.(explanationQuery(lastText));
+ if(!rules?.length)return false;
+ box.innerHTML='<section class="readSection"><h2>HCAJA in plain English</h2>'+rules.map(rule=>
+  '<div class="conceptCard"><h3>'+E(rule.title)+'</h3><p>'+E(rule.plain)+'</p><p><strong>Legal meaning</strong> '+E(rule.legal)+
+  '</p><p><a href="'+E(rule.url)+'" target="_blank" rel="noopener noreferrer">Read official source</a></p></div>').join("")+'</section>';
+ return true;
+}
+
+function showPlainSearch(box){
+ const input=lastText.trim();
+ if(!input||input.length>5000)return false;
+ const query=explanationQuery(input);
+ const allowed=group=>(lastAll||Number(group.paper)===paper)&&(!lastSubjectScope||!subject||group.code===subject);
+ const variants=new Set([query,query.replace(/^(?:a|an|the) /,"")]);
+ for(const group of normalizedAliases)if(group.some(name=>variants.has(name)))group.forEach(name=>variants.add(name));
+ const gloss=getIndex().glossary;
+ const exact=[...variants].flatMap(name=>gloss.get(name)||[]).filter(allowed);
+ const definitions=[...new Map(exact.map(entry=>[entry.plain,entry])).values()];
+ const explicit=query!==normalize(input);
+ const result=definitions.length?{changed:false,terms:[]}:explainPastedText(input,(DATA.subjects||[]).filter(allowed));
+ const terms=definitions.length?definitions:explicit||input.length>=80?result.terms:[];
+ if(!terms.length&&!result.changed)return false;
+ box.innerHTML='<section class="readSection"><h2>'+(definitions.length?'In plain English':'Help with the wording')+'</h2>'+
+  (result.changed&&!definitions.length?'<h3>Simpler wording</h3><p>'+E(result.simpler)+'</p>':'')+
+  terms.map((term,i)=>'<div class="conceptCard"><h3>'+E(term.term)+'</h3><p>'+E(term.plain)+'</p>'+
+   (term.legal?'<p><strong>Legal meaning</strong> '+E(term.legal)+'</p>':'')+
+   (term.source?'<p class="sourceMeta">'+E(term.source)+'</p>':'')+
+   (getIndex().lessonDocs.get(term.topic)?'<button class="secondaryButton" data-plain-lesson="'+i+'">Read source lesson</button>':'')+'</div>').join("")+
+   (!definitions.length?'<p class="sourceMeta">These wording changes and definitions can help you read it. The search has no verified answer to apply to these facts.</p>':'')+'</section>';
+ box.querySelectorAll("[data-plain-lesson]").forEach(button=>{
+  const i=Number(button.dataset.plainLesson);
+  button.onclick=()=>open(getIndex().lessonDocs.get(terms[i].topic).it,undefined,'[data-plain-lesson="'+i+'"]');
+ });
+ return true;
 }
 
 function submitSearch(){
@@ -665,8 +701,7 @@ function render(preserve=false){
   returnToQuestion=null;
   visibleLimit=25;
  }
- setScreen('<div class="findPage"><h1 class="pageTitle">'+(similarSource?'Similar questions':'Search')+'</h1>'+(returnToQuestion?'<button id="returnToQuestion" class="backButton">← Back to question</button>':'')+'<div class="searchPanel"><label class="findLabel" for="findQuery">Question, legal issue or text to explain</label><textarea id="findQuery" rows="3" placeholder="Paste text to explain, or enter a question or legal issue"></textarea><div class="findControls"><button id="findNow" class="primaryButton" type="button">Search</button><button id="explainFindText" class="secondaryButton" type="button">Explain in plain English</button></div><div class="findControls"><label><input id="findSubjectOnly" type="checkbox" '+(lastSubjectScope?"checked":"")+(subject?"":" disabled")+'> This subject only</label><label><input id="findAllPapers" type="checkbox" '+(lastAll?"checked":"")+'> Include both papers</label></div></div><div id="recordedAnswer" aria-live="polite"></div>'+(window.SILESIM?'<div id="findSimulationTools"><div id="findSimulationMatches" hidden></div><details id="findSimulationMenu" class="readSection"><summary>Calculators and checklists</summary>'+window.SILESIM.catalog()+'</details></div>':'')+'<div id="findResults" class="searchResults" aria-live="polite"></div><div id="findHistory"></div></div>');
- bindPlainEnglish();
+ setScreen('<div class="findPage"><h1 class="pageTitle">'+(similarSource?'Similar questions':'Search')+'</h1>'+(returnToQuestion?'<button id="returnToQuestion" class="backButton">← Back to question</button>':'')+'<div class="searchPanel"><label class="findLabel" for="findQuery">Question, legal issue or text to explain</label><textarea id="findQuery" rows="3" placeholder="Try: What does a maritime lien mean? Or paste a passage."></textarea><div class="findControls"><button id="findNow" class="primaryButton" type="button">Search</button></div><div class="findControls"><label><input id="findSubjectOnly" type="checkbox" '+(lastSubjectScope?"checked":"")+(subject?"":" disabled")+'> This subject only</label><label><input id="findAllPapers" type="checkbox" '+(lastAll?"checked":"")+'> Include both papers</label></div></div><div id="recordedAnswer" aria-live="polite"></div>'+(window.SILESIM?'<div id="findSimulationTools"><div id="findSimulationMatches" hidden></div><details id="findSimulationMenu" class="readSection"><summary>Calculators and checklists</summary>'+window.SILESIM.catalog()+'</details></div>':'')+'<div id="findResults" class="searchResults" aria-live="polite"></div><div id="findHistory"></div></div>');
  const backToQuestion=document.getElementById("returnToQuestion");
  if(backToQuestion)backToQuestion.onclick=returnToQuestion;
  const input=document.getElementById("findQuery");

@@ -334,22 +334,24 @@
   Object.assign(topics.takeover,{group:offer});
 
   const insolvency = "Schemes and insolvency", admiralty = "Admiralty";
-  const categories={
-    ownership:"s 3(1)(a) · possession or ownership",
-    mortgage:"s 3(1)(c) · ship mortgage or charge",
-    collision:"s 3(1)(d) · damage done by a ship",
-    cargo:"s 3(1)(g) · loss of or damage to goods carried in a ship",
-    hire:"s 3(1)(h) · carriage agreement or use or hire of a ship",
-    supplies:"s 3(1)(l) · supplies for operation or maintenance",
-    repairs:"s 3(1)(m) · construction, repair, equipment or dock charges",
-    wages:"s 3(1)(n) · qualifying crew wages"
-  };
+  const detailedClaims=window.SILELAWS?.claims||[];
+  const basicClaims=[
+    ["ownership","a","Possession or ownership"],["mortgage","c","Ship mortgage or charge"],
+    ["collision","d","Damage done by a ship"],["cargo","g","Lost or damaged cargo"],
+    ["hire","h","Carriage or ship hire agreement"],["supplies","l","Supplies for operation or maintenance"],
+    ["repairs","m","Construction, repairs, equipment or dock charges"],["wages","n","Master and crew wages"]
+  ].map(([id,letter,label])=>({id,label,title:"HCAJA s 3(1)("+letter+") · "+label}));
+  const claimChoices=detailedClaims.length?detailedClaims:basicClaims;
   topics.claimCategory=spec(admiralty,"Admiralty claim identification",/admiralty claim|hcaja|claim category|s 3\(1\)|bunker supplies|crew wages/i,
     "Identify what the claimant is actually claiming. A claim about cargo damage uses a different statutory category from an unpaid supply or repair bill.",
-    [choice("claim","Which describes the claim?","supplies",[["ownership","Possession or ownership of a ship"],["mortgage","Ship mortgage or charge"],
-      ["collision","Damage done by a ship"],["cargo","Lost or damaged cargo"],["hire","Carriage or ship hire agreement"],["supplies","Supplies to operate or maintain a ship"],
-      ["repairs","Repairs, construction, equipment or dock charges"],["wages","Crew wages"],["other","Different claim or unclear facts"]])],
-    v=>[["Starting category",categories[v.claim]||"Check the full section 3(1) list and the pleaded facts."],["Next question","Check the applicable section 4 route before concluding whether an action in rem is available."]],
+    [choice("claim","Which describes the claim?","supplies",
+      [...claimChoices.map(limb=>[limb.id,limb.title]),["other","Different claim or unclear facts"]])],
+    v=>{
+      const limb=claimChoices.find(entry=>entry.id===v.claim);
+      const result=[["Starting category",limb?.title||"Check the full section 3(1) list and the pleaded facts."]];
+      if(limb?.legal)result.push(["Legal meaning",limb.legal],["In plain English",limb.plain]);
+      return result.concat([["Next question","Check the applicable section 4 route before concluding whether an action in rem is available."]]);
+    },
     "A matching section 3 category does not itself establish a right to arrest a ship. More than one category may be relevant.",
     "High Court (Admiralty Jurisdiction) Act 1961, sections 3 and 4.");
   topics.claimCategory.links=[["High Court (Admiralty Jurisdiction) Act, section 3","https://sso.agc.gov.sg/Act/HCAJA1961?ProvIds=pr3-"]];
@@ -472,10 +474,11 @@
     const topic = new Map(entries()).get(id);
     if (!topic) return;
     document.body.classList.remove("navOpen");
+    const authorities=window.SILELAWS?.panel(id)||"";
     const intro='<div class="reader"><button id="simulationBack" type="button" class="backButton">← Back</button><h1 class="pageTitle">'+
       esc(topic.title)+'</h1>'+
       (topic.tutor?'<section class="readSection"><h2>A. The facts</h2><p>'+esc(topic.tutor.facts)+'</p></section>':'')+
-      '<section class="readSection"><h2>'+(topic.tutor?"B. In plain English":"In plain English")+'</h2><p>'+esc(topic.plain)+'</p></section>';
+      '<section class="readSection"><h2>'+(topic.tutor?"B. In plain English":"In plain English")+'</h2><p>'+esc(topic.plain)+'</p></section>'+authorities;
     if(topic.render){
       setScreen(intro+'<h2>Try it with these facts</h2>'+topic.render()+'</div>');
       document.getElementById("simulationBack").onclick=back;
