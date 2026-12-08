@@ -441,7 +441,7 @@
       return '<label class="calcField">'+label+'<select'+name+(f.optional ? '' : ' required')+'><option value="">Choose…</option>'+f.options.map(([value, title]) =>
         '<option value="'+value+'">'+esc(title)+'</option>').join("")+'</select></label>';
     }
-    return '<label class="calcField">'+label+'<input'+name+(f.type === "date" ? ' type="date"' : f.type === "amount" ? ' inputmode="decimal" autocomplete="off"' : ' autocomplete="off"')+
+    return '<label class="calcField">'+label+'<input'+name+(f.type === "date" ? ' type="date"' : f.type === "amount" ? ' data-calculator-number inputmode="decimal" autocomplete="off"' : ' autocomplete="off"')+
       (f.optional ? '' : ' required')+'></label>';
   }
 
@@ -501,7 +501,12 @@
     form.onsubmit = e => {
       e.preventDefault();
       try {
-        const result = topic.calculate(Object.fromEntries(new FormData(form)));
+        const values = Object.fromEntries(new FormData(form));
+        for (const field of topic.fields) {
+          const value = values[field.name];
+          if (field.type === "amount" && value !== undefined) values[field.name] = window.SILENUMBERS?.raw(value) ?? value;
+        }
+        const result = topic.calculate(values);
         output.innerHTML =  '<section class="readSection"><h2>'+(topic.tutor?"F. ":"")+(topic.fields.every(f=>f.type==="select") ? "What to check" : "Result and working") +
           '</h2><dl>'+result.map(([label,value])=>'<dt><strong>'+esc(label)+'</strong></dt><dd style="margin:0 0 0.8em">'+esc(value)+'</dd>').join("")+'</dl></section>';
       } catch (error) {
@@ -512,7 +517,9 @@
     form.addEventListener("input", () => output.replaceChildren());
     form.addEventListener("reset", () => output.replaceChildren());
     document.getElementById("simulationExample").onclick = () => {
-      topic.fields.forEach(f => { form.elements.namedItem(f.name).value = f.example; });
+      topic.fields.forEach(f => {
+        form.elements.namedItem(f.name).value = f.type === "amount" ? window.SILENUMBERS?.format(f.example) ?? f.example : f.example;
+      });
       form.requestSubmit();
     };
     document.getElementById("simulationBack").onclick = back;

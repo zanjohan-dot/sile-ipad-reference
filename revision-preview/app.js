@@ -334,8 +334,8 @@ function reasoningSection(value){
 // Structured tutor reader: authored A-J content only; legacy records retain their existing reader.
 function evaluateSchemeVoting(n,a,v,b,waived=false){
  // Decimal values are converted to scaled integers to compare exact ratios without rounding errors.
- const count=x=>/^\d{1,12}$/.test(String(x).trim())?BigInt(String(x).trim()):null;
- const money=x=>{const m=String(x).trim().match(/^(\d{1,15})(?:\.(\d{1,8}))?$/);return m?BigInt(m[1]+(m[2]||'').padEnd(8,'0')):null;};
+ const count=x=>{const value=String(window.SILENUMBERS?.raw(x)??x).trim();return /^\d{1,12}$/.test(value)?BigInt(value):null;};
+ const money=x=>{const m=String(window.SILENUMBERS?.raw(x)??x).trim().match(/^(\d{1,15})(?:\.(\d{1,8}))?$/);return m?BigInt(m[1]+(m[2]||'').padEnd(8,'0')):null;};
  const N=count(n),A=count(a),V=money(v),B=money(b);
  if([N,A,V,B].some(x=>x===null)||N<=0n||V<=0n||A>N||B>V||(A===0n&&B!==0n)||(A===N&&B!==V)||(B===V&&A!==N)||(B===0n&&A!==0n))return null;
  const percent=(x,y)=>Number(x*100000n/y)/1000;
@@ -349,7 +349,7 @@ function resetStudyInputs(root, outputs, update){
   inputs.forEach(input=>{
    if(input.type==='checkbox')input.checked=input.defaultChecked;
    else if(input.tagName==='SELECT')input.selectedIndex=Array.from(input.options).findIndex(option=>option.defaultSelected);
-   else input.value=input.defaultValue;
+   else input.value=input.hasAttribute?.('data-calculator-number')?window.SILENUMBERS?.format(input.defaultValue)??input.defaultValue:input.defaultValue;
   });
   update();
  };
@@ -364,7 +364,7 @@ function resetStudyInputs(root, outputs, update){
 }
 function schemeVotingHTML(){
  return '<div class="conceptCard" data-scheme-voting style="padding:1em;margin:1em 0"><h3>Scheme of arrangement voting calculator</h3><p>One class at a time. Enter only creditors present and voting and their admitted voting debt. Use the same currency unit for both debt fields.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8em">'+
- [['n','Total creditors voting','10'],['a','Creditors voting in favour','6'],['v','Total voting debt ($m)','10'],['b','Supporting debt ($m)','7.8']].map(([key,label,value])=>'<label style="display:grid;gap:.3em">'+label+'<input data-scheme-field="'+key+'" inputmode="'+(key==='n'||key==='a'?'numeric':'decimal')+'" type="text" value="'+value+'" style="font-size:1.1em;padding:.6em;width:100%;box-sizing:border-box"></label>').join('')+'</div>'+
+ [['n','Total creditors voting','10'],['a','Creditors voting in favour','6'],['v','Total voting debt ($m)','10'],['b','Supporting debt ($m)','7.8']].map(([key,label,value])=>'<label style="display:grid;gap:.3em">'+label+'<input data-calculator-number data-scheme-field="'+key+'" inputmode="'+(key==='n'||key==='a'?'numeric':'decimal')+'" type="text" value="'+value+'" style="font-size:1.1em;padding:.6em;width:100%;box-sizing:border-box"></label>').join('')+'</div>'+
  '<label style="display:block;margin:1em 0"><input type="checkbox" data-scheme-waive> Court has dispensed with majority-in-number requirement (assumes no substitute number condition)</label><div data-scheme-output role="status" aria-live="polite"></div><button type="button" data-scheme-reset class="secondaryButton">Reset</button> <button type="button" data-tool-example class="secondaryButton">Load worked example</button><p class="readerMeta">Section 210 ordinary voting tests only. Court sanction, lodgment, class constitution and any other requirements remain separate. Not for cram-down or a bespoke Court-ordered headcount.</p></div>';
 }
 function bindSchemeVoting(){
@@ -384,8 +384,8 @@ function bindSchemeVoting(){
 
 const SCHEME_EXAMPLES={abstention19:[['8','2','2','6.9','1.1','2']],abstention20:[['5','5','4','7.5','2.5','3']],multi21:[['4','2','1','8','2','1'],['8','2','2','5.4','2.6','2'],['3','3','0','4.5','0.5','0']],multi22:[['6','2','2','9','3','4'],['4','6','3','8','2','2'],['7','1','2','5.6','2.4','1']],cram:[['8','2','0','9','1','0'],['6','2','0','5','3','0']]};
 function evaluateSchemeClass(r,waived=false){
- const count=x=>/^\d{1,12}$/.test(String(x).trim())?BigInt(String(x).trim()):null;
- const money=x=>{const m=String(x).trim().match(/^(\d{1,15})(?:\.(\d{1,8}))?$/);return m?BigInt(m[1]+(m[2]||'').padEnd(8,'0')):null;};
+ const count=x=>{const value=String(window.SILENUMBERS?.raw(x)??x).trim();return /^\d{1,12}$/.test(value)?BigInt(value):null;};
+ const money=x=>{const m=String(window.SILENUMBERS?.raw(x)??x).trim().match(/^(\d{1,15})(?:\.(\d{1,8}))?$/);return m?BigInt(m[1]+(m[2]||'').padEnd(8,'0')):null;};
  if(!Array.isArray(r)||r.length!==6)return null;
  const [y,n,a,yv,nv,av]=r.map((x,i)=>i<3?count(x):money(x));
  if([y,n,a,yv,nv,av].some(x=>x===null)||y+n===0n||yv+nv===0n||(y===0n)!==(yv===0n)||(n===0n)!==(nv===0n)||(a===0n)!==(av===0n))return null;
@@ -395,7 +395,7 @@ function evaluateSchemeClass(r,waived=false){
 }
 function schemeClassHTML(kind){
  const examples=SCHEME_EXAMPLES[kind];if(!examples)return '';
- return '<div class="conceptCard" data-scheme-class-tool="'+kind+'"><h3>'+(kind==='cram'?'Cram-down preliminary voting calculator':examples.length>1?'Multi-class voting calculator':'Voting calculator — abstentions')+'</h3><p>Use admitted voting debt in millions. Abstentions are automatically excluded.</p>'+examples.map((r,i)=>'<section data-scheme-class="'+i+'" style="border:1px solid currentColor;border-radius:8px;padding:12px;margin:12px 0"><h4>Class '+String.fromCharCode(65+i)+'</h4><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><strong>Position</strong><strong>Creditors</strong><strong>Debt ($m)</strong>'+['In favour','Against','Abstained'].map((l,j)=>'<span>'+l+'</span>'+[j,j+3].map(k=>'<input aria-label="'+l+' '+(k<3?'count':'debt')+'" data-scheme-cell="'+k+'" inputmode="'+(k<3?'numeric':'decimal')+'" type="text" value="'+r[k]+'" style="width:100%;min-width:0;padding:8px;box-sizing:border-box">').join('')).join('')+'</div>'+(kind==='cram'?'':'<label style="display:block;margin:12px 0"><input type="checkbox" data-class-waive '+(kind==='multi22'&&i===1?'checked':'')+'> Court fully dispenses with headcount (no substitute condition)</label>')+'<div data-class-result aria-live="polite"></div></section>').join('')+'<div data-class-overall role="status"></div><button type="button" data-class-reset class="secondaryButton">Reset</button> <button type="button" data-tool-example class="secondaryButton">Load worked example</button><p>Exact ratios determine outcomes. Displayed percentages truncated to three decimals. Voting results do not establish sanction, fairness or legal effectiveness.</p></div>';
+ return '<div class="conceptCard" data-scheme-class-tool="'+kind+'"><h3>'+(kind==='cram'?'Cram-down preliminary voting calculator':examples.length>1?'Multi-class voting calculator':'Voting calculator — abstentions')+'</h3><p>Use admitted voting debt in millions. Abstentions are automatically excluded.</p>'+examples.map((r,i)=>'<section data-scheme-class="'+i+'" style="border:1px solid currentColor;border-radius:8px;padding:12px;margin:12px 0"><h4>Class '+String.fromCharCode(65+i)+'</h4><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><strong>Position</strong><strong>Creditors</strong><strong>Debt ($m)</strong>'+['In favour','Against','Abstained'].map((l,j)=>'<span>'+l+'</span>'+[j,j+3].map(k=>'<input aria-label="'+l+' '+(k<3?'count':'debt')+'" data-calculator-number data-scheme-cell="'+k+'" inputmode="'+(k<3?'numeric':'decimal')+'" type="text" value="'+r[k]+'" style="width:100%;min-width:0;padding:8px;box-sizing:border-box">').join('')).join('')+'</div>'+(kind==='cram'?'':'<label style="display:block;margin:12px 0"><input type="checkbox" data-class-waive '+(kind==='multi22'&&i===1?'checked':'')+'> Court fully dispenses with headcount (no substitute condition)</label>')+'<div data-class-result aria-live="polite"></div></section>').join('')+'<div data-class-overall role="status"></div><button type="button" data-class-reset class="secondaryButton">Reset</button> <button type="button" data-tool-example class="secondaryButton">Load worked example</button><p>Exact ratios determine outcomes. Displayed percentages truncated to three decimals. Voting results do not establish sanction, fairness or legal effectiveness.</p></div>';
 }
 function bindSchemeClasses(){
  document.querySelectorAll('[data-scheme-class-tool]').forEach(root=>{
@@ -498,7 +498,7 @@ function extraTutorHTML(kind,qno){
  const attr=' data-extra-field="'+esc(k)+'"';
  if(type==='check')return '<label style="display:block;margin:.7em 0"><input type="checkbox"'+attr+(value?' checked':'')+'> '+esc(label)+'</label>';
  if(type==='select')return '<label style="display:block;margin:.7em 0">'+esc(label)+'<select'+attr+' style="display:block;width:100%;font:inherit;padding:.55em">'+'<option value="">Choose…</option>'+choices.map(ch=>'<option value="'+esc(ch)+'"'+(ch===value?' selected':'')+'>'+esc(ch)+'</option>').join('')+'</select></label>';
- return '<label style="display:block;margin:.7em 0">'+esc(label)+'<input type="'+type+'"'+attr+' value="'+esc(String(value))+'"'+(type==='number'?' min="0" step="0.01"':'')+' style="display:block;width:100%;font:inherit;padding:.55em;box-sizing:border-box"></label>';
+ return '<label style="display:block;margin:.7em 0">' +esc(label)+'<input type="'+(type==='number'?'text':type)+'"'+attr+' value="'+esc(type==='number'?window.SILENUMBERS?.format(value)??String(value):String(value))+'"'+(type==='number'?' data-calculator-number inputmode="decimal"':'')+' style="display:block;width:100%;font:inherit;padding:.55em;box-sizing:border-box"></label>';
  }).join('');
  return '<section class="readSection" data-extra-tutor="'+esc(kind)+'" data-extra-qno="'+esc(String(qno||''))+'"><h3>'+esc(spec.title)+'</h3>'+inputs+'<div data-extra-result aria-live="polite" style="border:1px solid currentColor;border-radius:.5em;padding:.8em;margin:.8em 0"></div><button type="button" class="secondaryButton" data-extra-reset>Reset</button> <button type="button" data-tool-example class="secondaryButton">Load worked example</button><p class="readerMeta">'+esc(spec.note)+'</p></section>';
 }
@@ -507,7 +507,7 @@ function bindExtraTutor(){
  if(root.dataset.extraBound)return;root.dataset.extraBound='1';
  const kind=root.dataset.extraTutor,fields=tutorCalcFields(kind,root.dataset.extraQno);
  const el=k=>root.querySelector('[data-extra-field="'+k+'"]');
- const update=()=>{if(fields.some(([k,,type])=>type!=='check'&&el(k).value==='')){root.querySelector('[data-extra-result]').textContent='Enter the remaining fields to see a result.';return;}try{const values=Object.fromEntries(fields.map(([k,,type])=>[k,type==='check'?el(k).checked:el(k).value]));const lines=evaluateTutorCalc(kind,values);root.querySelector('[data-extra-result]').innerHTML=lines.map(line=>'<p style="margin:.4em 0;overflow-wrap:anywhere">'+esc(line)+'</p>').join('');}catch(err){root.querySelector('[data-extra-result]').textContent='Check entered values.';}};
+ const update=()=>{if(fields.some(([k,,type])=>type!=='check'&&el(k).value==='')){root.querySelector('[data-extra-result]').textContent='Enter the remaining fields to see a result.';return;}try{const values=Object.fromEntries(fields.map(([k,,type])=>[k,type==='check'?el(k).checked:type==='number'?window.SILENUMBERS?.raw(el(k).value)??el(k).value:el(k).value]));const lines=evaluateTutorCalc(kind,values);root.querySelector('[data-extra-result]').innerHTML=lines.map(line=>'<p style="margin:.4em 0;overflow-wrap:anywhere">'+esc(line)+'</p>').join('');}catch(err){root.querySelector('[data-extra-result]').textContent='Check entered values.';}};
  root.addEventListener('input',update);root.addEventListener('change',update);
  root.querySelector('[data-extra-reset]').onclick=resetStudyInputs(root,[root.querySelector('[data-extra-result]')],update);update();
  });

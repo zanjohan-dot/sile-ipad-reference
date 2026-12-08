@@ -98,7 +98,7 @@ function inputField(f){
      items(f.options).map(o=>'<option value="'+E(o[0])+'">'+E(o[1])+'</option>').join("")+'</select>';
  } else {
    field='<input id="'+E(id)+'" name="'+E(f.k)+'" type="text" autocomplete="off"'+
-     (f.unit==="date"?' placeholder="DD/MM/YYYY"':f.unit==="text"?'':' inputmode="decimal"')+
+     (f.unit==="date"?' placeholder="DD/MM/YYYY"':f.unit==="text"?'':' data-calculator-number inputmode="decimal"')+
      (f.optional?' placeholder="Optional"':'')+'>';
  }
  return '<label class="calcField" for="'+E(id)+'"><span>'+label+'</span>'+field+'<small>'+unit+(f.optional?" · Optional":"")+'</small></label>';
@@ -131,7 +131,7 @@ function openCalc(id){
    (fixed?'<h2>Fixed figures and verification flags</h2><ul class="bulletList">'+fixed+'</ul>':"")+'</details>');
  document.getElementById("calcForm").onsubmit=e=>{
    e.preventDefault();const raw={};
-   for(const f of c.inputs||[]){const el=document.getElementById("calc_"+f.k);raw[f.k]=el?el.value:""}
+   for(const f of c.inputs||[]){const el=document.getElementById("calc_"+f.k);raw[f.k]=el?(el.hasAttribute("data-calculator-number")?window.SILENUMBERS?.raw(el.value)??el.value:el.value):""}
    const r=window.CK.run(c,raw);const out=document.getElementById("calcOutput");
    if(r.error){out.innerHTML=panel("Input correction needed",r.error,"trap");return}
    out.innerHTML=panel("Calculated result",r.answer,"answer")+panel("Working steps",r.working,"rule")+panel("Important notes",r.notes,"trap");
@@ -145,7 +145,7 @@ function openCalc(id){
    form.reset();
    for(const [key,value] of Object.entries(example.in)){
      const input=form.elements.namedItem(key);
-     if(input&&value!=null)input.value=String(value);
+     if(input&&value!=null)input.value=input.hasAttribute("data-calculator-number")?window.SILENUMBERS?.format(value)??String(value):String(value);
    }
    form.requestSubmit();
  };
@@ -185,7 +185,7 @@ function stepView(t){
        '<label class="calcField"><span>Select the fact</span><select id="decisionAnswer" required><option value="">Choose…</option>'+
        choiceStep(st).map(x=>'<option value="'+E(x[0])+'">'+E(x[1])+'</option>').join("")+'</select></label>':
        '<label class="calcField"><span>Your answer</span><input id="decisionAnswer" autocomplete="off" type="text"'+
-       (st.type==="number"?' inputmode="decimal"':'')+' required></label>')+
+       (st.type==="number"?' data-calculator-number inputmode="decimal"':'')+' required></label>')+
      '<div class="dataActions"><button type="submit" class="primaryButton">Continue</button>'+restartButton()+'</div></form></section>';
  }
  if(!state.next)html+='<div class="dataActions">'+restartButton()+'</div>';
@@ -194,7 +194,7 @@ function stepView(t){
  const form=document.getElementById("decisionForm");
  if(form&&state.next)form.onsubmit=e=>{
    e.preventDefault();const val=document.getElementById("decisionAnswer").value.trim();if(!val)return;
-   answers[state.next.k]=val;stepView(t)
+   answers[state.next.k]=state.next.type==="number"?window.SILENUMBERS?.raw(val)??val:val;stepView(t)
  };
  const restart=document.getElementById("decisionRestart");if(restart)restart.onclick=()=>{answers={};stepView(t);document.getElementById("decisionAnswer")?.focus({preventScroll:true});};
 }
