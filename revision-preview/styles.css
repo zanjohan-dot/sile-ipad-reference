@@ -465,3 +465,13 @@ body.questionMode .screen {
  .questionReader .pageTitle { margin-block-end: .2em; }
  .questionKey { padding: .45rem .6rem; }
 }
+
+
+/* Tool catalogue */
+.toolFinder #toolFinderQuery{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font:inherit}
+.toolFinder [data-tool-count]:empty{display:none}
+.toolFinder [hidden]{display:none}
+.toolFinderCard b{color:var(--ink)}
+.toolFinderCard .rowType{display:inline-block;margin-top:0}
+.toolCategoryHint{display:block;margin:4px 0 0 1em;color:var(--muted);font-size:.85rem;font-weight:400}
+.toolFinder .toolLaunchGrid{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}

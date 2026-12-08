@@ -4,6 +4,7 @@
 const EXPECTED_SHA="17a0f825f5ac7c8a735def842d28b07d969a7104b6383dc82f0eb1321d83204b";
 const STORE_KEY="sile_private_tools_2026_11_08";
 let loaded=false, testResult=null, current=null, answers={};
+const toolSearch=new Map();
 const E=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const items=v=>Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[]);
 function mark(){return loaded?"<span class='badge official'>LOCAL ENGINE READY</span>":"<span class='badge unresolved'>ENGINE NOT INSTALLED</span>"}
@@ -59,24 +60,72 @@ function catalog(code){
  const a=loaded?window.CALCS.filter(x=>x.code===code):[];
  const d=loaded?window.DTOOLS.filter(x=>x.code===code):[];
  const simulation=["BF","CG","ICR","ADM","IP","MA","COMP","TAX"].includes(code)&&window.SILESIM?window.SILESIM.catalog(code):"";
- const install='<div class="privateInstall"><p><strong>Private tools package:</strong> '+mark()+'</p>'+
-  (loaded?'<p>53 calculators / 16 legal decision tools · '+testResult.count+' passing tests · locally stored on this iPad.</p>':
-  '<p>Import the private SILE tools file from Files once. The GitHub app contains no private formulas, source materials or legal decision rules.</p>')+
-  '<label class="calcField"><span>'+(loaded?"Replace verified package":"Choose verified private tools package")+'</span><input id="privateEngineImportFile" type="file" accept=".js,text/javascript,application/javascript"><small>Choose SILE_Private_Tools_2026-11-08.js from Files</small></label></div>';
- if(!loaded){
-   return simulation+install+'<p class="dataNote">The old Tools screen listed descriptions without running calculations. Importing the verified private package enables real inputs, validation, workings and decision trees. No information is uploaded.</p>';
- }
- const calc=a.map(x=>'<button class="toolLaunch" data-calc="'+E(x.id)+'"><span class="rowType">CALCULATOR · '+E(x.id)+'</span><strong>'+E(x.title)+'</strong><small>'+E(x.what||x.formula||"")+'</small></button>').join("");
- const dec=d.map(x=>'<button class="toolLaunch" data-decision="'+E(x.id)+'"><span class="rowType">LEGAL DECISION TOOL · '+E(x.id)+'</span><strong>'+E(x.short||x.head)+'</strong><small>'+E(x.desc||"")+'</small></button>').join("");
- return simulation+install+'<h2 class="sectionTitle">Calculators ('+a.length+')</h2><div class="toolLaunchGrid">'+(calc||"<p>None for this subject.</p>")+'</div>'+
- '<h2 class="sectionTitle">Guided legal tests ('+d.length+')</h2><div class="toolLaunchGrid">'+(dec||"<p>None for this subject.</p>")+'</div>';
+ const finder='<section class="readSection toolFinder" data-tool-finder="'+E(code)+'"><h2>Find the right tool</h2>'+
+  '<label class="findLabel" for="toolFinderQuery">Type the words in your question</label><input id="toolFinderQuery" type="search" autocomplete="off" placeholder="Try statutory demand, court sanction or who gets paid first">'+
+  '<p class="readerMeta" data-tool-count role="status"></p>';
+ const install='<details class="privateInstall"><summary>Private tools package</summary><p>'+mark()+'</p>'+
+  (loaded?'<p>53 calculators and 16 decision tools stored locally.</p>':
+  '<p>Import the approved private tools file from Files to add more calculators and decision tools.</p>')+
+  '<label class="calcField"><span>'+(loaded?"Replace verified package":"Choose verified private tools package")+'</span><input id="privateEngineImportFile" type="file" accept=".js,text/javascript,application/javascript"><small>Choose SILE_Private_Tools_2026-11-08.js from Files</small></label></details>';
+ const calc=a.map(x=>'<button class="toolLaunch toolFinderCard" data-calc="'+E(x.id)+'"><span class="rowType">Calculator</span><strong>'+E(x.title)+'</strong><small>'+E(x.what||x.formula||"")+'</small>'+
+   (items(x.inputs).length?'<small><b>Enter</b> '+E(items(x.inputs).slice(0,3).map(field=>field.label).join(" · "))+'</small>':"")+
+   '<small><b>Gives you</b> Result and calculation steps</small></button>').join("");
+ const dec=d.map(x=>'<button class="toolLaunch toolFinderCard" data-decision="'+E(x.id)+'"><span class="rowType">Guided checklist</span><strong>'+E(x.short||x.head)+'</strong><small>'+E(x.desc||"")+'</small><small><b>Gives you</b> Which rule to check and what facts you still need</small></button>').join("");
+ const group=(title,cards,count)=>cards?'<details class="readSection" data-tool-category><summary>'+title+' ('+count+')</summary><div class="toolLaunchGrid">'+cards+'</div></details>':"";
+ return finder+simulation+group("More calculators",calc,a.length)+group("More legal checklists",dec,d.length)+'</section>'+install;
 }
 function bind(){
- if(window.SILESIM)window.SILESIM.bind(document.getElementById("screen"),showCatalog);
+ const screen=document.getElementById("screen");
+ const finder=screen.querySelector("[data-tool-finder]");
+ if(finder){
+  const input=finder.querySelector("#toolFinderQuery");
+  const code=finder.dataset.toolFinder;
+  const cards=Array.from(finder.querySelectorAll(".toolFinderCard")).map(card=>({card,text:toolSearchTerms(card.textContent)}));
+  const groups=Array.from(finder.querySelectorAll("[data-tool-category]"));
+  const count=finder.querySelector("[data-tool-count]");
+  let beforeSearch;
+  const update=()=>{
+   const terms=toolSearchTerms(toolSearchAlias(input.value));
+   const filtering=terms.length>0;
+   if(filtering&&!beforeSearch)beforeSearch=groups.map(group=>group.open);
+   let matches=0;
+   for(const {card,text} of cards){
+    card.hidden=!terms.every(term=>text.some(word=>word.startsWith(term)));
+    if(!card.hidden)matches++;
+   }
+   groups.forEach((group,i)=>{
+    group.hidden=filtering&&!group.querySelector(".toolFinderCard:not([hidden])");
+    if(filtering)group.open=!group.hidden;
+    else if(beforeSearch)group.open=beforeSearch[i];
+   });
+   if(!filtering)beforeSearch=undefined;
+   count.textContent=filtering?(matches?matches+" matching tools":"No matches. Try a shorter term or open a category."):"";
+   toolSearch.set(code,input.value);
+  };
+  input.value=toolSearch.get(code)||"";
+  input.addEventListener("input",update);
+  update();
+ }
+ if(window.SILESIM)window.SILESIM.bind(screen,(position,button)=>{
+  showCatalog();
+  const restored=document.querySelector('[data-simulation-topic="'+button.dataset.simulationTopic+'"]');
+  if(restored){const group=restored.closest("details");if(group)group.open=true;restored.focus({preventScroll:true});}
+  document.getElementById("screen").scrollTop=position;
+ });
  const b=document.getElementById("privateEngineImportFile");if(b)b.onchange=async()=>{const f=b.files&&b.files[0];try{if(f)await importFile(f)}catch(err){alert("Private tools import failed: "+err.message)}finally{if(b.isConnected)b.value=""}};
  document.querySelectorAll("[data-calc]").forEach(x=>x.onclick=()=>openCalc(x.dataset.calc));
  document.querySelectorAll("[data-decision]").forEach(x=>x.onclick=()=>openDecision(x.dataset.decision));
 }
+function toolSearchAlias(value){
+ if(/\b(?:who gets paid first|who is paid first|who gets paid next|priority of creditors)\b/i.test(value))return "waterfall";
+ if(/\b(?:when does the scheme (?:start|take effect)|when is the scheme effective)\b/i.test(value))return "scheme effective date";
+ if(/\b(?:company cannot pay|company can t pay|company can't pay)\b/i.test(value))return "cash flow";
+ return value;
+}
+function toolSearchTerms(value){
+ return value.toLowerCase().match(/[a-z0-9]+/g)||[];
+}
+
 function focus(){
  document.body.classList.add("focusMode");
 }

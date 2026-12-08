@@ -407,14 +407,58 @@
     return entries().filter(([,topic]) => topic.match.test(query)).map(([id])=>id);
   }
 
+  const insolvencyGroups = [
+    ["Scheme votes and protection","Creditors are voting on a repayment deal, some abstain, a class objects, or you need the filing or approval dates.",
+     ["schemeTutor","schemeVote","schemeAbstain","schemeClasses","cram","schemeStages","lodgment","moratorium"]],
+    ["Statutory demands and winding up","A creditor served a demand, the company cannot pay, or you need to know if court permission is required.",
+     ["demandTutor","demand","crossclaim","cashflow","windingStages"]],
+    ["Recoveries and creditor payouts","Check an older transaction, work out who gets paid from the assets, or net debts owed both ways.",
+     ["lookback","waterfall","setoff"]],
+    ["Personal bankruptcy","Check the individual’s Singapore connection, restrictions or potential eligibility for a repayment plan.",
+     ["bankruptcyJurisdiction","bankruptRestrictions","drs"]],
+    ["Foreign companies and proceedings","A company is based abroad or a foreign insolvency order needs recognition or relief.",
+     ["recognition","connection"]]
+  ];
+  const useHints = {
+    schemeTutor:["Yes and no voter counts and admitted debt values","Whether one class passes the ordinary number and value tests"],
+    demandTutor:["Company debt, service date and subsequent facts","Debt threshold and three-week date for a company demand"],
+    schemeVote:["Voting totals, votes in favour and any court headcount waiver","One class’s voting percentages and result"],
+    schemeAbstain:["Yes, no and abstention counts and admitted debts","Which votes count and whether the class passes"],
+    schemeClasses:["Voting figures for each class and any waiver","Which classes meet the two voting tests"],
+    cram:["Voting figures for supporting and dissenting classes","Whether the preliminary cross-class voting conditions are met"],
+    schemeStages:["Voting percentages, court sanction and lodgment","Which stage is complete and what still needs to happen"],
+    lodgment:["Vote, sanction and lodgment dates","When the sanctioned scheme takes effect"],
+    moratorium:["Application date, prior protection and court decision","Whether the automatic protection is illustrated and when it ends"],
+    demand:["Company or individual, debt, service and check dates","Applicable debt threshold and three-week point"],
+    crossclaim:["Petition debt and genuine cross-claim amounts","How the amounts compare and what still needs checking"],
+    cashflow:["Cash, realistically collectible receipts and debts falling due","Whether the entered cash covers the payments due"],
+    windingStages:["Current winding-up stage and any court restraint","Whether to check permission or a restraint on proceedings"],
+    lookback:["Relevant date, transaction type and transaction date","Whether the date falls within the illustrated look-back period"],
+    bankruptcyJurisdiction:["Domicile, property, residence and business facts","Whether a listed Singapore connection is present"],
+    bankruptRestrictions:["Proposed activity and whether permission was obtained","Which bankruptcy restriction to check"],
+    drs:["Qualifying debts, income and the other eligibility facts","Whether the case is a potential Debt Repayment Scheme candidate"],
+    recognition:["Foreign proceeding, centre of main interests and local establishment","How to classify the proceeding and which relief to check"],
+    connection:["Business, assets, governing law and other Singapore links","Which factors support a substantial connection"],
+    waterfall:["Available assets and claims for each priority group","How much each group receives and the remaining shortfall"],
+    setoff:["Two amounts owed and the facts establishing mutuality","The net amount owed after any qualifying set-off"],
+    admiralty:["Claim type, liable person, vessel and ownership or charter facts","Which ship-arrest route may apply"],
+    admiraltyPriority:["Ship sale proceeds, costs and competing claims","Who is paid first and how much each claim recovers"]
+  };
+
   function buttons(ids) {
     const tools=new Map(entries());
     return ids.map(id => {
       const topic=tools.get(id);
       if(!topic)return "";
-      const type=topic.paperOne?"Paper 1 · Worked example and practice":topic.paperTwo?"Paper 2 · Worked example and practice":topic.render?"Offline study tool":topic.fields.some(f=>f.type!=="select")?"Offline calculator":"Guided checklist";
-      return '<button type="button" class="toolLaunch" data-simulation-topic="'+id+'"><strong>'+
-        esc(topic.title)+'</strong><small>'+esc(type)+'</small></button>';
+      const type=topic.fields?.some(f=>f.type!=="select")?"Calculator":topic.render?"Interactive guide":"Guided checklist";
+      const [inputs,result]=useHints[id.replace(/^existing-/,"")]||[
+        topic.fields?.slice(0,3).map(f=>f.label).join(" · "),
+        topic.fields?.some(f=>f.type!=="select")?"Result and calculation steps":"The next legal checks for the facts you select"
+      ];
+      return '<button type="button" class="toolLaunch toolFinderCard" data-simulation-topic="'+id+'"><span class="rowType">'+esc(type)+'</span><strong>'+
+        esc(topic.title)+'</strong><small>'+esc(topic.plain)+'</small>'+
+        (inputs?'<small><b>Enter</b> '+esc(inputs)+'</small>':"")+
+        (result?'<small><b>Gives you</b> '+esc(result)+'</small>':"")+'</button>';
     }).join("");
   }
 
@@ -423,11 +467,20 @@
     const groups={BF:["Banking & Fundraising"],CG:["Corporate Governance"],ICR:[insolvency],ADM:[admiralty],
       IP:["Intellectual Property"],MA:[deal,equity,exit,offer],COMP:["Competition Law"],TAX:["Taxation"]};
     const renderGroup=group=>{
+      if (group===insolvency) {
+        return insolvencyGroups.map(([title,description,ids])=>{
+          const cards=ids.map(id=>all.some(([key])=>key===id)?id:"existing-"+id)
+            .filter(id=>all.some(([key])=>key===id));
+          return cards.length?'<details class="readSection" data-tool-category><summary>'+esc(title)+' ('+cards.length+')<span class="toolCategoryHint">'+esc(description)+'</span></summary>'+
+            '<div class="toolLaunchGrid">'+buttons(cards)+'</div></details>':"";
+        }).join("");
+      }
       const cards=all.filter(([,topic])=>topic.group===group).map(([id])=>id);
-      return cards.length?'<details class="readSection"><summary>'+esc(group)+' ('+cards.length+')</summary><div class="toolLaunchGrid">'+buttons(cards)+'</div></details>':"";
+      return cards.length?'<details class="readSection" data-tool-category><summary>'+esc(group)+' ('+cards.length+')</summary><div class="toolLaunchGrid">'+buttons(cards)+'</div></details>':"";
     };
     const renderSubject=key=>groups[key].map(renderGroup).join("");
-    const paperOne=["BF","CG","ICR","ADM"].map(renderSubject).join("");
+    const paperOne=renderSubject("BF")+renderSubject("CG")+
+      '<details class="readSection"><summary>Insolvency &amp; Corporate Restructuring</summary>'+renderSubject("ICR")+'</details>'+renderSubject("ADM");
     const ma='<details class="readSection"><summary>Mergers &amp; Acquisitions</summary>'+renderSubject("MA")+'</details>';
     const paperTwoCatalog=renderSubject("IP")+ma+renderSubject("COMP")+renderSubject("TAX");
     return '<div class="simulationCatalog">'+(groups[code]?renderSubject(code):
