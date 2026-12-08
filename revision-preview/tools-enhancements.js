@@ -1,7 +1,7 @@
 /* SILE private tool runner. No course-derived engine or model is bundled in GitHub. */
 (function(){
 "use strict";
-const EXPECTED_SHA="17a0f825f5ac7c8a735def842d28b07d969a7104b6383dc82f0eb1321d83204b";
+const APPROVED_PACKAGES={"17a0f825f5ac7c8a735def842d28b07d969a7104b6383dc82f0eb1321d83204b":{calcs:53,decisions:16,tests:488},"94a6c760f635bb7399c6e4e73528aefe4038a2fe02213bf7ead512402125f288":{calcs:67,decisions:16,tests:546}};
 const STORE_KEY="sile_private_tools_2026_11_08";
 let loaded=false, testResult=null, current=null, answers={};
 const toolSearch=new Map();
@@ -28,11 +28,12 @@ function runTests(){
  return {count,errors};
 }
 async function loadCode(code){
- if(await digest(code)!==EXPECTED_SHA)throw new Error("This is not the approved private tools package (SHA-256 mismatch). Nothing was executed.");
+ const approved=APPROVED_PACKAGES[await digest(code)];
+ if(!approved)throw new Error("This is not the approved private tools package (SHA-256 mismatch). Nothing was executed.");
  await inject(code);
- if(!window.CALCS||window.CALCS.length!==53||!window.DTOOLS||window.DTOOLS.length!==16||!window.CK||!window.DT)throw new Error("Tools package did not initialise correctly");
+ if(!window.CALCS||window.CALCS.length!==approved.calcs||!window.DTOOLS||window.DTOOLS.length!==approved.decisions||!window.CK||!window.DT)throw new Error("Tools package did not initialise correctly");
  testResult=runTests();
- if(testResult.count!==488||testResult.errors.length)throw new Error("Calculator self-tests failed: "+testResult.errors.slice(0,3).join("; "));
+ if(testResult.count!==approved.tests||testResult.errors.length)throw new Error("Calculator self-tests failed: "+testResult.errors.slice(0,3).join("; "));
  loaded=true;
 }
 async function restore(){
@@ -43,7 +44,7 @@ async function importFile(f){
  const code=await f.text();
  await loadCode(code);
  await dbPut(STORE_KEY,code);
- notify("53 calculators and 16 decision tools installed locally; 488 tests passed");
+ notify(window.CALCS.length+" calculators and "+window.DTOOLS.length+" decision tools installed locally; "+testResult.count+" tests passed");
  showCatalog();
 }
 function showCatalog(){
@@ -74,9 +75,9 @@ function catalog(code){
   '<label class="findLabel" for="toolFinderQuery">Type the words in your question</label><input id="toolFinderQuery" type="search" autocomplete="off" placeholder="Try statutory demand, court sanction or who gets paid first">'+
   '<p class="readerMeta" data-tool-count role="status"></p>';
  const install='<details class="privateInstall"><summary>Private tools package</summary><p>'+mark()+'</p>'+
-  (loaded?'<p>53 calculators and 16 decision tools stored locally.</p>':
+  (loaded?'<p>'+window.CALCS.length+' calculators and '+window.DTOOLS.length+' decision tools stored locally.</p>':
   '<p>Import the approved private tools file from Files to add more calculators and decision tools.</p>')+
-  '<label class="calcField"><span>'+(loaded?"Replace verified package":"Choose verified private tools package")+'</span><input id="privateEngineImportFile" type="file" accept=".js,text/javascript,application/javascript"><small>Choose SILE_Private_Tools_2026-11-08.js from Files</small></label></details>';
+  '<label class="calcField"><span>'+(loaded?"Replace verified package":"Choose verified private tools package")+'</span><input id="privateEngineImportFile" type="file" accept=".js,text/javascript,application/javascript"><small>Choose the approved original or Paper 1 updated JS from Files</small></label></details>';
  const calc=x=>'<button class="toolLaunch toolFinderCard" data-calc="'+E(x.id)+'"><span class="rowType">Calculator</span><strong>'+E(x.title)+'</strong><small>'+E(x.what||x.formula||"")+'</small>'+
    (items(x.inputs).length?'<small><b>Enter</b> '+E(items(x.inputs).slice(0,3).map(field=>field.label).join(" · "))+'</small>':"")+
    '<small><b>Gives you</b> The result and working for this calculation</small></button>';
