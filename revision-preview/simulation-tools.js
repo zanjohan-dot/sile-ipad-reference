@@ -438,7 +438,7 @@
     const label = '<span>'+esc(f.label)+'</span>';
     const name = ' name="'+f.name+'"';
     if (f.type === "select") {
-      return '<label class="calcField">'+label+'<select'+name+'>'+f.options.map(([value, title]) =>
+      return '<label class="calcField">'+label+'<select'+name+(f.optional ? '' : ' required')+'><option value="">Choose…</option>'+f.options.map(([value, title]) =>
         '<option value="'+value+'">'+esc(title)+'</option>').join("")+'</select></label>';
     }
     return '<label class="calcField">'+label+'<input'+name+(f.type === "date" ? ' type="date"' : f.type === "amount" ? ' inputmode="decimal" autocomplete="off"' : ' autocomplete="off"')+
@@ -490,7 +490,7 @@
     setScreen(intro+method+'<div class="dataActions"><button type="button" id="simulationExample" class="secondaryButton">Load worked example</button></div>'+
       '<h2>'+(topic.tutor?"E. Try it with your own facts":"Try it with your own facts")+'</h2><form id="simulationForm" class="calcForm">'+topic.fields.map(fieldHTML).join("")+
       '<div class="dataActions"><button type="submit" class="primaryButton">'+(topic.fields.every(f=>f.type==="select") ? "Check next steps" : "Calculate")+
-      '</button></div></form>'+
+      '</button><button type="reset" class="secondaryButton">Reset</button></div></form>'+
       '<div id="simulationOutput" aria-live="polite"></div>'+
       (topic.steps ? '<section class="readSection"><h2>Transfer steps</h2><ol class="numberedList">'+topic.steps.map(step=>'<li>'+esc(step)+'</li>').join("")+'</ol></section>' : '')+
       '<section class="readSection"><h2>'+(topic.tutor?"G. Common mistake":"Common mistake")+'</h2><p>'+esc(topic.trap)+'</p></section>'+tutorPractice(topic)+
@@ -510,6 +510,7 @@
       output.scrollIntoView({ block: "nearest" });
     };
     form.addEventListener("input", () => output.replaceChildren());
+    form.addEventListener("reset", () => output.replaceChildren());
     document.getElementById("simulationExample").onclick = () => {
       topic.fields.forEach(f => { form.elements.namedItem(f.name).value = f.example; });
       form.requestSubmit();

@@ -123,7 +123,7 @@ function openCalc(id){
  set(header(c.title,c.code+' · '+c.id)+
    panel("What this helps you work out",c.what||c.title)+(window.SILELAWS?.panel(c.id)||"")+
    (example?'<div class="dataActions"><button type="button" id="calcExample" class="secondaryButton">Load worked example</button></div>':"")+
-   '<h2>Try it with your own facts</h2><form id="calcForm" class="calcForm">'+fields+'<div class="dataActions"><button type="submit" class="primaryButton">Calculate</button><button type="reset" class="secondaryButton">Clear</button></div></form>'+
+   '<h2>Try it with your own facts</h2><form id="calcForm" class="calcForm">'+fields+'<div class="dataActions"><button type="submit" class="primaryButton">Calculate</button><button type="reset" class="secondaryButton">Reset</button></div></form>'+
    '<div id="calcOutput" aria-live="polite"></div>'+
    panel("Common mistake",c.trap,"trap")+
    '<details class="readSection"><summary>Formula, rule and sources</summary>'+
@@ -161,6 +161,9 @@ function openDecision(id){
  const t=window.DTOOLS.find(x=>x.id===id);if(!t)return;
  current={kind:"decision",id};answers={};focus();stepView(t);
 }
+function restartButton(){
+ return '<button type="button" id="decisionRestart" class="secondaryButton">Reset</button>';
+}
 function stepView(t){
  const v=Object.assign({},answers),state=window.DT.evaluate(t,v);
  let html=header(t.head||t.short,t.code+" · "+t.id)+
@@ -183,17 +186,17 @@ function stepView(t){
        choiceStep(st).map(x=>'<option value="'+E(x[0])+'">'+E(x[1])+'</option>').join("")+'</select></label>':
        '<label class="calcField"><span>Your answer</span><input id="decisionAnswer" autocomplete="off" type="text"'+
        (st.type==="number"?' inputmode="decimal"':'')+' required></label>')+
-     '<button type="submit" class="primaryButton">Continue</button></form></section>';
+     '<div class="dataActions"><button type="submit" class="primaryButton">Continue</button>'+restartButton()+'</div></form></section>';
  }
- html+='<div class="dataActions"><button id="decisionRestart" class="secondaryButton">Start over</button></div>'+
-   panel("Source",t.source||"");
+ if(!state.next)html+='<div class="dataActions">'+restartButton()+'</div>';
+ html+=panel("Source",t.source||"");
  set(html);
  const form=document.getElementById("decisionForm");
  if(form&&state.next)form.onsubmit=e=>{
    e.preventDefault();const val=document.getElementById("decisionAnswer").value.trim();if(!val)return;
    answers[state.next.k]=val;stepView(t)
  };
- const restart=document.getElementById("decisionRestart");if(restart)restart.onclick=()=>{answers={};stepView(t)};
+ const restart=document.getElementById("decisionRestart");if(restart)restart.onclick=()=>{answers={};stepView(t);document.getElementById("decisionAnswer")?.focus({preventScroll:true});};
 }
 window.SILETOOLS={restore,importFile,picker,catalog,bind,openCalc,openDecision,get ready(){return loaded},get tests(){return testResult}};
 })();
