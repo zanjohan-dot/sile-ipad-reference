@@ -485,3 +485,6 @@ body.questionMode .screen {
 .memoryCard li+li{margin-top:.55em}
 .memoryCard p.sourceMeta{margin-bottom:0;overflow-wrap:anywhere}
 .rowExcerpt mark{background:#fff0b3;color:#24201a;padding:0 2px;border-radius:3px}
+
+.findControls .bankFilter{display:grid;gap:4px;min-width:min(100%,145px)}
+.bankFilter select{font:inherit;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface,#fff);color:inherit}
