@@ -7,6 +7,15 @@ const normalize=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/[^a-z0
 const tokens=s=>String(s||"").toLowerCase().match(/[a-z0-9]+(?:\.[0-9]+)?/g)?.filter(w=>(w.length>1||/^[0-9]$/.test(w))&&!STOP.has(w))||[];
 let lastText="",lastMatches=[],lastSubjectScope=false,lastAll=true,questionsOnly=false;
 
+let bankView=false, bankPaper="", bankSource="";
+const questionTypes={PAST:"Past-year questions",SAMPLE:"SILE sample questions",ORIGINAL_PRACTICE:"Original practice",OTHER:"Other course questions"};
+const questionCategory=q=>{
+ const category=String(q?.category||"").toUpperCase();
+ return Object.hasOwn(questionTypes,category)?category:"OTHER";
+};
+const bankAllows=it=>!bankView||
+ ((!bankPaper||String(it.paper)===bankPaper)&&(!bankSource||questionCategory(it.obj)===bankSource));
+
 const HISTORY_KEY="sile_preview_search_history_v1";
 let inputTimer=null,visibleLimit=25,returnToQuestion=null;
 function history(){
@@ -43,11 +52,13 @@ function showHistory(){
 }
 function open(it,resultIndex,focusSelector){
  remember();
- const context={paper,subject};
- const searchState={lastText,lastAll,lastSubjectScope,questionsOnly,similarSource,visibleLimit,returnToQuestion};
+ const context={paper,subject,mode};
+ const searchState={lastText,lastAll,lastSubjectScope,questionsOnly,bankView,bankPaper,bankSource,similarSource,visibleLimit,returnToQuestion};
  const scroll=document.getElementById("screen").scrollTop;
  subject=it.code;paper=it.paper;
+ if(bankView&&questionCategory(it.obj)==="ORIGINAL_PRACTICE")mode="learn";
  function sync(){
+  document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
   document.querySelectorAll("[data-paper]").forEach(b=>b.classList.toggle("active",Number(b.dataset.paper)===paper));
   renderSubjects();
   updateContext();
@@ -67,8 +78,8 @@ function open(it,resultIndex,focusSelector){
    back.setAttribute("aria-label","Back to results");
   }else back.textContent="Back to results";
   back.onclick=()=>{
-   ({paper,subject}=context);
-   ({lastText,lastAll,lastSubjectScope,questionsOnly,similarSource,visibleLimit,returnToQuestion}=searchState);
+   ({paper,subject,mode}=context);
+   ({lastText,lastAll,lastSubjectScope,questionsOnly,bankView,bankPaper,bankSource,similarSource,visibleLimit,returnToQuestion}=searchState);
    sync();
    render(true);
    document.querySelector(focusSelector||'[data-find-index="'+resultIndex+'"]')?.focus({preventScroll:true});
@@ -358,9 +369,10 @@ function structuredMatches(query,idx){
 function evidence(){
  if(!DATA)return [];
  const query=normalize(lastText);
- if(!query)return [];
+ if(!query&&!bankView)return [];
  const idx=getIndex();
- const allowed=d=>(!questionsOnly||d.it.type==="QUESTION")&&(lastAll||d.it.paper===paper)&&(!lastSubjectScope||!subject||d.it.code===subject);
+ const allowed=d=>(!questionsOnly||d.it.type==="QUESTION")&&bankAllows(d.it)&&(lastAll||d.it.paper===paper)&&(!lastSubjectScope||!subject||d.it.code===subject);
+ if(!query)return idx.docs.filter(allowed).map(d=>d.it);
  if(similarSource){
   const source=idx.ids.get(normalize(similarSource.id))?.[0];
   if(!source)return [];
@@ -420,11 +432,16 @@ function evidence(){
  // Very short stems and options can consist entirely of stop words.
  if(query.length>10)for(const doc of idx.docs)if(doc.stem&&query.startsWith(doc.stem+" ")&&allowed(doc))candidate(doc);
  const out=[];
+ const distinctive=bankView&&terms.size>=10?[...terms].filter(word=>{
+  const frequency=idx.postings.get(word)?.length||0;
+  return frequency>0&&frequency<idx.docs.length*.12;
+ }):[];
  for(const [doc,row] of work){
   const exact=questionMatch(doc,query);
   const phrase=doc.options.includes(query)||(query.length>=5&&doc.passages.some(p=>containsPhrase(p,query)));
   const coverage=row.matched.size/Math.max(1,terms.size);
-  if(!exact&&!phrase&&!row.alternate&&(coverage<.55||row.score<6))continue;
+  const related=doc.questionWords&&distinctive.filter(word=>doc.questionWords.has(word)).length>=3;
+  if(!exact&&!phrase&&!row.alternate&&!related&&(coverage<.55||row.score<6))continue;
   if(excluded(doc.it)&&!exact&&!phrase)continue;
   const primary=doc.stem&&containsPhrase(doc.stem,query);
   const standaloneOption=doc.options.includes(query);
@@ -500,16 +517,16 @@ function show(){
  showSimulationTools();
  lastMatches=evidence();
  if(!DATA){if(lastText.trim()&&!similarSource)showProvision(answer);box.textContent="Import your study file to search the question bank.";return;}
- if(!lastText.trim()){
+ if(!lastText.trim()&&!bankView){
   box.innerHTML='<div class="emptyHint">Search by question text, answer choice, question ID, legal term or citation.</div>';
   return;
  }
  const hasAnswer=!similarSource&&!questionsOnly&&showRecordedAnswer(answer);
  if(!lastMatches.length){
-  box.innerHTML=hasAnswer?"":'<div class="emptyHint">'+(similarSource?"No related questions found.":questionsOnly?"No questions matched. Try two or three distinctive words from the question or an answer choice.":"No local matches. Try a distinctive phrase or question ID and check the paper filters.")+'</div>';
+  box.innerHTML=hasAnswer?"":'<div class="emptyHint">'+(similarSource?"No related questions found.":questionsOnly?"No questions matched. Try a company name, a distinctive phrase or fewer filters.":"No local matches. Try a distinctive phrase or question ID and check the paper filters.")+'</div>';
   return;
  }
- const groups=["Exact Question Matches","Questions matching your keywords","Similar Past-Year Questions","SILE Sample Questions","Original Practice","Learning Materials","Legal References","Excluded Questions"];
+ const groups=["Exact Question Matches","Questions matching your keywords",bankView&&!lastText.trim()?"Past-year questions":"Similar Past-Year Questions","SILE Sample Questions","Original Practice",questionsOnly?"Other course questions":"Learning Materials","Legal References","Excluded Questions"];
  const rows=groups.map(()=>[]);
  const excludedGroup=groups.length-1;
  const groupIndex=x=>{
@@ -517,15 +534,15 @@ function show(){
   if(x.exact||x.idMatch)return 0;
   if(x.type==="QUESTION"){
    if(questionsOnly&&x.wordingCoverage>=.6)return 1;
-   const category=String(x.obj.category||"").toUpperCase();
+   const category=questionCategory(x.obj);
    return category==="PAST"?2:category==="SAMPLE"?3:category==="ORIGINAL_PRACTICE"?4:5;
   }
   return x.type==="LESSON"?5:6;
  };
  lastMatches.forEach((x,i)=>rows[groupIndex(x)].push({x,i}));
  const count=lastMatches.length-rows[excludedGroup].length;
- box.innerHTML='<div class="listHeader"><h2>'+(similarSource?'Questions on related issues':'Search results')+'</h2><div class="listCount">'+
-   count+' matches'+(rows[excludedGroup].length?' · '+rows[excludedGroup].length+' excluded':'')+'</div></div>'+
+ box.innerHTML='<div class="listHeader"><h2>'+(similarSource?'Questions on related issues':bankView&&!lastText.trim()?'Browse questions':'Search results')+'</h2><div class="listCount">'+
+   count+(bankView&&!lastText.trim()?' questions':' matches')+(rows[excludedGroup].length?' · '+rows[excludedGroup].length+' excluded':'')+'</div></div>'+
    (similarSource?'<p class="pageLead">Related issues from '+E(similarSource.id)+'. Review each question’s facts and recorded answer separately.</p>':'')+
    rows.map((group,g)=>{
     if(!group.length)return "";
@@ -759,6 +776,16 @@ function submitSearch(){
  remember();
  show();
 }
+function questionBankFilters(){
+ const count=questionCount();
+ const options=Object.entries(questionTypes).map(([key,title])=>
+  '<option value="'+key+'"'+(key===bankSource?" selected":"")+'>'+title+'</option>').join("");
+ return '<p class="pageLead">'+count+' questions stored on this device. Paste a question, an answer choice or a few distinctive words to find a match.</p>'+
+  '<div class="findControls"><label class="bankFilter">Paper <select id="questionBankPaper"><option value="">Both papers</option>'+
+  [1,2].map(value=>'<option value="'+value+'"'+(String(value)===bankPaper?" selected":"")+'>Paper '+value+'</option>').join("")+
+  '</select></label><label class="bankFilter">Question source <select id="questionBankSource"><option value="">All sources</option>'+
+  options+'</select></label></div>';
+}
 function render(preserve=false){
  clearTimeout(inputTimer);
  document.body.classList.remove("focusMode","navOpen");
@@ -767,11 +794,14 @@ function render(preserve=false){
   lastAll=true;
   lastSubjectScope=false;
   questionsOnly=false;
+  bankView=false;
+  bankPaper="";
+  bankSource="";
   similarSource=null;
   returnToQuestion=null;
   visibleLimit=25;
  }
- setScreen('<div class="findPage"><h1 class="pageTitle">'+(similarSource?'Similar questions':'Search')+'</h1>'+(returnToQuestion?'<button id="returnToQuestion" class="backButton">← Back to question</button>':'')+'<div class="searchPanel"><label class="findLabel" for="findQuery">Question, legal issue or text to explain</label><textarea id="findQuery" rows="3" placeholder="Try: statutory demand 3 weeks, or paste a few words from a question"></textarea><div class="findControls"><button id="findNow" class="primaryButton" type="button">Search</button></div><div class="findControls"><label><input id="findQuestionsOnly" type="checkbox" '+(questionsOnly?"checked":"")+'> Questions only</label><label><input id="findSubjectOnly" type="checkbox" '+(lastSubjectScope?"checked":"")+(subject?"":" disabled")+'> This subject only</label><label><input id="findAllPapers" type="checkbox" '+(lastAll?"checked":"")+'> Include both papers</label></div></div><div id="recordedAnswer" aria-live="polite"></div>'+(window.SILESIM?'<div id="findSimulationTools"><div id="findSimulationMatches" hidden></div><details id="findSimulationMenu" class="readSection"><summary>Calculators and checklists</summary>'+window.SILESIM.catalog()+'</details></div>':'')+'<div id="findResults" class="searchResults" aria-live="polite"></div><div id="findHistory"></div></div>');
+ setScreen('<div class="findPage"><h1 class="pageTitle">'+(similarSource?'Similar questions':bankView?'Question bank':'Search')+'</h1>'+(returnToQuestion?'<button id="returnToQuestion" class="backButton">← Back to question</button>':'')+(bankView?questionBankFilters():"")+'<div class="searchPanel"><label class="findLabel" for="findQuery">'+(bankView?'Question or keywords':'Question, legal issue or text to explain')+'</label><textarea id="findQuery" rows="3" placeholder="Try: statutory demand 3 weeks, or paste a few words from a question"></textarea><div class="findControls"><button id="findNow" class="primaryButton" type="button">'+(bankView?'Find questions':'Search')+'</button></div>'+(bankView?'':'<div class="findControls"><label><input id="findQuestionsOnly" type="checkbox" '+(questionsOnly?"checked":"")+'> Questions only</label><label><input id="findSubjectOnly" type="checkbox" '+(lastSubjectScope?"checked":"")+(subject?"":" disabled")+'> This subject only</label><label><input id="findAllPapers" type="checkbox" '+(lastAll?"checked":"")+'> Include both papers</label></div>')+'</div><div id="recordedAnswer" aria-live="polite"></div>'+(window.SILESIM?'<div id="findSimulationTools"><div id="findSimulationMatches" hidden></div><details id="findSimulationMenu" class="readSection"><summary>Calculators and checklists</summary>'+window.SILESIM.catalog()+'</details></div>':'')+'<div id="findResults" class="searchResults" aria-live="polite"></div><div id="findHistory"></div></div>');
  const backToQuestion=document.getElementById("returnToQuestion");
  if(backToQuestion)backToQuestion.onclick=returnToQuestion;
  const input=document.getElementById("findQuery");
@@ -788,15 +818,33 @@ function render(preserve=false){
   if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submitSearch();}
  };
  document.getElementById("findNow").onclick=submitSearch;
- document.getElementById("findQuestionsOnly").onchange=e=>{questionsOnly=e.target.checked;visibleLimit=25;show();};
- document.getElementById("findSubjectOnly").onchange=e=>{lastSubjectScope=e.target.checked;visibleLimit=25;show();};
- document.getElementById("findAllPapers").onchange=e=>{lastAll=e.target.checked;visibleLimit=25;show();};
+ if(bankView){
+  document.getElementById("questionBankPaper").onchange=e=>{bankPaper=e.target.value;visibleLimit=25;show();};
+  document.getElementById("questionBankSource").onchange=e=>{bankSource=e.target.value;visibleLimit=25;show();};
+ }else{
+  document.getElementById("findQuestionsOnly").onchange=e=>{questionsOnly=e.target.checked;visibleLimit=25;show();};
+  document.getElementById("findSubjectOnly").onchange=e=>{lastSubjectScope=e.target.checked;visibleLimit=25;show();};
+  document.getElementById("findAllPapers").onchange=e=>{lastAll=e.target.checked;visibleLimit=25;show();};
+ }
  showHistory();
  show();
 }
 window.SILEFIND={
  render,
+ openQuestionBank:()=>{
+  if(!DATA){renderSetup();return;}
+  bankView=true;
+  lastAll=true;
+  lastSubjectScope=false;
+  questionsOnly=true;
+  lastText="";
+  similarSource=null;
+  returnToQuestion=null;
+  visibleLimit=25;
+  render(true);
+ },
  findSubjectQuestions:()=>{
+  bankView=false;
   lastText="";
   lastAll=true;
   lastSubjectScope=true;
@@ -807,6 +855,7 @@ window.SILEFIND={
   render(true);
  },
  findSimilar:(q,back)=>{
+  bankView=false;
   returnToQuestion=back;
   similarSource=q;
   lastText=String(q.really_testing||q.tested_rule||q.stem||q.id);
