@@ -498,8 +498,10 @@ function evidence(){
   const option=standaloneOption||doc.options.some(p=>containsPhrase(p,query));
   const wordingHits=doc.questionWords?[...terms].filter(word=>doc.questionWords.has(word)).length:0;
   const wordingCoverage=wordingHits/Math.max(1,terms.size);
-  const score=row.score*(.25+.75*coverage)+(standaloneOption?280:primary?190:option?145:phrase?75:0)+
+  let score=row.score*(.25+.75*coverage)+(standaloneOption?280:primary?190:option?145:phrase?75:0)+
    (containsPhrase(doc.topic,query)?135:0)+(questionsOnly?100*wordingCoverage:0);
+  // ChatGPT-generated practice ranks just below official course questions with similar wording.
+  if(doc.it.obj?.practiceSource==='chatgpt'&&!exact)score*=.65;
   out.push({...doc.it,score,matched:[...row.matched],exact,wordingCoverage});
  }
  const rank=(a,b)=>Number(b.exact)-Number(a.exact)||b.score-a.score;

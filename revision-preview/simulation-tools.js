@@ -1961,6 +1961,15 @@
       if(v.stage==="unknown")out.push(["Stage not stated","If the mark is still an application → examination/opposition. If registered → invalidity (s 7/s 8 grounds) or revocation (non-use etc.)."]);
       return out;
     });
+    if(topics.ipConfidence&&!topics.ipConfidence.fields.some(f=>f.name==="nda"))topics.ipConfidence.fields=topics.ipConfidence.fields.concat([
+      {name:"nda",label:"Was a written non-disclosure agreement (NDA) signed? (optional)",type:"select",example:"",optional:true,options:[["yes","Yes"],["no","No — nothing in writing"]]},
+      {name:"registered",label:"Is the information protected by a patent or other registration? (optional)",type:"select",example:"",optional:true,options:[["yes","Yes"],["no","No"]]}]);
+    wrap("ipConfidence",(rows,v)=>{
+      const extra=[];
+      if(v.nda==="no")extra.push(["No written NDA","Not fatal. The obligation of confidence can come from the circumstances in which the information was given — e.g. it was disclosed in negotiations and marked or described as confidential (Coco v Clark element 2: 'circumstances importing an obligation of confidence'; Confidential Information slides on the three elements and transcript 00:06:56–00:07:29). An NDA is a practical way to protect information, not a precondition of the equitable action (slides: freestanding NDAs and confidentiality clauses).","final"]);
+      if(v.registered==="no")extra.push(["No patent or registration","Not needed. Confidential information is any information that is not public and not trivial (Confidential Information transcript 00:00:31–00:00:36); it is protected by the equitable action without registration. A process is not protected by copyright merely because it is valuable.","final"]);
+      return extra.length?rows.concat(extra):rows;
+    });
     wrap("ipConfidence",(rows,v)=>{
       const out=rows.slice();
       out.push(["Burden (both kinds of claim)","The claimant must ALWAYS prove (1) the information has the necessary quality of confidence and (2) it was imparted or obtained in circumstances importing an obligation of confidence. Confidentiality is never presumed. I-Admin reverses only the third element: in a wrongful-LOSS claim, once (1) and (2) are shown and the material was taken without consent, the defendant must show his conscience was unaffected (e.g. came across it by accident)."+(v.quality==="unknown"?" Here quality of confidence is not established, so the claimant still has to prove it.":""),"final"]);
@@ -2010,13 +2019,13 @@
     };
     const p2Map={
       "TAX-T10":["pillar2Scope"],
-      "TAX-T03":["taxDeduction"],
+      "TAX-T03":["taxDeduction","taxChargeable"],
       "COMP-T10":["compTriage"],
       "COMP-T01":["compTriage"],
       "MA-T01":["maDiligenceJV","claims"],"MA-T02":["structure","price","locked"],"MA-T03":["claims","basket","shares"],"MA-T04":["claims"],"MA-T06":["amendment","shareholderVote"],"MA-T07":["minority","preemption","tag","shareholderVote","board"],"MA-T08":["deadlock","roulette","shootout","option"],
       "MA-T05":["maDiligenceJV"],"MA-T09":["ptCheck","acceptance","conditions"],"MA-T10":["mgo","offerPrice","acceptance","takeover","conditions"],"MA-T11":["concert"],"MA-T12":["acceptance","takeover"],
       "COMP-T02":["compS34"],"COMP-T03":["compS34"],"COMP-T04":["compTriage", "compPenalty"],"COMP-T05":["compS47"],"COMP-T06":["marketDefinition", "compS47"],"COMP-T07":["mergerShares","mergerTheory"],"COMP-T08":["compTriage", "mergerShares"],"COMP-T09":["compTriage", "mergerTheory"],"COMP-T11":["compPenalty"],"COMP-T12":["compS34"],
-      "TAX-T01":["taxYA"],"TAX-T02":["taxForeignGain"],"TAX-T04":["taxDeduction", "taxCarry"],"TAX-T05":["taxCarry"],"TAX-T06":["taxGstReg","gstNet"],"TAX-T07":["taxDealRoute", "taxStamp"],"TAX-T08":["taxStamp"],"TAX-T09":["taxForeignGain"],"TAX-T11":["taxWht"]
+      "TAX-T01":["taxYA"],"TAX-T02":["taxForeignGain"],"TAX-T04":["taxDeduction", "taxChargeable", "taxCarry"],"TAX-T05":["taxCarry"],"TAX-T06":["taxGstReg","gstNet"],"TAX-T07":["taxDealRoute", "taxStamp"],"TAX-T08":["taxStamp"],"TAX-T09":["taxForeignGain"],"TAX-T11":["taxWht"]
     };
     const p2Id={"P2-TAX-02":["taxDeduction"],"TAX-SQ-08":["taxDeduction"],"TAX-SQ-07":["pillar2Scope"],"TAX-SQ-03":["taxDeduction"],"TAX-SQ-01":["taxForeignGain"],"TAX-SJ25-03":["taxForeignGain"],"TAX-SJ25-02":["taxDealRoute", "taxDeduction"],"TAX-J26-59":["taxDeduction", "taxWht", "taxStamp"],"TAX-J26-58":["taxDealRoute"],"TAX-J26-52":["taxDeduction"],"TAX-J26-51":["taxForeignGain"],"TAX-J26-50":["taxForeignGain", "taxDeduction"],"TAX-D25-60":["pillar2Scope"],"TAX-D25-59":["taxForeignGain", "taxDealRoute"],"TAX-D25-58":["taxForeignGain"],"TAX-D25-57":["taxStamp", "taxDealRoute"],"P2-COMP-03":["compTriage", "mergerShares"],"COMP-SQ-09":["marketDefinition", "compS47"],"COMP-SQ-08":["compTriage", "mergerShares"],"COMP-SQ-04":["marketDefinition", "compS47"],"COMP-J26-47":["compTriage", "mergerShares"],"COMP-J26-46":["compTriage", "mergerShares"],"COMP-J26-45":["compTriage", "compPenalty"],"COMP-J26-42":["compTriage"],"COMP-J26-41":["compTriage"],"COMP-J26-38":["compTriage"],"COMP-D25-48":["marketDefinition", "compS47"],"COMP-D25-47":["compTriage"],"COMP-D25-44":["compTriage", "mergerShares"],"COMP-D25-43":["compTriage", "mergerShares"],"COMP-D25-40":["compTriage"],"COMP-D25-39":["compTriage"],"TAX-D25-51":["taxDeduction"],"TAX-J26-53":["taxDeduction"],"TAX-SQ-04":["taxDeduction"],"TAX-D25-56":["taxStamp"],"TAX-D25-53":["taxDealRoute", "taxStamp", "taxGstReg"],"TAX-SQ-06":["taxForeignGain"],"TAX-J26-60":["taxDealRoute", "taxStamp", "taxForeignGain"],"TAX-SQ-10":["taxWht"],"TAX-J26-56":["taxWht"],"TAX-SQ-09":["taxDealRoute", "taxGstReg"],
       "COMP-SQ-03":["compTriage", "mergerShares"],"COMP-D25-37":["mergerTheory","mergerShares"],"COMP-SQ-06":["mergerTheory"],"COMP-SQ-02":["compS34","compS47"],
@@ -2088,6 +2097,7 @@
       ["Stamp duty","Share transfer versus new issue; 0.2% of the higher value.",["taxStamp"]],
       ["Is it taxable? Source, receipt and s 10L", "s 10(1), s 10(25) receipt and s 10L foreign-asset gains.", ["taxForeignGain"]],
       ["Deductions and allowances", "s 14/15 deductions, interest (direct link), capital allowances, s 19B, balancing charge.", ["taxDeduction"]],
+      ["Chargeable income", "From accounting profit to chargeable income: add back depreciation and other disallowed items, deduct capital allowances.", ["taxChargeable"]],
       ["Deal routes and restructuring", "Share sale, asset sale, liquidation or amalgamation: income tax, attributes, GST/TOGC, stamp duty and relief.", ["taxDealRoute"]],
       ["Pillar 2", "Scope (more than EUR 750m), start date, IIR and domestic top-up tax.", ["pillar2Scope"]],
       ["Statement checker (Tax)", "Multi-statement questions on CIT scope, deductions, capital allowances, GST, stamp duty, withholding, s 10L and Pillar 2.", ["taxStatements"]],
@@ -2099,6 +2109,7 @@
     compTriage:["Which question: scope, merger process or enforcement; the control acquired, thresholds and deal stage", "Whether the Act applies, whether it is a merger, filing and timing risks, or the enforcement step"],
     marketDefinition:["How buyers would react to a price rise, supply-side gaps, self-supply and geography", "Whether to widen the market and why the market chosen matters"],
     taxForeignGain:["Income or gain, source, asset type, disposal date and what happened to the money", "Whether it is taxable under s 10(1), s 10(25) or s 10L"],
+    taxChargeable:["Accounting profit (or revenue and expenses), depreciation and other disallowed items, capital allowances", "Adjusted profit, chargeable income before exemptions, and the matching option"],
     taxDeduction:["The type of cost or asset, and how borrowed money was used", "Whether it is deductible, attracts allowances, or triggers a balancing charge"],
     taxDealRoute:["Deal route, the type of company, GST status, TOGC and s 34C facts", "Income tax, attributes, GST, stamp duty, relief and deal protection"],
     pillar2Scope:["Group revenue, financial year start, effective tax rate and parent location", "Scope, start date, which rule collects top-up tax"],

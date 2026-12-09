@@ -46,7 +46,7 @@
     markDates:["marks"],markTermOnly:["marks"],markNonUseOnly:["marks"],patentDates:["patents"],
     mergerShares:["competition","compMerger"],mergerTheory:["competition"],gstNet:["gst"],compS34:["compAgree"],compS47:["compDominance"],compPenalty:["compPenalty"],taxYA:["income"],taxCarry:["income"],taxGstReg:["gstReg","gst"],taxStamp:["duty","transfer"],taxWht:["withholding"],tax13W:["income","foreignTax"],
     compTriage:["compScope","compMerger","compEnforce"],marketDefinition:["marketDef","compDominance","competition"],
-    taxForeignGain:["income","foreignTax"],taxDeduction:["deduction"],taxDealRoute:["restructuring","duty","income"],pillar2Scope:["pillar2","foreignTax"],
+    taxForeignGain:["income","foreignTax"],taxDeduction:["deduction"],taxChargeable:["income","deduction"],taxDealRoute:["restructuring","duty","income"],pillar2Scope:["pillar2","foreignTax"],
     taxStatements:["income","deduction","gstReg","duty","withholding","foreignTax","pillar2"],compStatements:["compScope","compMerger","compEnforce","compPenalty","compDominance"],
     "IP-TMTERM":["marks"],"IP-TMNONUSE":["marks"],"IP-PATTERM":["patents"],"MA-MGO":["takeoverTrigger"],"MA-CONCERT":["takeoverTrigger"],
     "MA-PRICE":["takeoverPrice"],"MA-ACCEPT":["takeoverAccept"],"MA-R22":["takeoverDates","takeoverEnd"],

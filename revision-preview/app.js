@@ -817,13 +817,13 @@ function validatePracticePack(pack,bank){
   const group=groups.get(q?.subjectCode);
   const complete=['A','B','C','D'].every(letter=>typeof q?.options?.[letter]==='string'&&q.options[letter].trim()&&typeof q?.option_expl?.[letter]==='string'&&q.option_expl[letter].trim());
   const texts=['stem','explanation','tested_rule','authority','answer_basis','source'];
-  if(!group||!/^P[12]-[A-Z]+-\d{2,3}$/.test(q?.id)||!q.id.startsWith('P'+group.paper+'-'+group.code+'-')||
+  if(!group||!/^P[12]-[A-Z]+-\d{2,3}[A-Z]?$/.test(q?.id)||!q.id.startsWith('P'+group.paper+'-'+group.code+'-')||
      ids.has(q.id)||!complete||Object.keys(q.options).length!==4||!['A','B','C','D'].includes(q.answer)||
      texts.some(key=>typeof q[key]!=='string'||!q[key].trim())||!topicMeta(group,q.topic)){
    throw new Error('Invalid or duplicate practice record: '+(q?.id||'missing ID'));
   }
   ids.add(q.id);
-  return {...q,answer_status:'PRACTICE',category:'ORIGINAL_PRACTICE',sitting:'Original revision practice · Paper '+group.paper};
+  return {...q,answer_status:'PRACTICE',category:'ORIGINAL_PRACTICE',sitting:q.practiceSource==='chatgpt'?'ChatGPT-generated original practice · not an official SILE question':'Original revision practice · Paper '+group.paper};
  });
 }
 

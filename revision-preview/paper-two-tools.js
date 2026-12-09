@@ -1546,6 +1546,166 @@
         if (topics[id]) topics[id] = withTutor(topics[id], lesson);
       }
     }
+    /* ===== ChatGPT practice integration (10 Dec 2026): extensions needed by the CCP Paper 2 Prompt practice questions.
+       Each extension is optional and leaves existing prefills unchanged. Sources are cited in the rows. ===== */
+    { // GST registration: break the supplies down by type (L1 slides 14–15; L1 transcript 00:18:41–00:20:20; CS2 00:02:51–00:04:30)
+      const t=newTools.taxGstReg, calc=t.calculate, local=v=>v.who!=="overseas";
+      const sec="Optional — list the supplies by type (the tool adds up the taxable ones)";
+      t.fields=t.fields.map(f=>f.name==="past"||f.name==="next"?{...f,optional:true}:f).concat([
+        {...amountField("standardSup","Standard-rated supplies made in Singapore (S$) — e.g. local sales, commercial rent",""),optional:true,when:local,section:sec},
+        {...amountField("zeroSup","Zero-rated supplies (S$) — e.g. qualifying exports",""),optional:true,when:local,section:sec},
+        {...amountField("exemptSup","Exempt supplies (S$) — e.g. financial services, share transfers, residential rent",""),optional:true,when:local,section:sec},
+        {...amountField("outSup","Out-of-scope amounts (S$) — not supplies made in Singapore",""),optional:true,when:local,section:sec}]);
+      t.calculate=function(v){
+        const pre=[];let vv={...v};
+        const parts=["standardSup","zeroSup","exemptSup","outSup"].map(k=>optAmt(v,k));
+        if(local(v)&&parts.some(x=>x!==null)){
+          const [s,z,e,o]=parts.map(x=>x||0);
+          pre.push(["Supplies as classified","Standard-rated "+sgd(s)+" (charged at 9%); zero-rated "+sgd(z)+" (charged at 0%); exempt "+sgd(e)+" (no GST); out-of-scope "+sgd(o)+" (outside GST). Blank boxes are treated as nil because the question does not list that type."]);
+          pre.push(["Taxable supplies for the S$1m test","Standard-rated + zero-rated = "+sgd(s)+" + "+sgd(z)+" = "+sgd(s+z)+". Zero-rated supplies are taxable supplies at 0% and count (L1 transcript 00:19:55–00:20:20; CS2 00:04:14–00:04:23).","final"]);
+          pre.push(["Left out","Exempt "+sgd(e)+" — an exempt supply is not a taxable supply (s 8(2A) GSTA; L1 slide 14). Out-of-scope "+sgd(o)+" — not caught by GST (L1 transcript 00:18:41–00:18:58). Total of everything listed: "+sgd(s+z+e+o)+"; it is not the registration figure."]);
+          pre.push(["Output GST is a different number","If the business were registered and the figures exclude GST: output GST = standard-rated "+sgd(s)+" × 9% = "+sgd(s*0.09)+" (zero-rated × 0% = S$0). The S$1m test uses the value of taxable supplies, not the GST charged (rate: L1 slide 12)."]);
+          if(isBlank(v,"past"))vv.past=String(s+z);
+        }
+        if(local(v)&&isBlank(vv,"past")&&isBlank(vv,"pastByYear")&&isBlank(vv,"next"))throw new Error("Enter last year's taxable supplies, the expected supplies for the next 12 months, or the supplies by type.");
+        let rows;
+        if(local(v)&&isBlank(vv,"next")){
+          const p=isBlank(vv,"past")?0:amount(vv,"past")/100;
+          rows=isBlank(vv,"pastByYear")?[["Retrospective basis",p>1000000?"Taxable supplies "+sgd(p)+" exceeded S$1m in the calendar year: liable.":"Taxable supplies "+sgd(p)+" did not exceed S$1m in the calendar year (exactly S$1m does not exceed it)."],
+            ["Prospective basis","Not stated in the question, so not tested. A business is also liable if taxable supplies are reasonably expected to exceed S$1m in the next 12 months (First Schedule para 1(1)(b); L1 slide 15)."],
+            ["Result",p>1000000?"Compulsory registration on the retrospective basis (First Schedule para 1(1)(a) GSTA; L1 slide 15).":"Not liable on the retrospective basis. Voluntary registration is possible (para 8), for at least 2 years.",p>1000000?"check":"pass"]]:calc.call(this,{...vv,next:"0"});
+          if(!isBlank(vv,"pastByYear"))rows=rows.map(r=>r[0]==="Prospective basis"?["Prospective basis","Not stated in the question, so not tested."]:r);
+          const r=rows.find(x=>x[0]==="Result");
+          rows=(r?[["Must it register?",r[1],"final"]]:[]).concat(rows);
+        } else rows=calc.call(this,vv);
+        const i=rows.findIndex(x=>x[2]==="final");
+        return rows.slice(0,i+1).concat(pre,rows.slice(i+1));
+      };
+      Object.assign(t.guide.inputs,{standardSup:"Local sales of goods and services, commercial rent and other supplies charged at 9%.",zeroSup:"Qualifying exports and other supplies charged at 0%. They still count towards S$1m.",exemptSup:"Supplies the law exempts (e.g. financial services, transfers of shares, residential rent). They do not count.",outSup:"Amounts outside GST altogether (e.g. goods bought and sold overseas). They do not count."});
+      t.guide.formula=t.guide.formula.concat(["Taxable supplies = standard-rated + zero-rated; exempt and out-of-scope amounts are left out (s 8(2A); L1 slide 14; L1 transcript 00:18:41–00:20:20).","Output GST (if registered) = standard-rated supplies × 9%; it is not the registration figure."]);
+    }
+    { // GST on several supplies and purchases: output tax, input tax, net GST (rate: L1 slide 12)
+      const t=newTools.gstNet, calc=t.calculate, many=v=>v.mode==="many";
+      t.fields=[{...choice("mode","What does the question give?","",[["one","One sale price (add or take out GST)"],["many","Several sales and purchases (output tax, input tax and net GST)"]]),optional:true}]
+        .concat(t.fields.map(f=>({...f,when:v=>!many(v)})),[
+        {...amountField("srSales","Standard-rated sales before GST (S$)",""),optional:true,when:many},
+        {...amountField("zrSales","Zero-rated sales (S$)",""),optional:true,when:many},
+        {...amountField("exSales","Exempt sales (S$)",""),optional:true,when:many},
+        {...amountField("purchases","Purchases before GST on which the GST can be claimed (S$)",""),optional:true,when:many},
+        {...amountField("inputGiven","OR claimable input GST stated as an amount (S$)",""),optional:true,when:many}]);
+      t.calculate=function(v){
+        if(!many(v))return calc.call(this,v);
+        const sr=optAmt(v,"srSales"),zr=optAmt(v,"zrSales")||0,ex=optAmt(v,"exSales")||0,pu=optAmt(v,"purchases"),ig=optAmt(v,"inputGiven");
+        if(sr===null)throw new Error("Enter the standard-rated sales (GST-exclusive).");
+        const out=sr*0.09,inp=ig!==null?ig:pu!==null?pu*0.09:null;
+        const net=inp===null?null:out-inp;
+        const rows=[];
+        rows.push(["Net GST",inp===null?"Output GST "+sgd(out)+"; input GST not stated, so net GST cannot be worked out.":net>=0?sgd(net)+" payable to IRAS":sgd(-net)+" refundable (input GST is more than output GST)","final"]);
+        rows.push(["Output GST","Standard-rated sales "+sgd(sr)+" × 9% = "+sgd(out)+". Zero-rated sales "+sgd(zr)+" × 0% = S$0. Exempt sales "+sgd(ex)+": no GST."]);
+        rows.push(["Input GST",ig!==null?"Stated in the question: "+sgd(ig)+".":pu!==null?"Purchases "+sgd(pu)+" × 9% = "+sgd(pu*0.09)+".":"Not stated."]);
+        if(net!==null)rows.push(["Net GST working",sgd(out)+" − "+sgd(inp)+" = "+(net>=0?sgd(net):"−"+sgd(-net))+"."]);
+        rows.push(["Taxable supplies (a different number)","For the S$1m registration test: standard-rated + zero-rated = "+sgd(sr+zr)+". Exempt sales are left out."]);
+        rows.push(["Check before relying on it","The SILE slides give the 9% rate (L1 slide 12) and when GST is charged (slides 13–14) but do not set out the input tax rules. The tool assumes the figures exclude GST and that the purchase GST is claimable. GST on purchases used for exempt supplies is generally not claimable — that point is not in the SILE materials."]);
+        return rows;
+      };
+      Object.assign(t.guide.inputs||(t.guide.inputs={}),{mode:"Choose 'Several sales and purchases' when the question lists sales and purchases and asks for net GST.",srSales:"Sales charged at 9%, before GST.",zrSales:"Exports and other 0% sales.",exSales:"Exempt sales (no GST).",purchases:"Purchases before GST whose GST can be claimed.",inputGiven:"Use if the question gives the input GST itself."});
+      t.guide.formula=(t.guide.formula||[]).concat(["Output GST = standard-rated sales × 9%; zero-rated × 0%; exempt: none.","Input GST = claimable purchases × 9%.","Net GST = output GST − input GST (negative = refund)."]);
+    }
+    { // s 47: dominance stated in words, and price level described without figures (L3 slides 6 and 9)
+      const t=newTools.compS47, calc=t.calculate;
+      t.fields=t.fields.concat([
+        {...choice("domStated","Does the question SAY the firm is dominant?","",[["yes","Yes — the question says it has a dominant position"],["no","No — work it out from the share"]]),optional:true},
+        {...choice("priceBand","Predation: how does the question describe the price (if no figures)?","",[["belowAVC","Below average variable cost (AVC)"],["band","Above AVC but below average total cost (ATC)"],["above","Not below cost"]]),optional:true,when:v=>v.conduct==="predation"}]);
+      t.calculate=function(v){
+        let vv={...v};
+        if(v.domStated==="yes")vv.barriers="yes";
+        const rows=calc.call(this,vv);
+        const add=[];
+        if(v.domStated==="yes")add.push(["Dominance","Stated in the question, so accept it. Dominance is not an offence in itself (L3 slide 6); s 47 needs abuse as well.","final"]);
+        if(v.conduct==="predation"&&isBlank(v,"price")&&v.priceBand){
+          const txt={belowAVC:"Pricing below AVC: the first CCS cost benchmark for predation (L3 slide 9; transcript 00:09:35–00:09:57).",band:"Pricing above AVC but below ATC: predatory only as part of a strategy to eliminate a competitor (L3 slide 9).",above:"Not below cost: neither CCS benchmark for predation is met."}[v.priceBand];
+          add.push(["Predation cost test",txt,"final"]);
+          if(v.priceBand==="belowAVC"&&(v.domStated==="yes"||v.barriers==="yes")&&v.justify!=="yes")
+            for(const r of rows)if(r[0]==="Likely outcome")r[1]="Likely abuse of dominance (s 47): a dominant firm pricing below AVC to drive out a rival is predatory pricing (L3 slide 9).";
+        }
+        add.push(["Statements to test","Being dominant is not unlawful by itself (L3 slide 6). s 47 covers conduct of ONE or more undertakings, so no agreement is needed (s 47(1); L3 slide 5). Prices and costs (AVC, ATC) are the evidence used to test predation (L3 slide 9).","final"]);
+        const i=rows.findIndex(x=>x[2]==="final");
+        return rows.slice(0,i+1).concat(add,rows.slice(i+1));
+      };
+      Object.assign(t.guide.inputs,{domStated:"Yes if the stem itself says the firm 'has a dominant position'. You then do not need a share.",priceBand:"Use when the question describes the price in words, e.g. 'below its average variable cost' → Below AVC."});
+    }
+    { // Statutory maximum only (s 69(4); CS2 slides 7–12 and 00:24:27–00:28:40)
+      const t=newTools.compPenalty, calc=t.calculate, full=v=>v.ask!=="max";
+      const keep=new Set(["capBase","sgByYear","years","months","decision","globalByYear","options"]);
+      t.fields=[{...choice("ask","What does the question ask for?","",[["full","The penalty itself (six steps)"],["max","Only the statutory maximum (the cap)"]]),optional:true}]
+        .concat(t.fields.map(f=>keep.has(f.name)?(f.name==="decision"?{...f,optional:true}:f):{...f,when:v=>full(v)&&(!f.when||f.when(v))}),[
+        {...amountField("annualSg","Cap only: Singapore turnover for each year, if the question gives one constant annual figure (S$)",""),optional:true,when:v=>!full(v)}]);
+      t.calculate=function(v){
+        if(full(v))return calc.call(this,v);
+        let base=optAmt(v,"annualSg");const pre=[];
+        if(base===null)base=optAmt(v,"capBase");
+        if(base===null&&!isBlank(v,"sgByYear")){const ys=yearFigures(v.sgByYear,"Singapore turnover by year");const ks=Object.keys(ys).sort();
+          let pick=ks[ks.length-1];
+          if(!isBlank(v,"decision")){const y=new Date(date(v.decision,"decision date")).getUTCFullYear()-1;if(ys[y]!==undefined)pick=String(y);}
+          base=ys[pick];pre.push(["Turnover year used",pick+": "+sgd(base)+" — the business year before the CCS decision (Financial Penalties Order 3(1); CS2 00:27:09–00:27:50)."]);}
+        if(base===null)throw new Error("Enter the Singapore turnover used for the cap.");
+        const yrs=isBlank(v,"years")?null:amount(v,"years")/100+(isBlank(v,"months")?0:amount(v,"months")/100/12);
+        if(yrs===null)throw new Error("Enter how many years the infringement lasted.");
+        const used=Math.min(yrs,3),cap=base*0.10*used;
+        const rows=[["Statutory maximum",sgd(cap),"final"],
+          ["Working","10% × "+sgd(base)+" × "+yearsText(used)+" year(s) = "+sgd(cap)+"."],
+          ["Years counted",yearsText(yrs)+" year(s) of infringement; the cap counts at most 3 (s 69(4); CS2 slide 8)."+(yrs>3?" The extra years do not raise the maximum.":"")],
+          ["Turnover used","Turnover of the business in SINGAPORE (s 69(4)). Worldwide turnover and the relevant-market turnover used for the step-1 starting point are not the cap figure."]];
+        if(!isBlank(v,"globalByYear"))rows.push(["Ignored figures","Worldwide or other figures entered ("+v.globalByYear+") are distractors for the cap."]);
+        if(!isBlank(v,"options"))rows.push(["Options",String(v.options)]);
+        rows.push(["What this means","This is the ceiling, not the penalty CCCS will actually impose. The actual penalty follows the six steps and is then cut down to this ceiling if it is higher."]);
+        return rows.concat(pre);
+      };
+      Object.assign(t.guide.inputs,{ask:"Choose 'Only the statutory maximum' when the question asks for the MAXIMUM penalty that may be imposed.",annualSg:"If the question says e.g. 'annual turnover in Singapore was S$20 million in each of those years' → 20000000."});
+    }
+    newTools.taxChargeable=withTutor(spec(taxation,"Chargeable income from accounting profit",/\b(?:accounting profit|profit before tax|chargeable income|add(?:ed)? back|depreciation|capital allowances?|tax computation|adjusted (?:trade )?profit)\b/i,
+      "Accounting profit is worked out under accounting rules. To get chargeable income, reverse (add back) the deductions tax law does not allow — such as accounting depreciation — and then deduct the capital allowances tax law does allow.",
+      [{...amountField("profit","Accounting profit before tax (S$)",""),optional:true,section:"What the accounts show"},
+       {...amountField("revenue","OR revenue (S$) — if the question gives revenue and expenses instead of profit",""),optional:true,section:"What the accounts show"},
+       {...amountField("expenses","…allowable running expenses already in the accounts, e.g. salaries, rent (S$)",""),optional:true,section:"What the accounts show"},
+       {...amountField("depreciation","Accounting depreciation already deducted (S$)",""),optional:true,section:"Add back — deductions tax does not allow"},
+       {...amountField("disallowed","Other expenses already deducted that tax does not allow (S$; e.g. capital items, private expenses)",""),optional:true,section:"Add back — deductions tax does not allow"},
+       {...prompt("disallowedWhat","…what they are (optional, e.g. statutory fines)",""),optional:true,section:"Add back — deductions tax does not allow"},
+       {...amountField("ca","Capital allowances for the year of assessment (S$)",""),optional:true,section:"Deduct — what tax allows instead"},
+       {...amountField("otherDeduct","Other deductions tax allows that are not in the accounts (S$)",""),optional:true,section:"Deduct — what tax allows instead"},
+       {...prompt("options","Answer options (optional), e.g. A: 300,000; B: 380,000",""),optional:true,section:"Check the answer"}],
+      v=>{
+        const P=optAmt(v,"profit"),R=optAmt(v,"revenue"),E=optAmt(v,"expenses")||0,D=optAmt(v,"depreciation"),X=optAmt(v,"disallowed"),C=optAmt(v,"ca"),O=optAmt(v,"otherDeduct");
+        if(P===null&&R===null)throw new Error("Enter the accounting profit, or the revenue and expenses.");
+        const d=D||0,x=X||0,c=C||0,o=O||0,rows=[];
+        let profit=P;
+        if(profit===null){profit=R-E-d-x;rows.push(["Accounting profit","Revenue "+sgd(R)+" − expenses "+sgd(E)+(d?" − depreciation "+sgd(d):"")+(x?" − other "+sgd(x):"")+" = "+sgd(profit)+"."]);}
+        const adj=profit+d+x, raw=adj-c-o, ci=Math.max(0,raw);
+        const fin=[["Chargeable income (before any exemption)",sgd(ci),"final"],
+          ["Working",sgd(profit)+(d?" + depreciation "+sgd(d):"")+(x?" + disallowed "+sgd(x):"")+" = adjusted profit "+sgd(adj)+(c?"; − capital allowances "+sgd(c):"")+(o?"; − other deductions "+sgd(o):"")+" = "+sgd(raw)+".","final"]];
+        if(!isBlank(v,"options")){const m=String(v.options).split(/[;\n]+/).map(s=>s.match(/^\s*([A-H])\s*[:.)]\s*(?:S\$|\$)?\s*([\d,]+(?:\.\d+)?)/)).filter(Boolean).find(m=>Math.abs(Number(m[2].replace(/,/g,""))-ci)<0.5);
+          fin.push(["Matching option",m?"Option "+m[1]+".":"No option matches "+sgd(ci)+" — check what was already deducted in the accounts.","final"]);}
+        rows.push(["Step 1 — start with accounting profit",sgd(profit)+". This is the accountant's figure; IRAS taxes chargeable income, not accounting profit (L1 slide 3: 17% of chargeable income)."]);
+        rows.push(["Step 2 — add back depreciation",D===null?"Not stated in the question, so nothing is added back.":"+ "+sgd(d)+". Accounting depreciation is not a tax deduction: buying a lasting asset is capital (s 15(1)(c) ITA; L1 slide 10). Tax relief comes through capital allowances instead (L1 slide 11; CS1 00:08:30–00:09:30). Adding back reverses the accountant's deduction; it is not extra income."]);
+        rows.push(["Step 3 — add back other disallowed expenses",X===null?"None stated.":"+ "+sgd(x)+(isBlank(v,"disallowedWhat")?"":" ("+v.disallowedWhat+")")+". Expenses not wholly and exclusively incurred in producing the income, and capital sums, are not deductible (s 15(1)(b)–(c); L1 slide 10)."+(/fine|penalt/i.test(v.disallowedWhat||"")?" Note: the SILE slides do not deal with fines specifically; the question's own assumption decides it.":"")]);
+        rows.push(["Leave unchanged","Allowable running costs already deducted in the accounts (salaries, rent for business premises — s 14(1)(b); L1 slides 8–9) stay as they are. Do not deduct them a second time."]);
+        rows.push(["Step 4 — deduct capital allowances",C===null?"Not stated.":"− "+sgd(c)+". Capital allowances on plant or machinery under s 19 (working life in the Sixth Schedule) or s 19A (accelerated, over three years), in place of depreciation (L1 slide 11; L1 transcript 00:16:53–00:17:33). Use the figure the question gives; the SILE materials do not give a computation method."]);
+        if(O!==null)rows.push(["Other deductions","− "+sgd(o)+"."]);
+        if(raw<0)rows.push(["Below zero","The computation gives "+sgd(raw)+". Chargeable income is nil; unused allowances or losses may be carried forward subject to the shareholding and same business tests (use the carry-forward tool)."]);
+        rows.push(["Illustrative tax at 17%",sgd(ci*0.17)+" — 17% × "+sgd(ci)+" (L1 slide 3), before any exemption, rebate or credit."]);
+        rows.push(["What this means","Depreciation changes accounting profit but not chargeable income: it is added back. Capital allowances change chargeable income: they are deducted."]);
+        return fin.concat(rows);
+      },
+      "Do not deduct depreciation and capital allowances both; add back the depreciation, then deduct the allowances. Do not deduct allowable expenses (salaries, rent) again. 'Chargeable income' is before the tax rate; the 17% tax is a separate step.",
+      "SILE Taxation Lecture 1 slides 3 (17% of chargeable income), 8–10 (ss 14, 15 ITA) and 11 (capital allowances ss 19, 19A in place of depreciation); L1 transcript 00:16:11–00:17:33; Contact Session 1 transcript 00:08:30–00:09:30 (tax depreciation versus accounting depreciation)."),{
+      facts:"Accounting profit S$500,000 after depreciation of S$80,000; capital allowances S$120,000.",method:["Add back depreciation: 500,000 + 80,000 = 580,000.","Deduct capital allowances: 580,000 − 120,000 = 460,000."],memory:"Add back depreciation; deduct capital allowances.",
+      question:"Chargeable income?",options:[["S$460,000","Correct."],["S$300,000","That deducts depreciation a second time."]],key:0});
+    newTools.taxChargeable.guide={when:"The question gives accounting profit (or revenue and expenses), accounting depreciation or other items already deducted, and capital allowances, and asks for chargeable income or what to do with depreciation.",
+      keywords:"accounting profit; profit before tax; depreciation; add back; capital allowances; chargeable income; adjusted profit; fines; salaries; rent",
+      inputs:{profit:"'accounting profit before tax of S$500,000' → 500000.",revenue:"Only if the question gives revenue rather than profit.",expenses:"Allowable running costs in the accounts (salaries, rent, utilities).",depreciation:"'after deducting accounting depreciation of S$80,000' → 80000.",disallowed:"Other items already deducted that the question says are not deductible (e.g. fines).",disallowedWhat:"A short description, shown in the working.",ca:"'entitled to capital allowances of S$120,000' → 120000.",otherDeduct:"Rarely needed: a tax deduction not in the accounts.",options:"Optional: paste the options to see which one matches."},
+      formula:["Adjusted profit = accounting profit + depreciation + other disallowed expenses already deducted.","Chargeable income = adjusted profit − capital allowances − other allowable deductions not in the accounts (not below nil).","Illustrative tax = chargeable income × 17% (before exemptions, rebates and credits)."],
+      interpret:"F. Answer gives chargeable income and the full working. Compare with the options: a figure that deducts depreciation again, or forgets to add it back, is a distractor.",
+      worked:{qid:"P2-TAX-224",label:"P2-TAX-224 profit S$500,000 after depreciation S$80,000; capital allowances S$120,000 → S$460,000 (C)",inputs:{profit:"500000",revenue:"",expenses:"",depreciation:"80000",disallowed:"",disallowedWhat:"",ca:"120000",otherDeduct:"",options:"A: 300000; B: 380000; C: 460000; D: 540000"}}};
     return { newTools, upgrade };
   }
 

@@ -99,7 +99,7 @@ window.renderPaperDashboard=function(){
    '<button class="intentCard" data-intent="find"><span class="intentNum">1</span><strong>Find an answer or a similar question</strong><small>Paste words from the question. You get the matching past question, the rule behind it and the right tool.</small></button>'+
    '<button class="intentCard" data-intent="calc"><span class="intentNum">2</span><strong>Calculate an answer</strong><small>Tools grouped by the problem you need to solve — prices, deadlines, thresholds, penalties, tax.</small></button>'+
    '<button class="intentCard" data-intent="learn"><span class="intentNum">3</span><strong>Understand a legal concept</strong><small>Plain-English explanations from scratch: what it means, why it exists, how to apply it.</small></button>'+
-   '<button class="intentCard" data-intent="practise"><span class="intentNum">4</span><strong>Practise questions</strong><small>All 186 questions with full explanations and a tool for each one.</small></button>'+
+   '<button class="intentCard" data-intent="practise"><span class="intentNum">4</span><strong>Practise questions</strong><small>All '+subs.reduce((n,s)=>n+counts(s).q,0)+' questions with full explanations and a tool for each one.</small></button>'+
   '</div>'+
   '<h2 class="sectionTitle">Or start from a subject</h2><div class="subjectGrid subjectGridV2">'+subs.map(s=>{const c=counts(s),m=SUBJ[s.code]||{};
    return '<button class="subjectCard subjectCardV2 subj-'+E(s.code)+'" data-subject="'+E(s.code)+'">'+subjectBadge(s.code)+'<div class="subjectCardTitle">'+E(s.subject)+'</div><div class="subjectCardMeta">'+E(m.what||"")+'</div><div class="subjectCardMeta">'+c.r+' rules explained · '+c.t+' tools · '+c.q+' questions</div></button>';}).join("")+'</div>'+
@@ -327,6 +327,12 @@ window.openLesson=function(topicId){
  const traps=L(s?.traps).filter(t=>t.topic===topicId).slice(0,4);
  let html='<section class="readSection lessonExtra"><h2>Decision tree — how to work through a question on this topic</h2>'+(L(x?.decision).length?'<ol class="numberedList decisionTree">'+L(x.decision).map(d=>'<li>'+E(d)+'</li>').join("")+'</ol>':'<p class="hint">Use the step-by-step part of the lesson above.</p>')+'</section>';
  if(x?.worked)html+='<section class="readSection lessonExtra"><h2>A harder worked example</h2><p>'+E(x.worked.facts)+'</p>'+(L(x.worked.steps).length?'<ol class="numberedList">'+L(x.worked.steps).map(d=>'<li>'+E(d)+'</li>').join("")+'</ol>':'')+'<p class="workedAnswer"><strong>Answer:</strong> '+E(x.worked.answer)+'</p></section>';
+ L(x?.foundations).forEach(f=>{html+='<section class="readSection lessonExtra foundation"><h2>'+E(f.title)+'</h2>'+(f.note?'<p class="sourceMeta">'+E(f.note)+'</p>':'')+
+  L(f.sections).map(sec=>'<h3>'+E(sec.heading)+'</h3>'+(sec.text?'<p>'+E(sec.text)+'</p>':'')+
+   (sec.table?'<div class="coachingTable"><table><thead><tr>'+L(sec.table.headers).map(h=>'<th>'+E(h)+'</th>').join("")+'</tr></thead><tbody>'+L(sec.table.rows).map(r=>'<tr>'+L(r).map(c=>'<td>'+E(c)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>':'')+
+   (L(sec.flow).length?'<ol class="numberedList decisionTree">'+L(sec.flow).map(d=>'<li>'+E(d)+'</li>').join("")+'</ol>':'')+
+   (L(sec.steps).length?'<ol class="numberedList">'+L(sec.steps).map(d=>'<li>'+E(d)+'</li>').join("")+'</ol>':'')+
+   (sec.status?'<p class="sourceMeta"><strong>Source check:</strong> '+E(sec.status)+'</p>':'')).join("")+'</section>';});
  const tools=[...new Set([...L(x?.tools),...rules.flatMap(r=>L(beginner(r)?.tools))])].slice(0,6);
  if(tools.length)html+='<section class="readSection lessonExtra"><h2>Calculators and checklists for this topic</h2><div class="toolChipGrid">'+toolButtons(tools)+'</div></section>';
  if(rules.length)html+='<section class="readSection lessonExtra"><h2>The rules in this topic, explained step by step</h2><div class="ruleRows">'+rules.map(r=>ruleRow(r,s)).join("")+'</div></section>';
