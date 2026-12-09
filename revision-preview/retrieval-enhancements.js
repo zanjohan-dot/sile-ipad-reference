@@ -126,7 +126,27 @@ const aliases = [
  ["copyright adaptation","translation","adapted work"],
  ["breach of confidence","confidential information","copied emails","downloaded files"],
  ["copyright remedies","account of profits","statutory damages"],
- ["ip licensing","exclusive licence","assignment of rights","royalty"]
+ ["ip licensing","exclusive licence","assignment of rights","royalty"],
+ ["copyright","copyrite","copy right","copywrite"],
+ ["trade mark","tradmark","trade-mark"],
+ ["staywell","staywel","stay well"],
+ ["mandatory general offer","mgo","mandatory offer"],
+ ["voluntary general offer","vgo","voluntary offer"],
+ ["right of first refusal","rofr"],
+ ["right of first offer","rofo"],
+ ["hub and spoke","concerted practice","information exchange"],
+ ["concerted practice","concerted practise"],
+ ["bid rigging","bidding competitively","collusive tendering","bid-rigging"],
+ ["abuse of dominance","abuse of a dominant position","dominant position","section 47"],
+ ["anti competitive agreement","section 34"],
+ ["financial penalty","penalty calculation","fine"],
+ ["overseas vendor registration","ovr"],
+ ["withholding tax","wht","withhold"],
+ ["royalty","royalties","royalites","royalities"],
+ ["pillar two","pillar 2","global minimum tax","globe rules"],
+ ["section 13w","s13w","13w","safe harbour"],
+ ["section 10l","s10l","10l"],
+ ["year of assessment","ya","basis period"]
 ];
 const normalizedAliases = aliases.map(group=>group.map(normalize));
 const contentTokens = s=>new Set(tokens(normalize(s)));
