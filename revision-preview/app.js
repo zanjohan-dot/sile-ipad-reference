@@ -80,7 +80,8 @@ function flatten(source=DATA){
    const x=s.teach?.topics?.[meta.id]||{};
    records.push({...base,type:"LESSON",title:meta.name||meta.id||"Lesson",
     text:[meta.common_term,meta.formal_term,x.big_picture,x.who,x.when,x.basic_rule,x.exam_application,x.exam_trap_plain,
-      ...asList(x.core_concepts).map(t=>[t.term,t.plain,t.legal].map(str).join(" "))].map(str).join(" "),
+      ...asList(x.core_concepts).map(t=>[t.term,t.plain,t.legal].map(str).join(" ")),
+      ...asList(s.masterclass20261209?.[meta.id]?.foundations).flatMap(f=>[f.title,...asList(f.sections).map(sec=>[sec.heading,sec.text,...asList(sec.flow),...asList(sec.table?.headers),...asList(sec.table?.rows).flat()].map(str).join(" "))])].map(str).join(" "),
     obj:x,topicId:meta.id});
   });
   asList(s.questions).forEach(x=>records.push({...base,type:"QUESTION",title:(x.label||"Question")+(x.qno?" · Q"+x.qno:""),
