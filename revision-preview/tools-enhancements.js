@@ -33,7 +33,7 @@ function searchCards(query,code){
  const terms=toolSearchTerms(toolSearchAlias(phrase));
  if(!terms.length)return "";
  return [...window.CALCS,...window.DTOOLS].filter(x=>{
-  if(Object.hasOwn(superseded,x.id)||code&&x.code!==code)return false;
+  if(!['IP','MA','COMP','TAX'].includes(x.code)||Object.hasOwn(superseded,x.id)||code&&x.code!==code)return false;
   if(reference)return privateQuestionRefs[x.id]?.includes(Number(reference[1]));
   const index=privateTerms(x);
   return terms.every(term=>index.some(word=>word.startsWith(term)));
