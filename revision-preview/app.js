@@ -312,7 +312,7 @@ function listingLayout(value){
  if(/no minimum earnings, operational track record or capitalisation|no earnings\/track record\/cap test/i.test(cat)){rows.push(['Track record','Depends on test','No minimum']);rows.push(['Market capitalisation','Depends on test','No minimum']);}
  if(/sponsor/i.test(cat))rows.push(['Assessment','Financial admission tests','Sponsor-supervised']);
  const table=rows.length?'<h3>Key differences</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr>'+['Criteria','Mainboard','Catalist'].map(x=>'<th style="text-align:left;padding:9px;border-bottom:2px solid var(--line)">'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((x,i)=>'<td style="vertical-align:top;padding:9px;border-bottom:1px solid var(--line);overflow-wrap:anywhere">'+(i===0?'<strong>'+esc(x)+'</strong>':esc(x))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'';
- return '<div style="display:grid;gap:12px">'+table+'<h3 style="margin:8px 0 0">Mainboard — meet ONE of these tests</h3>'+card(1,'S$10 million','Profit',tests[1])+card(2,'S$150 million','Profit and market capitalisation',second[1])+card(3,'S$300 million','Market capitalisation',third[1])+'<div style="border:1px solid var(--line);border-radius:10px;padding:14px"><h3 style="margin:0 0 8px">Catalist</h3>'+readableBody(cat.replace(/^Catalist\s*:\s*/i,''),'Catalist')+'</div><details><summary style="font-weight:700;padding:8px 0">Complete original study rule</summary>'+readableBody(raw,'Original study text')+'</details></div>';
+ return '<div style="display:grid;gap:12px">'+table+'<h3 style="margin:8px 0 0">Mainboard — meet ONE of these tests</h3>'+card(1,'S$10 million','Profit',tests[1])+card(2,'S$150 million','Profit and market capitalisation',second[1])+card(3,'S$300 million','Market capitalisation',third[1])+'<div style="border:1px solid var(--line);border-radius:10px;padding:14px"><h3 style="margin:0 0 8px">Catalist</h3>'+readableBody(cat.replace(/^Catalist\s*:\s*/i,''),'Catalist')+'</div><section class="readSection" style="margin:0"><h2>Complete original study rule</h2>'+readableBody(raw,'Original study text')+'</section></div>';
 }
 function structuredPointBody(body){
  const parts=readableParts(body).flatMap(p=>p.split(/(?<=\|)\s+|(?<=→)\s+/u));
@@ -323,7 +323,7 @@ function memoryPoint(point,index){
  const heading=match?match[1]:'Key point '+(index+1), body=match?match[2]:raw;
  const parts=readableParts(body).flatMap(p=>p.split(/(?<=\|)\s+|(?<=→)\s+/u));
  return '<section style="border:1px solid var(--line);border-left:4px solid #24608a;border-radius:8px;padding:14px;min-width:0"><h4 style="margin:0 0 9px;font-size:1.04em">'+esc(heading)+'</h4>'+
- (listingLayout(raw)||structuredPointBody(body))+'</section>';
+ (listingLayout(raw)||structuredPointBody(raw))+'</section>';
 }
 function readableParts(value){
  const text=String(value);
@@ -350,7 +350,7 @@ function readableBody(content,title){
 function section(title,content,cls){if(content==null||content===''||(Array.isArray(content)&&!content.length))return'';return '<section class="readSection '+(cls||'')+'"><h2>'+esc(title)+'</h2>'+readableBody(content,title)+'</section>'}
 
 function questionDetails(label,body,id){
- return '<details class="readSection questionDetails"'+(id?' id="'+id+'"':'')+'><summary>'+label+'</summary>'+
+ return '<details open class="readSection questionDetails"'+(id?' id="'+id+'"':'')+'><summary>'+label+'</summary>'+
   (body||'<p>No source text recorded for this section.</p>')+'</details>';
 }
 
@@ -655,7 +655,7 @@ function coachedReview(q,{rapid,answer,answerNotes,toolActions,source}){
   '<section class="readSection coachingMark" id="tutorMark"><h2>Answer and feedback</h2><p><strong>'+esc(answer)+'</strong></p>'+
   '<div class="provenanceStrip">'+answerClassification(q)+'</div>'+sourceKey+answerNotes+
   '<p id="tutorResult" role="status"></p><p id="tutorMistake" class="coachingParagraph"></p></section>'+
-  notes+'<details class="readSection questionDetails fullCoaching" id="fullCoaching"'+(rapid?'':' open')+
+  notes+'<details class="readSection questionDetails fullCoaching" id="fullCoaching" open'+
   '><summary>Full A–J explanation and every option</summary>'+navigation+sectionBody+
   '</details>'+historical+legal+'</div>';
 }
