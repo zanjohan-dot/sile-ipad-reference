@@ -398,13 +398,14 @@
 
   const examTools=window.SILEEXAM?.tools||{};
   const consolidated=new Set(["schemeVote","schemeAbstain","schemeTutor","schemeClasses","demandTutor","admiralty"]);
-  function entries() {
+  function entriesAll() {
     const builtIn=Object.entries({...paperOneTools,...paperTwoTools,...topics,...examTools}).filter(([id])=>!consolidated.has(id)||Object.hasOwn(examTools,id));
     if(typeof extraTutorHTML!=="function")return builtIn;
     return builtIn.concat(Object.entries(existing).filter(([id])=>!consolidated.has(id)&&!Object.hasOwn(examTools,id))
       .map(([id,[group,title,match,plain,render]])=>["existing-"+id,{group,title,match,plain,render:render||(()=>extraTutorHTML(id))}]));
   }
 
+  function entries(){const allowed=new Set(['IP','MA','COMP','TAX'].map(k=>catalogGroups[k][0]));return entriesAll().filter(([,t])=>allowed.has(t.group));}
   function keysFor(query) {
     const phrase=String(query||"").trim().toLowerCase();
     if(!phrase)return [];
@@ -594,7 +595,6 @@
     const subjectGroups=key=>catalogGroups[key][1].map(category).join("");
     const paper=keys=>keys.map(key=>'<details class="readSection"><summary>'+esc(catalogGroups[key][0])+'</summary>'+subjectGroups(key)+'</details>').join("");
     return '<div class="simulationCatalog">'+(Object.hasOwn(catalogGroups,code)?subjectGroups(code):
-      '<h2 class="sectionTitle">Paper 1</h2>'+paper(["BF","CG","ICR","ADM"])+
       '<h2 class="sectionTitle">Paper 2</h2>'+paper(["IP","MA","COMP","TAX"]))+'</div>';
   }
 
