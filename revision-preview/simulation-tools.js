@@ -447,11 +447,17 @@
     ipConfidence:ipChecklist("Breach of confidence — wrongful gain or loss",/breach of confidence|confidential information|wrongful gain|wrongful loss|copied emails|secret recipe|i.admin/i,"Identify protected interest, confidentiality and obligation before choosing the legal test.",[ipChoice("interest","Interest affected",[["loss","Loss of confidentiality"],["gain","Wrongful gain through misuse"],["unknown","Uncertain"]]),ipYN("quality","Information has necessary quality of confidence?"),ipYN("duty","Obligation of confidence established?"),ipYN("taken","Acquired without authority or consent?"),ipYN("use","Unauthorised use or disclosure established?")],v=>[["Initial requirements",v.quality==="no"||v.duty==="no"?"Initial requirements not established.":v.quality==="yes"&&v.duty==="yes"?"Initial requirements indicated.":"More facts required."],["Applicable test",v.interest==="gain"?"Coco v Clark: claimant must establish unauthorised use and any applicable detriment requirement.":v.interest==="loss"&&v.taken==="yes"?"Consider I-Admin. If initial requirements are proved, defendant must rebut the presumption of affected conscience.":v.interest==="loss"?"Check whether this is a qualifying unauthorised acquisition case before applying I-Admin.":"Identify the interest first."],["Rebuttal","Accidental acquisition or lack of awareness may be relevant; not automatic immunity."]],"Lim Oon Kuin v Rajah & Tann [2022] SGCA 29 at [36]–[42]; I-Admin; Coco v Clark.")
   });
   function questionTools(question){
-    const ipMap={"IP-T03":["ipMarkRoute"],"IP-T04":["markDates"],"IP-T06":["ipPatentability"],"IP-T07":["ipPatentClaim"],"IP-T08":["ipCopyrightOwner"],"IP-T09":["ipCopyrightActs"],"IP-T11":["ipConfidence"]};
+    const ipMap={
+      "IP-D25-02":["ipMarkRoute"],"IP-SQ26-07":["ipMarkRoute"],
+      "IP-D25-04":["markDates"],"IP-J26-05":["markDates"],
+      "IP-D25-06":["ipPatentability"],"IP-D25-07":["ipPatentability"],"IP-SQ26-03":["ipPatentability"],"IP-J26-04":["ipPatentability"],"IP-J26-07":["ipPatentability"],"IP-J26-12":["ipPatentability"],"P2-IP-02":["ipPatentability"],
+      "IP-D25-08":["ipPatentClaim"],"IP-J26-13":["ipPatentClaim"],
+      "IP-SQ26-10":["ipCopyrightOwner"],"IP-J26-09":["ipCopyrightOwner"],
+      "IP-D25-11":["ipCopyrightActs"],"IP-D25-13":["ipCopyrightActs"],"IP-J26-14":["ipFairUse"],"P2-IP-03":["ipFairUse"],
+      "IP-D25-15":["ipConfidence"],"IP-SQ26-08":["ipConfidence"],"IP-J26-10":["ipConfidence"],"IP-J26-18":["ipConfidence"]
+    };
     if(String(question?.topic||"").startsWith("IP-")){
-      const stem=String(question.stem||"");const full=stem+" "+Object.values(question.options||{}).join(" ");let ids=ipMap[question.topic]||[];if(question.topic==="IP-T08"&&!/employ|first owner|ownership|commission/i.test(full))ids=[];if(question.topic==="IP-T09"&&/fair use/i.test(full))ids=["ipFairUse"];if(question.topic==="IP-T11"&&/IP-D25-14/.test(question.id))ids=[];
-      if(question.topic==="IP-T04"&&!/year|date|renew|non.use|registration certificate/i.test(stem))return [];
-      if(question.topic==="IP-T03"&&!/infring|confus|similar|identical/i.test(stem))return [];
+      const ids=ipMap[question.id]||[];
       return ids.filter(id=>new Map(entries()).has(id));
     }
     const original=String(question?.id||"").match(/^P1-(BF|CG|ICR|ADM)-9(\d\d)$/);
