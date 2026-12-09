@@ -432,7 +432,22 @@
     return ids.length?'<section class="readSection"><h2>Recently used tools</h2><div class="toolLaunchGrid">'+buttons(ids)+'</div></section>':"";
   }
 
+  const ipChecklist=(title,match,plain,fields,calculate,source)=>({group:"Intellectual Property",title,match,plain,fields,calculate,source,trap:"Check missing facts, exceptions and statutory defences before reaching a conclusion."});
+  const ipChoice=(name,label,options)=>({name,label,type:"select",options,example:options[0][0]});
+  const ipYN=(name,label)=>ipChoice(name,label,[["unknown","Not established"],["yes","Yes"],["no","No"]]);
+  Object.assign(topics,{
+    ipMarkRoute:ipChecklist("Trade mark infringement — section 27",/trade.?mark|likelihood of confusion|similar sign|registered mark/i,"Distinguish double identity from similarity and confusion.",[ipChoice("sign","Signs",[["same","Identical"],["similar","Similar"],["different","Different"]]),ipChoice("goods","Goods or services",[["same","Identical"],["similar","Similar"],["different","Dissimilar"]]),ipYN("confusion","Likelihood of public confusion")],v=>[["Ordinary route",v.sign==="same"&&v.goods==="same"?"Section 27(1): confusion not a separate requirement.":v.sign!=="different"&&v.goods!=="different"?"Section 27(2): "+(v.confusion==="yes"?"confusion indicated":v.confusion==="no"?"confusion requirement not shown":"assess confusion"):"Ordinary sections 27(1)–(2) not shown; check well-known mark protection and other causes of action."],["Conditions","Assumes registered mark, use in course of trade without consent; check defences."]],"Trade Marks Act 1998, s 27."),
+    ipPatentability:ipChecklist("Patentability — novelty, inventive step, application",/novelty|inventive step|patentab|prior art|mosaick|public disclosure/i,"Check each statutory requirement separately.",[ipYN("novel","Novel over prior art?"),ipYN("inventive","Non-obvious to skilled person?"),ipYN("industrial","Capable of industrial application?")],v=>[["Screen",Object.values(v).includes("no")?"A required condition is not met on the facts entered.":Object.values(v).every(x=>x==="yes")?"Three basic requirements indicated; check exclusions and other requirements.":"More facts needed."],["Prior art","Assess novelty against an individual disclosure; inventive step may involve combining references where justified. Check statutory disclosure exceptions."]],"Patents Act 1994, ss 13–16."),
+    ipPatentClaim:ipChecklist("Patent infringement — claim elements",/patent infringement|claim elements|integers|claim construction/i,"Compare the allegedly infringing product or process with the properly construed claim.",[ipYN("all","All essential claim requirements satisfied?"),ipYN("act","Relevant act in Singapore without consent while patent in force?")],v=>[["Screen",v.all==="no"||v.act==="no"?"Infringement not established on entered facts.":v.all==="yes"&&v.act==="yes"?"Potential infringement; check exceptions and claim construction.":"More facts required."]],"Patents Act 1994, s 66.")
+  });
   function questionTools(question){
+    const ipMap={"IP-T03":["ipMarkRoute"],"IP-T04":["markDates"],"IP-T06":["ipPatentability"],"IP-T07":["ipPatentClaim"]};
+    if(String(question?.topic||"").startsWith("IP-")){
+      const stem=String(question.stem||"");const ids=ipMap[question.topic]||[];
+      if(question.topic==="IP-T04"&&!/year|date|renew|non.use|registration certificate/i.test(stem))return [];
+      if(question.topic==="IP-T03"&&!/infring|confus|similar|identical/i.test(stem))return [];
+      return ids.filter(id=>new Map(entries()).has(id));
+    }
     const original=String(question?.id||"").match(/^P1-(BF|CG|ICR|ADM)-9(\d\d)$/);
     const numbered=original?Number(original[2]):null;
     const exact=Object.entries(examTools).filter(([,tool])=>numbered&&tool.questions.includes(numbered)).map(([id])=>id);
@@ -440,7 +455,7 @@
   }
   function questionActions(question){
     const available=new Map(entries());
-    return questionTools(question).map(id=>'<button type="button" class="secondaryButton" data-question-tool="'+esc(id)+'">Open tool · '+esc(available.get(id).title)+'</button>').join("");
+    return questionTools(question).filter(id=>available.has(id)).map(id=>'<button type="button" class="secondaryButton" data-question-tool="'+esc(id)+'">Open tool · '+esc(available.get(id).title)+'</button>').join("");
   }
 
   function relatedQuestions(topic){
@@ -483,7 +498,7 @@
     ]],
     IP:["Intellectual Property",[
       ["Trade mark dates","Find the renewal date or check the period that matters for non-use.",["markDates"]],
-      ["Patent dates","Find the ordinary expiry date and distinguish filing from priority.",["patentDates"]]
+      ["Patent dates","Find the ordinary expiry date and distinguish filing from priority.",["patentDates"]],["Trade mark infringement","Compare signs, goods and confusion.",["ipMarkRoute"]],["Patent legal tests","Check patentability and infringement elements.",["ipPatentability","ipPatentClaim"]]
     ]],
     MA:["Mergers & Acquisitions",[
       ["Deal price and completion","Work out what is being bought, the price adjustment, any leakage or ordinary share duty.",["structure","price","locked","shares"]],
