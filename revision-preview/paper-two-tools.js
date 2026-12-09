@@ -48,14 +48,14 @@
 
     function patentTerm(v) {
       const filed = date(v.filed,"patent filing date"), earliest = v.priority ? date(v.priority,"priority date") : null;
-      const asOf = date(v.asOf,"date to review");
-      if (asOf < filed || earliest !== null && earliest > filed || new Date(filed).getUTCFullYear() > 9979) {
+      const asOf = v.asOf ? date(v.asOf,"date to review") : null;
+      if (asOf !== null && asOf < filed || earliest !== null && earliest > filed || new Date(filed).getUTCFullYear() > 9979) {
         throw new Error("Check the dates. A claimed earlier priority date cannot be after filing.");
       }
       const term = anniversary(filed,20);
       return [["Ordinary 20-year anniversary",plusDays(term,0)],
         ["Working",plusDays(filed,0)+" (filing) + 20 years"+(earliest===null?".":". Earlier priority date entered: "+plusDays(earliest,0)+".")],
-        ["At the review date",asOf>=term?"At or beyond the ordinary 20-year anniversary. Verify the actual patent record and any extension.":
+        ["At the review date",asOf===null?"Not entered; ordinary anniversary calculated above.":asOf>=term?"At or beyond the ordinary 20-year anniversary. Verify the actual patent record and any extension.":
           "Before the ordinary anniversary. Check grant, maintenance and any other facts affecting enforceability."]];
     }
 
@@ -69,6 +69,15 @@
       if(p!==null&&p>f)throw Error("Priority cannot follow filing.");
       const a=calendarMonths(p===null?f:p,12), b=calendarMonths(f,2);
       return [["Claims filing deadline",plusDays(p===null?a:Math.max(a,b),0)],["12-month date",plusDays(a,0)],["Two months after filing",p===null?"Not applicable without declared priority.":plusDays(b,0)],["Rule",p===null?"Twelve months from filing.":"Later of twelve months from declared priority and two months from filing."],["Warning","Failure to file claims in time may result in abandonment. Check applicable procedural adjustments."]];
+    }
+    function markTermOnly(v){
+      const filed=date(v.filed,"application filing date"), renewals=whole(v,"renewed");
+      if(renewals<0||new Date(filed).getUTCFullYear()+10*(renewals+1)>9999)throw Error("Check the renewal count.");
+      return [["Ordinary expiry anniversary",plusDays(anniversary(filed,10*(renewals+1)),0)],["Working",plusDays(filed,0)+" + "+10*(renewals+1)+" years"],["Remember","Use filing date, not registration completion. Verify actual renewal and register status."]];
+    }
+    function markNonUseOnly(v){
+      const start=date(v.start,"relevant starting date"), end=anniversary(start,5);
+      return [["Ground",v.basis==="initial"?"Section 22(1)(a): following completion of registration":"Section 22(1)(b): uninterrupted suspension of genuine use"],["Five-year anniversary",plusDays(end,0)],["Earliest application — course date convention",plusDays(end,1)],["Qualifications","Check genuine use, proper reasons, resumption and partial revocation for particular goods/services. For subsequent non-use, establish exactly when suspension began."]];
     }
     function concentration(v) {
       const a = pct(v,"first"), b = pct(v,"second");
@@ -126,6 +135,8 @@
     }
 
     const newTools = {
+      markTermOnly:spec(ip,"Trade mark expiry — filing date only",/trade.?mark.*(?:expiry|duration|renewal)|registration certificate|ten.year term/i,"Use the filing date and completed renewals when the question asks only for expiry.",[dateField("filed","Application filed","2025-01-03"),amountField("renewed","Completed ten-year renewals","0")],markTermOnly,"Do not count from the registration certificate.","Trade Marks Act ss 15(2), 18(1); TM slides p48."),
+      markNonUseOnly:spec(ip,"Trade mark non-use — initial or subsequent",/non.use|genuine use|revocation date|use stopped|suspended use/i,"Choose the ground and enter only its relevant starting date.",[choice("basis","Ground",[["initial","Initial non-use after completion"],["later","Subsequent suspension of genuine use"]],"initial"),dateField("start","Registration completion / suspension date","2019-08-09")],markNonUseOnly,"The day-after-anniversary result follows the course convention. Check the precise period and statutory exceptions.","Trade Marks Act s 22; IP-R15 and IP-R16; private package IP-TMNONUSE."),
       patentClaimsDeadline:spec(ip,"Patent claims filing deadline",/claims deadline|filing without claims|provisional application|12 months.*priority|two months.*filing/i,"Calculate the deadline to supply claims after obtaining a filing date without them.",[dateField("filed","Filing date","2026-01-15"),dateField("priority","Declared priority date (optional)","2025-03-15",true)],claimsDeadline,"Do not confuse the claims filing deadline with patent duration, infringement or the priority claiming period.","Patents Act s 26(12)(a); Patents Rules and IPOS filing guidance."),
       markDates:withTutor(spec(ip,"Trade mark renewal and non-use dates",/\b(?:trade[ -]?mark (?:renewal|duration|expiry|non[ -]?use)|mark registration|initial non[ -]?use|non[ -]?use)\b/i,
         "A registered mark has two different clocks. The ordinary ten-year term is counted from filing. The first five-year non-use period begins after actual completion of registration.",
@@ -146,7 +157,7 @@
       patentDates:withTutor(spec(ip,"Patent term: filing versus priority",/\b(?:patent term|patent expiry|patent duration|patent renewal|patent filing|patent priority)\b/i,
         "An earlier priority date can matter when comparing the invention with earlier material. The ordinary patent-term calculation starts at filing. Grant and keeping the patent in force are separate checks.",
         [dateField("filed","Patent application filed","2020-05-20"),dateField("priority","Earlier priority claimed (optional)","2019-06-01",true),
-         dateField("asOf","Date to review","2040-06-01")],patentTerm,
+         dateField("asOf","Date to review (optional)","2040-06-01",true)],patentTerm,
         "The result is the ordinary calendar anniversary, subject to special filings, extensions, renewal and actual register status. A date before the anniversary does not show that a patent is enforceable.",
         "Patents Act 1994, section 36, ordinary term of a patent."),{
           facts:"A Singapore patent application was filed on 20 May 2020 and claims priority from 1 June 2019.",
