@@ -221,14 +221,14 @@ function renderSubjectOverview(s){
    const title=topicMeta(s,entry.topic)?.name||entry.title||entry.topic||"Revision notes";
    const points=asList(entry.points);
    return '<details class="memoryCard"'+(i===0?' open':'')+'><summary>'+esc(title)+
-    '<span class="sourceMeta"> '+points.length+' '+(points.length===1?'point':'points')+'</span></summary><ul>'+
-    points.map(point=>'<li>'+esc(point)+'</li>').join('')+'</ul>'+
+    '<span class="sourceMeta"> '+points.length+' '+(points.length===1?'point':'points')+'</span></summary><div style="display:grid;gap:12px;margin-top:14px">'+
+    points.map((point,j)=>memoryPoint(point,j)).join('')+'</div>'+
     (entry.source?'<p class="sourceMeta">'+esc(entry.source)+'</p>':'')+'</details>';
   }).join('');
   const ruleList=rules.length?rules.map(x=>'<li>'+esc(x.title||x.rule)+'</li>').join(''):'<li>No P1 rules flagged in this subject.</li>';
   const deadlineList=deadlines.length?deadlines.map(x=>'<li><strong>'+esc(x.deadline||'Deadline')+':</strong> '+esc(x.action||x.title||'')+'</li>').join(''):'<li>No deadline entries.</li>';
   const trapList=traps.length?traps.map(x=>'<li>'+esc(x.trap||x.title||'')+'</li>').join(''):'<li>No trap entries.</li>';
-  return '<h2 class="sectionTitle">Exam essentials</h2><section class="essentialBlock memorySection"><h3>Last-minute memory</h3><div class="memoryGrid">'+(memory||'<p>See the Rules, Deadlines and Traps tabs.</p>')+'</div></section><div class="essentialsGrid"><section class="essentialBlock"><h3>Priority rules</h3><ul>'+ruleList+'</ul></section><section class="essentialBlock"><h3>Deadlines</h3><ul>'+deadlineList+'</ul></section><section class="essentialBlock"><h3>Common traps</h3><ul>'+trapList+'</ul></section></div>';
+  return '<h2 class="sectionTitle">Exam essentials</h2><section class="essentialBlock memorySection"><h3>Last-minute memory</h3><div class="memoryGrid" style="grid-template-columns:minmax(0,1fr)">'+(memory||'<p>See the Rules, Deadlines and Traps tabs.</p>')+'</div></section><div class="essentialsGrid"><section class="essentialBlock"><h3>Priority rules</h3><ul>'+ruleList+'</ul></section><section class="essentialBlock"><h3>Deadlines</h3><ul>'+deadlineList+'</ul></section><section class="essentialBlock"><h3>Common traps</h3><ul>'+trapList+'</ul></section></div>';
 }
 
 function renderLearnList(s){
@@ -295,6 +295,13 @@ function enterFocus(){previousView={subject,activeTab};document.body.classList.a
 function exitFocus(){document.body.classList.remove('focusMode');renderSubjects();updateContext();renderSubjectDashboard()}
 function focusHeader(){return '<div class="focusHeader"><button id="backBtn" class="backButton"><- Back</button></div>'}
 function bindBack(){$('#backBtn').onclick=exitFocus}
+function memoryPoint(point,index){
+ const raw=String(point), match=raw.match(/^([^:\n]{2,65}):\s*(.+)$/s);
+ const heading=match?match[1]:'Key point '+(index+1), body=match?match[2]:raw;
+ const parts=readableParts(body).flatMap(p=>p.split(/(?<=\|)\s+|(?<=→)\s+/u));
+ return '<section style="border:1px solid var(--line);border-left:4px solid #24608a;border-radius:8px;padding:14px;min-width:0"><h4 style="margin:0 0 9px;font-size:1.04em">'+esc(heading)+'</h4>'+
+ parts.map(p=>'<div style="margin:0 0 8px;line-height:1.55;overflow-wrap:anywhere">'+readableInline(p)+'</div>').join('')+'</section>';
+}
 function readableParts(value){
  const text=String(value);
  // Split only at existing punctuation or line breaks; retain every word and qualifier.
