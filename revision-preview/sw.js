@@ -1,5 +1,5 @@
 /* Cache the full SILE shell. Updates only replace this app’s shell caches. */
-const CACHE="sile-revision-preview-shell-v60";
+const CACHE="sile-revision-preview-shell-v61";
 const ASSETS=[
  "./exam-finance-tools.js?v=1","./exam-insolvency-tools.js?v=1",
  "./app.js?v=36","./app.js?v=37","./app.js?v=38",
