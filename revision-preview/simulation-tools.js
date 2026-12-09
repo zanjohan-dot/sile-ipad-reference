@@ -839,7 +839,13 @@
       if(scroll)output.scrollIntoView({block:"nearest"});
     }
     form.onsubmit=e=>{e.preventDefault();showResult(true);};
-    form.addEventListener("input",()=>topic.questions?showResult():output.replaceChildren());
+    form.addEventListener("input",()=>{
+      if(topic.questions)showResult();
+      else{
+        refreshFields(readValues());
+        output.replaceChildren();
+      }
+    });
     form.addEventListener("reset",()=>queueMicrotask(()=>{
       dateSync.forEach(sync=>sync());
       refreshFields(readValues());
