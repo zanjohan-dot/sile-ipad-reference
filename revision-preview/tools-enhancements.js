@@ -115,10 +115,10 @@ function catalog(code){
  const available=loaded?[...window.CALCS,...window.DTOOLS].filter(x=>x.code===code&&!Object.hasOwn(superseded,x.id)):[];
  const simulation=["BF","CG","ICR","ADM","IP","MA","COMP","TAX"].includes(code)&&window.SILESIM?window.SILESIM.catalog(code):"";
  const finder='<section class="readSection toolFinder" data-tool-finder="'+E(code)+'"><h2>Find the right tool</h2>'+
-  '<label class="findLabel" for="toolFinderQuery">Type the words in your question</label><input id="toolFinderQuery" type="search" autocomplete="off" placeholder="Try statutory demand, court sanction or who gets paid first">'+
+  '<label class="findLabel" for="toolFinderQuery">Type the words in your question</label><input id="toolFinderQuery" type="search" autocomplete="off" placeholder="Search facts, legal issues or calculator names">'+
   '<button type="button" id="resetToolFinder" class="secondaryButton" aria-label="Reset tool search">Reset</button>'+
   '<p class="readerMeta" data-tool-count role="status"></p>';
- const install='<details class="privateInstall"><summary>Private tools package</summary><p>'+mark()+'</p>'+
+ const install='<details class="privateInstall"><summary>Advanced settings — local tool data</summary><p>'+mark()+'</p>'+
   (loaded?'<p>'+window.CALCS.length+' calculators and '+window.DTOOLS.length+' decision tools stored locally.</p>':
   '<p>Import the approved private tools file from Files to add more calculators and decision tools.</p>')+
   '<label class="calcField"><span>'+(loaded?"Replace verified package":"Choose verified private tools package")+'</span><input id="privateEngineImportFile" type="file" accept=".js,text/javascript,application/javascript"><small>Choose the approved combined, Paper 1 or original JS from Files</small></label></details>';
@@ -132,8 +132,8 @@ function catalog(code){
   });
   return group(title,cards);
  }).join("");
- const imported=grouped+group("Other imported tools",[...privateCards.values()]);
- return (window.SILESIM?.recent(code)||"")+finder+simulation+(imported?'<h3 class="sectionTitle">More tools from your installed package</h3>'+imported:"")+'</section>'+install;
+ const imported=grouped+group("Additional subject tools",[...privateCards.values()]);
+ return (window.SILESIM?.recent(code)||"")+finder+simulation+imported+'</section>'+install;
 }
 function bind(){
  const screen=document.getElementById("screen");
