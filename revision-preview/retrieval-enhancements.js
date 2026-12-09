@@ -114,7 +114,19 @@ const aliases = [
  ["exclusive dealing", "exclusive supply arrangement"],
  ["substantial lessening of competition", "slc", "merger reduces competition"],
  ["transfer pricing", "related party pricing"],
- ["statutory demand", "formal demand for payment"]
+ ["statutory demand", "formal demand for payment"],
+ ["trade mark infringement","trademark infringement","similar logo","similar sign","likelihood of confusion"],
+ ["relative grounds","earlier mark","earlier trademark","staywell"],
+ ["revocation","non use","unused mark","stopped using mark"],
+ ["patent novelty","prior art","prior disclosure","published invention"],
+ ["inventive step","non obvious","mosaicking","person skilled in the art"],
+ ["patent infringement","claim construction","claim elements","integers"],
+ ["copyright ownership","employee created work","commissioned work","contract of service"],
+ ["copyright subsistence","protected subject matter","artistic work"],
+ ["copyright adaptation","translation","adapted work"],
+ ["breach of confidence","confidential information","copied emails","downloaded files"],
+ ["copyright remedies","account of profits","statutory damages"],
+ ["ip licensing","exclusive licence","assignment of rights","royalty"]
 ];
 const normalizedAliases = aliases.map(group=>group.map(normalize));
 const contentTokens = s=>new Set(tokens(normalize(s)));
