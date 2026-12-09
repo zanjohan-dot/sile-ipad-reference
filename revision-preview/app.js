@@ -895,7 +895,7 @@ async function checkOfflineSetup(){
   const shell=!!navigator.serviceWorker?.controller&&!!script&&!!await window.caches?.match(script.src);
   const tools=!!await dbGet('sile_private_tools_2026_11_08');
   output.textContent=(shell?'App shell cached. ':'App shell is still preparing. Keep the preview open while connected and check again. ')+
-   questionCount()+' Paper 2 questions available. '+(tools?'Private tools stored.':'Private tools can be imported from a local file.');
+   questionCount()+' questions available. '+(tools?'Private tools stored.':'Private tools can be imported from a local file.');
  }catch(error){output.textContent='Could not check local storage: '+error.message;}
 }
 function bindStudyPicker(){
@@ -913,7 +913,7 @@ function bindStudyPicker(){
    if(DATA)renderData();
    const result=$('#fileStatus');
    if(result)result.textContent='Import complete. '+questionCount()+' questions on this device.'+
-    (questionCount()===323?' This file contains the existing questions only. Choose the latest combined study JSON to include original practice.':'');
+    (questionCount()===166?' This file contains the existing Paper 2 questions only. Choose the latest combined study JSON to include original practice.':'');
   }catch(err){status.textContent='Import failed. '+err.message;}
   finally{picker.value='';picker.disabled=false;}
  };
@@ -932,13 +932,13 @@ function renderData(){
  const topics=Object.values(studyProgress.topics||{}),questions=Object.values(studyProgress.questions||{});
  const known=topics.filter(x=>x.state==="understood").length,needs=topics.filter(x=>x.state==="needs-review").length;
  setScreen('<div class="dataPanel"><div class="eyebrow">Offline data</div><h1 class="pageTitle">Study file</h1>'+
- '<p><strong>'+questionCount()+' Paper 2 questions</strong> are available on this device.</p><p>Import the combined study JSON to update the whole Question Bank. Your saved progress stays on this device.</p>'+
+ '<p><strong>'+questionCount()+' questions</strong> are available on this device.</p><p>Import the combined study JSON to update the whole Question Bank. Your saved progress stays on this device.</p>'+
  '<div class="paperStats"><div class="statPill"><strong>'+known+'</strong>lessons understood</div>'+
  '<div class="statPill"><strong>'+needs+'</strong>topics for revision</div><div class="statPill"><strong>'+questions.length+'</strong>questions attempted</div></div>'+
  '<div class="dataActions">'+studyPicker+'</div>'+
  '<details class="readSection"><summary>Backup options</summary><p>Save one file with your questions, bookmarks, notes and progress. Use Import study file to restore it.</p>'+
  '<button id="backupData" class="secondaryButton">Save backup</button></details>'+
- '<div class="dataNote"><strong>Legal-content release warning:</strong> The imported 8 November dataset predates the final Taxation Contact Session and later answer-status audits. Do not mistake local availability for legal-content certification.</div>'+
+ '<div class="dataNote"><strong>Answer verification:</strong> Individual questions show their verification status and source limitations.</div>'+
  '<div class="dataNote"><strong>Exam rules:</strong> The SILE examination brief prohibits AI-powered search engines and answer-generating applications during the examinations. This app is a revision system; any exam use requires checking the permitted reference-material rules.</div>'+
  '<div class="dataActions"><button id="checkOfflineSetup" class="secondaryButton">Check offline setup</button></div>'+
  '<p id="offlineSetupStatus" role="status"></p>'+
@@ -980,8 +980,31 @@ function renderProgress(){
  });
 }
 const PRACTICE_FORMAT='sile-original-practice-v1';
+const PAPER_TWO_CODES=['IP','MA','COMP','TAX'];
+function paperTwoStudyParts(input){
+ validateStudyBank(input);
+ const {originalPractice:embeddedPractice,revisionProgress,...dataset}=input;
+ const subjects=dataset.subjects.filter(s=>s.paper===2);
+ const codes=new Set(subjects.map(s=>s.code));
+ const studyId=value=>typeof value==='string'&&(value.startsWith('P2-')||PAPER_TWO_CODES.some(code=>value.startsWith(code+'-')));
+ const scope=dataset.subjects.length!==subjects.length;
+ if(scope){
+  dataset.subjects=subjects;
+  if(Array.isArray(dataset.meta?.papers))dataset.meta={...dataset.meta,papers:dataset.meta.papers.filter(item=>item.n===2)};
+  if(Array.isArray(dataset.verifiedStudyClaims))dataset.verifiedStudyClaims=dataset.verifiedStudyClaims.filter(item=>studyId(item.questionId||item.topicId));
+  if(dataset.simulationToolExamples)dataset.simulationToolExamples={};
+ }
+ if(embeddedPractice!==undefined&&!Array.isArray(embeddedPractice?.questions))throw new Error('Choose a SILE original practice pack.');
+ const pack=embeddedPractice??{format:PRACTICE_FORMAT,questions:originalPractice};
+ const practice=validatePracticePack({
+  ...pack,
+  questions:pack.questions.filter(q=>codes.has(q?.subjectCode)||!/^P1-/.test(q?.id))
+ },dataset);
+ return {dataset,embeddedPractice,revisionProgress,practice,scope};
+}
+
 function mergeStudyBank(bank,practice){
- return {...bank,subjects:bank.subjects.filter(s=>Number(s.paper)===2).map(s=>({...s,
+ return {...bank,subjects:bank.subjects.map(s=>({...s,
   questions:[...asList(s.questions),...practice.filter(q=>q.subjectCode===s.code)]
  }))};
 }
@@ -1006,15 +1029,22 @@ function validatePracticePack(pack,bank){
  });
 }
 
-function renderSetup(){setScreen('<div class="dataPanel"><div class="eyebrow">Setup</div><h1 class="pageTitle">Import SILE study data</h1><p>Choose your study file or backup. It will be stored on this iPad.</p><div class="dataActions">'+studyPicker+'</div></div>');bindStudyPicker()}
+function renderSetup(){setScreen('<div class="dataPanel"><div class="eyebrow">Setup</div><h1 class="pageTitle">Import SILE Paper 2 study data</h1><p>Choose your study file or backup. The preview stores Paper 2 questions on this iPad.</p><div class="dataActions">'+studyPicker+'</div></div>');bindStudyPicker()}
 
 function validateStudyBank(dataset){
- if(!Array.isArray(dataset?.subjects)||dataset.subjects.length!==8)throw new Error('Expected an eight-subject SILE dataset');
+ if(!Array.isArray(dataset?.subjects)||![4,8].includes(dataset.subjects.length))throw new Error('Choose a Paper 2 study file or a full SILE study backup');
  if(dataset.subjects.some(s=>!s||typeof s.code!=='string'||typeof s.subject!=='string'||![1,2].includes(s.paper))){
   throw new Error('Subject names, codes and paper numbers are required');
  }
  const questions=dataset.subjects.flatMap(s=>asList(s.questions));
- if(questions.length!==323)throw new Error('Expected 323 questions, found '+questions.length);
+ const paperTwo=dataset.subjects.filter(s=>s.paper===2);
+ const codes=new Set(dataset.subjects.map(s=>s.code));
+ if(codes.size!==dataset.subjects.length||paperTwo.length!==PAPER_TWO_CODES.length||
+    !PAPER_TWO_CODES.every(code=>paperTwo.some(s=>s.code===code))){
+  throw new Error('The study file must contain the four Paper 2 subjects');
+ }
+ const paperTwoCount=paperTwo.flatMap(s=>asList(s.questions)).length;
+ if(paperTwoCount!==166)throw new Error('Expected 166 base Paper 2 questions, found '+paperTwoCount);
  if(questions.some(q=>typeof q?.id!=='string'||!q.id.trim()||typeof q.stem!=='string')){
   throw new Error('Every question needs an ID and recorded wording');
  }
@@ -1056,12 +1086,8 @@ async function importStudyFile(file,report=()=>{}){
    return;
   }
   if(input?.format===PRACTICE_FORMAT)throw new Error('Choose the combined study JSON to load the whole question bank.');
-  validateStudyBank(input);
-  const {originalPractice:embeddedPractice,revisionProgress,...dataset}=input;
+  const {dataset,embeddedPractice,revisionProgress,practice}=paperTwoStudyParts(input);
   if(revisionProgress!==undefined)validateBackupProgress(revisionProgress);
-  const practice=validatePracticePack(embeddedPractice??{
-   format:PRACTICE_FORMAT,questions:originalPractice
-  },dataset);
   const bank=mergeStudyBank(dataset,practice);
   const records=flatten(bank);
   const combined={...dataset,originalPractice:{...embeddedPractice,format:PRACTICE_FORMAT,questions:practice}};
@@ -1123,16 +1149,16 @@ async function init(){
     studyProgress = await bootTimed(dbGet('study_progress_v1'), 'Reading revision progress') || {version:1,topics:{},questions:{}};
     sourceBank = await bootTimed(dbGet('dataset'), 'Reading local study data');
     if(sourceBank){
-     if(sourceBank.originalPractice){
-      originalPractice=validatePracticePack(sourceBank.originalPractice,sourceBank);
-     }else{
-      const legacy=await bootTimed(dbGet('original_practice_v1'),'Reading original practice')||[];
-      originalPractice=validatePracticePack({format:PRACTICE_FORMAT,questions:legacy},sourceBank);
-      const combined={...sourceBank,originalPractice:{format:PRACTICE_FORMAT,questions:originalPractice}};
-      await bootTimed(dbPutAll([['dataset',combined]]),'Saving combined question bank');
+     const legacy=sourceBank.originalPractice?null:await bootTimed(dbGet('original_practice_v1'),'Reading original practice')||[];
+     const input=legacy?{...sourceBank,originalPractice:{format:PRACTICE_FORMAT,questions:legacy}}:sourceBank;
+     const {dataset,embeddedPractice,practice,scope}=paperTwoStudyParts(input);
+     originalPractice=practice;
+     if(scope||legacy||embeddedPractice.questions.length!==practice.length){
+      const combined={...dataset,originalPractice:{...embeddedPractice,format:PRACTICE_FORMAT,questions:practice}};
+      await bootTimed(dbPutAll([['dataset',combined]]),'Saving Paper 2 question bank');
       sourceBank=combined;
      }
-     DATA=mergeStudyBank(sourceBank,originalPractice);
+     DATA=mergeStudyBank(dataset,originalPractice);
      flat=flatten();
     }
     updateStatus();

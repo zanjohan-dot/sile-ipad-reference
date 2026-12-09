@@ -7,14 +7,14 @@ const normalize=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/[^a-z0
 const tokens=s=>String(s||"").toLowerCase().match(/[a-z0-9]+(?:\.[0-9]+)?/g)?.filter(w=>(w.length>1||/^[0-9]$/.test(w))&&!STOP.has(w))||[];
 let lastText="",lastMatches=[],lastSubjectScope=false,lastAll=false,questionsOnly=false;
 
-let bankView=false, bankPaper="2", bankSubject="", bankSource="";
+let bankView=false, bankSubject="", bankSource="";
 const questionTypes={PAST:"Past-year questions",SAMPLE:"SILE sample questions",ORIGINAL_PRACTICE:"Original practice",OTHER:"Other course questions"};
 const questionCategory=q=>{
  const category=String(q?.category||"").toUpperCase();
  return Object.hasOwn(questionTypes,category)?category:"OTHER";
 };
 const bankAllows=it=>!bankView||
- ((!bankPaper||String(it.paper)===bankPaper)&&(!bankSubject||it.code===bankSubject)&&
+ ((!bankSubject||it.code===bankSubject)&&
   (!bankSource||questionCategory(it.obj)===bankSource));
 
 const HISTORY_KEY="sile_preview_paper2_search_history_v1";
@@ -54,7 +54,7 @@ function showHistory(){
 function open(it,resultIndex,focusSelector){
  remember();
  const context={paper,subject,mode};
- const searchState={lastText,lastAll,lastSubjectScope,questionsOnly,bankView,bankPaper,bankSubject,bankSource,similarSource,visibleLimit,returnToQuestion,returnLabel};
+ const searchState={lastText,lastAll,lastSubjectScope,questionsOnly,bankView,bankSubject,bankSource,similarSource,visibleLimit,returnToQuestion,returnLabel};
  const scroll=document.getElementById("screen").scrollTop;
  subject=it.code;paper=it.paper;
  if(bankView&&questionCategory(it.obj)==="ORIGINAL_PRACTICE")mode="learn";
@@ -80,7 +80,7 @@ function open(it,resultIndex,focusSelector){
   }else back.textContent="Back to results";
   back.onclick=()=>{
    ({paper,subject,mode}=context);
-   ({lastText,lastAll,lastSubjectScope,questionsOnly,bankView,bankPaper,bankSubject,bankSource,similarSource,visibleLimit,returnToQuestion}=searchState);
+   ({lastText,lastAll,lastSubjectScope,questionsOnly,bankView,bankSubject,bankSource,similarSource,visibleLimit,returnToQuestion,returnLabel}=searchState);
    sync();
    render(true);
    document.querySelector(focusSelector||'[data-find-index="'+resultIndex+'"]')?.focus({preventScroll:true});
@@ -811,11 +811,8 @@ function submitSearch(){
  remember();
  show();
 }
-function questionBankSubjects(){
- return DATA.subjects.filter(subject=>!bankPaper||String(subject.paper)===bankPaper);
-}
 function questionBankSubjectOptions(){
- return '<option value="">All subjects</option>'+questionBankSubjects().map(subject=>
+ return '<option value="">All subjects</option>'+DATA.subjects.map(subject=>
   '<option value="'+E(subject.code)+'"'+(subject.code===bankSubject?" selected":"")+'>'+E(subject.subject)+'</option>'
  ).join("");
 }
@@ -824,9 +821,7 @@ function questionBankFilters(){
  const options=Object.entries(questionTypes).map(([key,title])=>
   '<option value="'+key+'"'+(key===bankSource?" selected":"")+'>'+title+'</option>').join("");
  return '<p class="pageLead">'+count+' questions stored on this device. Paste a question, an answer choice or a few distinctive words to find a match.</p>'+
-  '<div class="findControls"><label class="bankFilter">Paper <select id="questionBankPaper">'+
-  [2].map(value=>'<option value="'+value+'"'+(String(value)===bankPaper?" selected":"")+'>Paper '+value+'</option>').join("")+
-  '</select></label><label class="bankFilter">Subject <select id="questionBankSubject">'+questionBankSubjectOptions()+
+  '<div class="findControls"><label class="bankFilter">Subject <select id="questionBankSubject">'+questionBankSubjectOptions()+
   '</select></label><label class="bankFilter">Question source <select id="questionBankSource"><option value="">All sources</option>'+
   options+'</select></label></div>';
 }
@@ -835,7 +830,6 @@ function resetSearchState(){
  lastAll=false;
  lastSubjectScope=false;
  questionsOnly=bankView;
- bankPaper="2";
  bankSubject="";
  bankSource="";
  similarSource=null;
@@ -849,7 +843,7 @@ function render(preserve=false){
   returnToQuestion=null;
   resetSearchState();
  }
- setScreen('<div class="findPage"><h1 class="pageTitle">'+(similarSource?'Similar questions':bankView?'Question bank':'Search')+'</h1>'+(returnToQuestion?'<button id="returnToQuestion" class="backButton">← '+E(returnLabel)+'</button>':'')+(bankView?questionBankFilters():"")+'<div class="searchPanel"><label class="findLabel" for="findQuery">'+(bankView?'Question or keywords':'Question, legal issue or text to explain')+'</label><textarea id="findQuery" rows="3" placeholder="Try: royalty paid overseas, share acquisition, patent priority, or paste key facts"></textarea><div class="findControls"><button id="findNow" class="primaryButton" type="button">'+(bankView?'Find questions':'Search')+'</button><button id="resetFind" class="secondaryButton" type="button" aria-label="Reset search">Reset</button></div>'+(bankView?'':'<div class="findControls"><label><input id="findQuestionsOnly" type="checkbox" '+(questionsOnly?"checked":"")+'> Questions only</label><label><input id="findSubjectOnly" type="checkbox" '+(lastSubjectScope?"checked":"")+(subject?"":" disabled")+'> This subject only</label><span class="readerMeta">Paper 2 only</span></div>')+'</div><div id="recordedAnswer" aria-live="polite"></div>'+(window.SILESIM?'<div id="findSimulationTools"><div id="findSimulationMatches" hidden></div><details id="findSimulationMenu" class="readSection"><summary>Calculators and checklists</summary>'+window.SILESIM.catalog()+'</details></div>':'')+'<div id="findResults" class="searchResults" aria-live="polite"></div><div id="findHistory"></div></div>');
+ setScreen('<div class="findPage"><h1 class="pageTitle">'+(similarSource?'Similar questions':bankView?'Question bank':'Search')+'</h1>'+(returnToQuestion?'<button id="returnToQuestion" class="backButton">← '+E(returnLabel)+'</button>':'')+(bankView?questionBankFilters():"")+'<div class="searchPanel"><label class="findLabel" for="findQuery">'+(bankView?'Question or keywords':'Question, legal issue or text to explain')+'</label><textarea id="findQuery" rows="3" placeholder="Try: royalty paid overseas, share acquisition, patent priority, or paste key facts"></textarea><div class="findControls"><button id="findNow" class="primaryButton" type="button">'+(bankView?'Find questions':'Search')+'</button><button id="resetFind" class="secondaryButton" type="button" aria-label="Reset search">Reset</button></div>'+(bankView?'':'<div class="findControls"><label><input id="findQuestionsOnly" type="checkbox" '+(questionsOnly?"checked":"")+'> Questions only</label><label><input id="findSubjectOnly" type="checkbox" '+(lastSubjectScope?"checked":"")+(subject?"":" disabled")+'> This subject only</label></div>')+'</div><div id="recordedAnswer" aria-live="polite"></div>'+(window.SILESIM?'<div id="findSimulationTools"><div id="findSimulationMatches" hidden></div><details id="findSimulationMenu" class="readSection"><summary>Calculators and checklists</summary>'+window.SILESIM.catalog()+'</details></div>':'')+'<div id="findResults" class="searchResults" aria-live="polite"></div><div id="findHistory"></div></div>');
  const backToQuestion=document.getElementById("returnToQuestion");
  if(backToQuestion)backToQuestion.onclick=returnToQuestion;
  const input=document.getElementById("findQuery");
@@ -872,13 +866,6 @@ function render(preserve=false){
  };
  if(bankView){
   const subjectFilter=document.getElementById("questionBankSubject");
-  document.getElementById("questionBankPaper").onchange=e=>{
-   bankPaper=e.target.value;
-   if(!questionBankSubjects().some(subject=>subject.code===bankSubject))bankSubject="";
-   subjectFilter.innerHTML=questionBankSubjectOptions();
-   visibleLimit=3;
-   show();
-  };
   subjectFilter.onchange=e=>{bankSubject=e.target.value;visibleLimit=3;show();};
   document.getElementById("questionBankSource").onchange=e=>{bankSource=e.target.value;visibleLimit=3;show();};
  }else{
