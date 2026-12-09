@@ -1,8 +1,8 @@
 /* Cache the full SILE shell. Updates only replace this app’s shell caches. */
-const CACHE="sile-revision-preview-shell-v75";
+const CACHE="sile-revision-preview-shell-v76";
 const ASSETS=[
  "./retrieval-enhancements.js?v=54",
- "./simulation-tools.js?v=20","./simulation-tools.js?v=19","./simulation-tools.js?v=18","./paper-two-tools.js?v=5","./tools-enhancements.js?v=59",
+ "./simulation-tools.js?v=21","./simulation-tools.js?v=20","./simulation-tools.js?v=19","./simulation-tools.js?v=18","./paper-two-tools.js?v=5","./tools-enhancements.js?v=59",
  "./simulation-tools.js?v=15",
  "./simulation-tools.js?v=14",
  "./paper-two-tools.js?v=2","./simulation-tools.js?v=13",
