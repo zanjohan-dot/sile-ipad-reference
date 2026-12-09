@@ -92,6 +92,11 @@
         ["Top three after the merger",percent(topThree)],
         ["HHI before / after",before.toFixed(2)+" → "+(before+increase).toFixed(2)],
         ["Change in HHI",increase.toFixed(2)+" points. Working: 2 × "+(a/100).toFixed(2)+" × "+(b/100).toFixed(2)+"."],
+        ["CCCS indicative market-share screen",combined>=4000?"Indicator met: combined share is 40% or more. CCCS is more likely to examine the merger closely.":
+          combined>=2000?(topThree>=7000?"Indicator met: combined share is 20% to under 40% and the three largest firms after the merger hold 70% or more (CR3).":
+          "Indicator not met: combined share is 20% to under 40%, but CR3 after the merger is below 70%."):
+          "Indicator not met: combined share is below 20%.",combined>=4000||(combined>=2000&&topThree>=7000)?"check":"pass"],
+        ["Limits of the screen","The thresholds are indicative only. Meeting one does not prove a substantial lessening of competition under s 54, and falling below one is not a safe harbour. Notification in Singapore is voluntary. Separately check the small-merger indicator: each party's Singapore turnover below S$5m and combined worldwide turnover below S$50m."],
         ["What the numbers tell you","They describe concentration in the market you entered. Check market definition, closest alternatives, entry, expansion and buyer power before reaching a legal conclusion."]];
     }
 
@@ -135,7 +140,7 @@
     }
 
     const newTools = {
-      patentPriorityDeadline:spec(ip,"Patent priority — 12-month deadline",/patent priority|priority deadline|first filing|paris convention|earlier application/i,"Enter the earlier qualifying filing date.",[dateField("first","Earlier qualifying filing date","2026-02-01"),dateField("later","Subsequent filing date (optional)","2027-01-31",true)],v=>{
+      patentPriorityDeadline:spec(ip,"Patent priority — 12-month deadline",/patent priority|priority date|priority deadline|priority period|first filing|paris convention|earlier application/i,"Enter the earlier qualifying filing date.",[dateField("first","Earlier qualifying filing date","2026-02-01"),dateField("later","Subsequent filing date (optional)","2027-01-31",true)],v=>{
         const first=date(v.first,"earlier filing"),end=calendarMonths(first,12),later=v.later?date(v.later,"subsequent filing"):null;
         if(later!==null&&later<first)throw Error("Subsequent filing cannot precede earlier filing.");
         return [["Ordinary priority deadline",plusDays(end,0)],["Working",plusDays(first,0)+" + 12 calendar months"],["Timing",later===null?"No subsequent date entered.":later<=end?"Within ordinary period.":"Outside ordinary period; check applicable restoration or procedural adjustments."],["Qualification","Timing alone does not establish entitlement to priority; check qualifying application, applicant and subject matter."]];
@@ -178,8 +183,8 @@
         "Add the merging firms’ shares. Then see how the combined firm changes concentration in the market you defined. Concentration is a starting clue. A competition assessment also looks at how rivals, customers and entry constrain the combined firm.",
         [amountField("first","First merging firm’s market share (%)","28"),amountField("second","Second merging firm’s market share (%)","22"),
          {...prompt("others","Remaining firms’ market shares (%, separate with semicolons)","25; 15; 10"), optional:true}],concentration,
-        "This is a concentration worksheet. It does not impose a Singapore HHI cutoff or clear or condemn a transaction. Check the relevant product and geographic market before using the shares.",
-        "CCCS merger assessment guidance on market shares and concentration. HHI is the sum of squared percentage shares."),{
+        "This is a concentration worksheet. Singapore uses the CCCS market-share indicators (40%, or 20%–40% with CR3 of 70%), not an HHI cutoff, and neither clears nor condemns a transaction. Check the relevant product and geographic market before using the shares.",
+        "CCCS Guidelines on the Substantive Assessment of Mergers: indicative thresholds of 40% combined share, or 20%–40% with post-merger CR3 of 70% or more; small-merger indicator of S$5m Singapore turnover each and S$50m combined worldwide turnover. Confirm against your SILE Competition Law slides. HHI is the sum of squared percentage shares."),{
           facts:"Two suppliers with 28% and 22% merge. The other suppliers have 25%, 15% and 10%.",
           method:["Check that all entered shares add up to 100%.","Add the two merging shares and rank the remaining suppliers.","Square and sum shares before and after. Then ask what real constraints remain."],
           memory:"The increase in HHI is twice the product of the two merging firms’ percentage shares.",
@@ -221,7 +226,7 @@
                    ["S$360","That is net GST after deducting the given claimable input tax."]],key:1,
           links:[["IRAS current GST rates",irasGST]]
         }),
-      corporatePte:withTutor(spec(taxation,"Corporate tax and partial tax exemption",/\b(?:corporate tax|corporate income tax|partial tax exemption|partial exemption|pte tax|p t e|\bcit\b)\b/i,
+      corporatePte:withTutor(spec(taxation,"Corporate tax and partial tax exemption",/\b(?:corporate tax|corporate income tax|partial tax exemption|partial exemption|chargeable income|tax exemption scheme|pte tax|p t e|\bcit\b)\b/i,
         "Start with normal chargeable income after working out allowable deductions and other tax adjustments. The partial exemption reduces the slice of income taxed. Apply the 17% rate to what remains.",
         [amountField("income","Normal chargeable income before this partial exemption","200000")],corporateTax,
         "This illustrates regular partial tax exemption from YA 2020 and the 17% corporate rate. It stops before rebates and credits and does not calculate the separate start-up exemption.",

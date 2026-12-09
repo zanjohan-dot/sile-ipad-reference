@@ -304,7 +304,7 @@
        prompt("prices","Qualifying prices per share in the applicable window (separate with semicolons)","1.12; 1.25; 1.20")],
       v=>{const p=list(v.prices,"prices").map(sharePrice);return [["Illustrated price floor",priceText(Math.max(...p))+" per share"],["Which prices belong?",v.kind==="mandatory"?"Use qualifying purchases during the offer period and the six months before the start of that period.":"Use qualifying purchases during the offer period and the three months before the start of that period for the basic voluntary price rule."]];},
       "Select the correct period and check consideration form, later purchases, special deals and any Council directions separately.",mas+", Rules 14.3, 15.2, 17, 20 and 21."),
-    acceptance:spec(offer,"General offer acceptance threshold",/\b(?:acceptance threshold|acceptance calculator|more than 50%|offer acceptances)\b/i,
+    acceptance:spec(offer,"General offer acceptance threshold",/\b(?:acceptance threshold|acceptance condition|acceptance calculator|more than 50%|offer acceptances|unconditional as to acceptances)\b/i,
       "Count voting rights already held or acquired by the offeror and its concert parties, then add valid acceptances without double-counting.",
       [amountField("total","Total voting shares in denominator","10000"),amountField("held","Voting shares already held or acquired","3500"),
        amountField("accepted","Additional valid acceptances","1500"),choice("kind","Offer condition to test","basic",[["basic","Basic more-than-50% condition"],["higher","Voluntary offer with a higher, stated threshold"]]),
@@ -333,28 +333,6 @@
   Object.assign(topics.claims,{group:deal});
   Object.assign(topics.takeover,{group:offer});
 
-  const insolvency = "Schemes and insolvency", admiralty = "Admiralty";
-  const detailedClaims=window.SILELAWS?.claims||[];
-  const basicClaims=[
-    ["ownership","a","Possession or ownership"],["mortgage","c","Ship mortgage or charge"],
-    ["collision","d","Damage done by a ship"],["cargo","g","Lost or damaged cargo"],
-    ["hire","h","Carriage or ship hire agreement"],["supplies","l","Supplies for operation or maintenance"],
-    ["repairs","m","Construction, repairs, equipment or dock charges"],["wages","n","Master and crew wages"]
-  ].map(([id,letter,label])=>({id,label,title:"HCAJA s 3(1)("+letter+") · "+label}));
-  const claimChoices=detailedClaims.length?detailedClaims:basicClaims;
-  topics.claimCategory=spec(admiralty,"Admiralty claim identification",/admiralty claim|hcaja|claim category|s 3\(1\)|bunker supplies|crew wages/i,
-    "Identify what the claimant is actually claiming. A claim about cargo damage uses a different statutory category from an unpaid supply or repair bill.",
-    [choice("claim","Which describes the claim?","supplies",
-      [...claimChoices.map(limb=>[limb.id,limb.title]),["other","Different claim or unclear facts"]])],
-    v=>{
-      const limb=claimChoices.find(entry=>entry.id===v.claim);
-      const result=[["Starting category",limb?.title||"Check the full section 3(1) list and the pleaded facts."]];
-      if(limb?.legal)result.push(["Legal meaning",limb.legal],["In plain English",limb.plain]);
-      return result.concat([["Next question","Check the applicable section 4 route before concluding whether an action in rem is available."]]);
-    },
-    "A matching section 3 category does not itself establish a right to arrest a ship. More than one category may be relevant.",
-    "High Court (Admiralty Jurisdiction) Act 1961, sections 3 and 4.");
-  topics.claimCategory.links=[["High Court (Admiralty Jurisdiction) Act, section 3","https://sso.agc.gov.sg/Act/HCAJA1961?ProvIds=pr3-"]];
   const masRef="https://www.mas.gov.sg/-/media/mas-media-library/securities-industry-council/2025-code-consultation/code-response-2026/annex-2--marked-up-text-of-amended-code-june-2026.pdf";
   for(const id of ["mgo","creep","concert","offerPrice","acceptance","conditions","extension"]){
     topics[id].links=[["MAS Take-over Code",masRef]];
@@ -362,33 +340,7 @@
   for(const id of ["amendment","accession"]){
     topics[id].links=[["Companies Act", "https://sso.agc.gov.sg/Act/CoA1967?ProvIds=pr26-%2Cpr26A-%2Cpr39-%2Cpr184-"]];
   }
-  const existing = {
-    schemeVote:[insolvency,"Scheme voting thresholds",/scheme vot|number and value|headcount/i,"Count the people and the value separately. A majority by headcount does not necessarily carry three-quarters of the value.",()=>schemeVotingHTML()],
-    schemeAbstain:[insolvency,"Scheme vote and abstentions",/scheme.*abstain|abstention/i,"Check which claims count as votes cast before choosing your denominator.",()=>schemeClassHTML("abstention19")],
-    schemeClasses:[insolvency,"Scheme voting by class",/scheme.*class|class vot/i,"Assess each class on its own before asking whether the court can bind a dissenting class.",()=>schemeClassHTML("multi21")+schemeClassHTML("multi22")],
-    cram:[insolvency,"Cross-class cram-down",/cram[ -]?down|dissenting class/i,"A class can reject the scheme even when the overall vote looks strong. Use the separate court route and its conditions.",()=>schemeClassHTML("cram")],
-    schemeStages:[insolvency,"Scheme voting, sanction and lodgment",/court sanction|scheme stages|vote court lodge/i,"The creditors’ vote, the court’s sanction and lodgment answer different questions. Work through them in order.",()=>schemeStagesHTML()],
-    lodgment:[insolvency,"Scheme effective date",/scheme effective|scheme lodg/i,"Ask when the court order was lodged and whether it specifies an earlier effective date."],
-    moratorium:[insolvency,"Automatic scheme moratorium",/moratorium|automatic stay/i,"A moratorium pauses certain steps. Check the filing date, qualification requirements and whether there was earlier protection."],
-    demand:[insolvency,"Statutory demand threshold and period",/statutory demand|21 days/i,"Check whose debt it is, how much is due and how long has passed since service."],
-    crossclaim:[insolvency,"Genuine substantial cross-claim",/cross[ -]?claim/i,"Compare the amount of the genuine cross-claim with the petition debt."],
-    cashflow:[insolvency,"Cash-flow insolvency",/cash[ -]?flow insolvency|ability to pay/i,"Compare what can realistically be collected with what comes due, and check the timing."],
-    windingStages:[insolvency,"Winding-up stages and permission",/winding[ -]?up stage|court permission/i,"Check whether there is only an application, a restraint, an appointment or an order."],
-    lookback:[insolvency,"Antecedent transaction timing",/antecedent|look[ -]?back|connected preference|undervalue/i,"Identify the type of transaction and the statutory reference date first. Then work back for the relevant period."],
-    bankruptcyJurisdiction:[insolvency,"Individual bankruptcy jurisdiction",/bankruptcy jurisdiction|domicile.*bankrupt/i,"Look for a qualifying connection with Singapore before moving to the other bankruptcy conditions."],
-    bankruptRestrictions:[insolvency,"Undischarged bankrupt restrictions",/undischarged|bankruptcy restrictions/i,"Start with the activity. Credit, travel and legal proceedings can have different requirements."],
-    drs:[insolvency,"Debt Repayment Scheme screening",/\bdrs\b|debt repayment scheme/i,"Add the qualifying debts and use the other conditions to screen. Approval and suitability are further steps."],
-    recognition:[insolvency,"Cross-border recognition and relief",/cross[ -]?border insolvency|foreign proceeding|\bcomi\b|recognition and relief/i,"Identify the foreign proceeding and distinguish the debtor’s main centre of interests from a local establishment."],
-    connection:[insolvency,"Foreign company substantial connection",/substantial connection|foreign company/i,"Use the facts to identify links to Singapore. The number of links does not decide the legal question."],
-    waterfall:[insolvency,"Liquidation distribution waterfall",/liquidation distribution|liquidation waterfall|pari passu|ordinary creditor/i,"Pay claims in the order assumed by the illustration. Share what remains proportionately within the same rank."],
-    setoff:[insolvency,"Insolvency set-off",/set[ -]?off/i,"Net qualifying debts between the same parties in the same capacity. Transactions involving other people stay separate."],
-    admiralty:[admiralty,"Action in rem gateway checker",/action in rem|ship arrest|sister ship|bunga melati|s 4\(4\)/i,"First identify the claim and the person liable. Then check their connection to the ship at the dates that matter."],
-    admiraltyPriority:[admiralty,"Admiralty distribution priorities",/admiralty priorit|maritime priorit|ship sale proceeds/i,"Start with sale proceeds and follow the order of claims in the illustration. A higher rank does not guarantee full payment."]
-  };
 
-  const paperOneTools=window.SILEPAPER1?.build({
-    amountField,dateField,choice,yesNo,amount,whole,pct,percent,money,date,plusDays,day,spec
-  })||{};
 
   const paperTwo=window.SILEPAPER2?.build({
     amountField,dateField,choice,prompt,yesNo,amount,whole,pct,percent,money,date,plusDays,list,spec
@@ -396,16 +348,16 @@
   paperTwo?.upgrade(topics);
   const paperTwoTools=paperTwo?.newTools||{};
 
-  const examTools=window.SILEEXAM?.tools||{};
-  const consolidated=new Set(["schemeVote","schemeAbstain","schemeTutor","schemeClasses","demandTutor","admiralty"]);
   function entriesAll() {
-    const builtIn=Object.entries({...paperOneTools,...paperTwoTools,...topics,...examTools}).filter(([id])=>!consolidated.has(id)||Object.hasOwn(examTools,id));
-    if(typeof extraTutorHTML!=="function")return builtIn;
-    return builtIn.concat(Object.entries(existing).filter(([id])=>!consolidated.has(id)&&!Object.hasOwn(examTools,id))
-      .map(([id,[group,title,match,plain,render]])=>["existing-"+id,{group,title,match,plain,render:render||(()=>extraTutorHTML(id))}]));
+    return Object.entries({...paperTwoTools,...topics});
   }
 
-  function entries(){const allowed=new Set(['IP','MA','COMP','TAX'].map(k=>catalogGroups[k][0]));return entriesAll().filter(([,t])=>allowed.has(t.group));}
+  // Paper 2 scope. M&A tools carry sub-group labels (deal, equity, exit, offer), so admit them explicitly.
+  let paperTwoGroups=null;
+  function entries(){
+    paperTwoGroups=paperTwoGroups||new Set([...['IP','MA','COMP','TAX'].map(k=>catalogGroups[k][0]),deal,equity,exit,offer]);
+    return entriesAll().filter(([,t])=>paperTwoGroups.has(t.group));
+  }
   function keysFor(query) {
     const phrase=String(query||"").trim().toLowerCase();
     if(!phrase)return [];
@@ -427,8 +379,7 @@
   function recent(code){
     const group=catalogGroups[code]?.[0];
     const available=new Map(entries());
-    const ids=recentIds().filter(id=>available.has(id)&&(!group||available.get(id).group===group||
-      code==="ICR"&&available.get(id).group===insolvency));
+    const ids=recentIds().filter(id=>available.has(id)&&(!group||available.get(id).group===group));
     return ids.length?'<section class="readSection"><h2>Recently used tools</h2><div class="toolLaunchGrid">'+buttons(ids)+'</div></section>':"";
   }
 
@@ -577,7 +528,7 @@
   Object.assign(topics,{
     ipProtection:ipChecklist("Which IP protection applies? — registrability",/registrab|overlap|trade secret|movie script|copyright notice|geographical indication|plant variety|ip protection/i,"One asset can attract multiple forms of protection. Identify the asset and the right separately.",[ipChoice("asset","Asset or right in the question",[["invention","Technical invention"],["brand","Brand or logo"],["design","Product appearance"],["expression","Original script, code or artwork"],["secret","Secret formula, data or know-how"],["plant","Plant variety"],["gi","Geographical indication"]])],v=>[["Potential protection",({invention:"Patent: application and grant required; assess patentability. Confidentiality before disclosure may also matter.",brand:"Registered trade mark: registration required; original artwork may separately attract copyright.",design:"Registered design: registration required; check eligibility and overlap rules.",expression:"Copyright generally automatic when statutory conditions are met; no copyright notice or registration required.",secret:"Confidentiality: no registration; establish secrecy and obligation of confidence.",plant:"Plant variety protection: separate registration regime.",gi:"Geographical indication: check statutory protection and registration regime."})[v.asset]],["Trap","Registration, subsistence and infringement are separate questions; international protection does not mean every right is automatically enforceable everywhere."]],"IP CS1 slides 7 and 15; applicable Singapore IP statutes."),
     ipCopyrightTerm:ipChecklist("Copyright duration — ordinary authorial work",/copyright duration|copyright term|life plus 70|year of death|sculpture/i,"Use this only when the ordinary identified-author life-plus-70 rule applies.",[{name:"death",label:"Year of author's death (YYYY)",type:"text",example:"2020"}],v=>{const raw=String(v.death||"");const y=Number(raw);if(!/^\d{4}$/.test(raw)||y<1||y>9928)throw Error("Enter a valid four-digit year.");return [["Ordinary end of protection","31 December "+(y+70)],["Public domain from","1 January "+(y+71)],["Scope","Check special categories, joint authors, anonymous works, publication and transitional rules before using this calculation."]];},"Copyright Act 2021; ordinary duration of qualifying authorial works."),
-    ipSafeguards:ipChecklist("Confidential information — practical safeguards",/confidentiality safeguard|non.disclosure|nda|access control|protect confidential|trade secret/i,"Protect confidentiality through reasonable contractual and operational measures.",[ipYN("access","Access limited to those who need it?"),ipYN("contract","Confidentiality obligations communicated or agreed?"),ipYN("control","Physical and digital controls in place?")],v=>[["Measures to review",["access","contract","control"].filter(k=>v[k]!=="yes").map(k=>({access:"Restrict access and sharing.",contract:"Use appropriate confidentiality terms and communicate restrictions.",control:"Use secure storage, access logs and return/deletion procedures."})[k]).join(" ")||"All three practical categories indicated."],["Legal distinction","An NDA is useful evidence but not invariably necessary for an obligation of confidence; safeguards do not by themselves establish liability."]],"IP course confidentiality safeguards; equitable breach of confidence.")
+    ipSafeguards:ipChecklist("Confidential information — practical safeguards",/confidentiality safeguard|non.disclosure|\bnda\b|access control|protect confidential|trade secret/i,"Protect confidentiality through reasonable contractual and operational measures.",[ipYN("access","Access limited to those who need it?"),ipYN("contract","Confidentiality obligations communicated or agreed?"),ipYN("control","Physical and digital controls in place?")],v=>[["Measures to review",["access","contract","control"].filter(k=>v[k]!=="yes").map(k=>({access:"Restrict access and sharing.",contract:"Use appropriate confidentiality terms and communicate restrictions.",control:"Use secure storage, access logs and return/deletion procedures."})[k]).join(" ")||"All three practical categories indicated."],["Legal distinction","An NDA is useful evidence but not invariably necessary for an obligation of confidence; safeguards do not by themselves establish liability."]],"IP course confidentiality safeguards; equitable breach of confidence.")
   });
   Object.assign(topics,{
     ipNoveltyFacts:ipChecklist("Patent novelty — public disclosure and mosaicking",/novelty|remote island|public access|prior art|mosaick|cross.reference|disclosure|anticipation|published|confidential disclosure/i,"Choose the actual disclosure facts rather than deciding novelty yourself. The test concerns opportunity of public access, not proof anyone read the disclosure.",[
@@ -595,7 +546,7 @@
         if(v.access==="public"&&v.timing==="before"&&v.content==="all"&&v.exception==="inventor")result="Potential s 14(4)(e) exception for a disclosure by the inventor or a derived source. Check the 12-month filing window, limitations in ss 14(6)–(7) and evidence under s 14(8) before treating the disclosure as prior art.";
         return [["Novelty assessment",result],["Public access","Opportunity of access can suffice even without proof anyone actually accessed the information. A remote location alone is not decisive."],["Exam trap","Novelty: single enabling disclosure, subject to limited cross-reference qualification. Inventive step: combining references may be permissible where justified."],["Limits","For inventor disclosure, check the s 14(4)(e) window measured back from filing. Earlier-filed applications may separately count under s 14(3)."]];
       },"Patents Act ss 14–15; Pat1 transcript; IP-CMP10; course IP-J26-04, IP-J26-07."),
-    ipMedicalPatent:ipChecklist("Patent eligibility — medical method or product",/medical method|surgery|therapy|diagnosis|animal body|human body|substance|composition|industrial application/i,"Distinguish the method performed on a body from products used for the method.",[ipChoice("kind","What is claimed?",[["surgery","Surgical treatment method on human or animal body"],["therapy","Therapeutic method on human or animal body"],["diagnosis","Diagnostic method practised on human or animal body"],["product","Substance or composition for use in a medical method"],["other","Other invention or product"],["unknown","Claim or location not clear"]])],v=>[["Industrial application screen",["surgery","therapy","diagnosis"].includes(v.kind)?"Excluded under s 16(2): treated as not capable of industrial application.":v.kind==="product"?"Section 16(3) product carve-out: not excluded merely because used in a medical method.":v.kind==="unknown"?"Establish the exact claim and whether the method is practised on the body.":"The stated medical-method exclusion does not automatically apply."],["Remaining requirements","Novelty, inventive step, industrial application and other statutory requirements must still be assessed."],["Exam trap","A medical product is not automatically unpatentable just because a treatment method is excluded."]],"Patents Act s 16(2)–(3); Pat2 slides p3–5; IP-CMP9."),
+    ipMedicalPatent:ipChecklist("Patent eligibility — medical method or product",/medical method|medical treatment|method of treatment|treatment method|surgery|therapy|diagnosis|animal body|human body|substance|composition|industrial application/i,"Distinguish the method performed on a body from products used for the method.",[ipChoice("kind","What is claimed?",[["surgery","Surgical treatment method on human or animal body"],["therapy","Therapeutic method on human or animal body"],["diagnosis","Diagnostic method practised on human or animal body"],["product","Substance or composition for use in a medical method"],["other","Other invention or product"],["unknown","Claim or location not clear"]])],v=>[["Industrial application screen",["surgery","therapy","diagnosis"].includes(v.kind)?"Excluded under s 16(2): treated as not capable of industrial application.":v.kind==="product"?"Section 16(3) product carve-out: not excluded merely because used in a medical method.":v.kind==="unknown"?"Establish the exact claim and whether the method is practised on the body.":"The stated medical-method exclusion does not automatically apply."],["Remaining requirements","Novelty, inventive step, industrial application and other statutory requirements must still be assessed."],["Exam trap","A medical product is not automatically unpatentable just because a treatment method is excluded."]],"Patents Act s 16(2)–(3); Pat2 slides p3–5; IP-CMP9."),
     ipInventiveFacts:ipChecklist("Inventive step — skilled person and obviousness",/skilled person|skilled in the art|expert|windsurfing|obviousness|inventive step|long.felt want|mosaick/i,"The person skilled in the art is a notional construct, not the expert witness. Apply the course inventive-step framework.",[ipChoice("issue","What does the question test?",[["person","Who is the person skilled in the art?"],["combine","Can prior art be combined?"],["obvious","Whether differences are obvious"],["indicators","Long-felt want or other indicators"],["sufficiency","Who must be able to perform the invention?"]])],v=>[["Applicable rule",({person:"Notional reasonably intelligent but unimaginative skilled person with common general knowledge; distinct from a real expert witness.",combine:"For inventive step, combination of prior art may be appropriate if justified; novelty ordinarily requires a single enabling disclosure.",obvious:"Apply Windsurfing: identify inventive concept, skilled person and common general knowledge, differences from prior art, and whether those differences would be obvious without hindsight.",indicators:"Long-felt want may support non-obviousness but is not conclusive.",sufficiency:"Specification must disclose the invention clearly and completely enough for a person skilled in the art to perform it (s 25(4))."})[v.issue]],["Trap","Do not substitute the general public, an inventive genius or the expert witness for the notional skilled person."]],"Patents Act ss 13, 15, 25(4); Pat1 transcript; IP-CMP10–11."),
     ipAssignment:ipChecklist("Trade mark assignment — signature and recordal",/assignor|assignee|recordal|personal property|real property|conflicting interest|unrecorded assignment|s38|s39/i,"Separate validity of assignment from consequences of failing to apply for recordal.",[ipChoice("writing","Assignment documentation",[["assignor","Written and signed by or on behalf of assignor"],["assignee","Only assignee signed"],["oral","Oral / not in writing"],["unknown","Not stated"]]),ipChoice("record","Application to record transaction",[["yes","Applied for"],["no","Not yet applied for"],["unknown","Not stated"]]),ipChoice("issue","Issue asked",[["valid","Validity and property classification"],["conflict","Conflicting interest acquired in ignorance"],["relief","Infringement after transaction before recordal application"]])],v=>[["Assignment form",v.writing==="assignor"?"Formal requirement under s 38(3) indicated; assignment may be total or partial.":v.writing==="unknown"?"Check written assignment and assignor signature.":"Formal requirement not established; assignee signature alone is insufficient."],["Specific issue",v.issue==="valid"?"Registered trade mark is personal property (s 36), not real property.":v.issue==="conflict"?(v.record==="no"?"Under s 39(3), ineffective against person acquiring conflicting interest in ignorance before recordal application.":"Check chronology and knowledge at acquisition."):"Under s 39(4), new proprietor cannot recover damages, account of profits or statutory damages for infringement after transaction and before recordal application. Check s 39(5) and applicable facts."],["Trap","Assignment validity and recordal consequences are distinct. Do not confuse assignor with assignee."]],"Trade Marks Act ss 36, 38(3), 39(3)–(5); TM slides p53–54; IP-R22–23.")
   });
@@ -621,10 +572,7 @@
       const ids=ipMap[question.id]||fallback[question.topic]||[];
       return ids.filter(id=>new Map(entries()).has(id));
     }
-    const original=String(question?.id||"").match(/^P1-(BF|CG|ICR|ADM)-9(\d\d)$/);
-    const numbered=original?Number(original[2]):null;
-    const exact=Object.entries(examTools).filter(([,tool])=>numbered&&tool.questions.includes(numbered)).map(([id])=>id);
-    return exact.length?exact:Object.entries(examTools).filter(([,tool])=>tool.topics.includes(question?.topic)&&tool.match.test(question?.stem||"")).map(([id])=>id);
+    return [];
   }
   function questionActions(question){
     const available=new Map(entries());
@@ -639,39 +587,10 @@
       '<button type="button" class="secondaryButton" data-tool-past="'+esc(q.id)+'">'+esc(q.id)+'</button>').join("")+'</div></details>':"";
   }
 
-  const insolvencyGroups = [
-    ["Scheme votes and protection","Creditors are voting on a repayment deal, some abstain, a class objects, or you need the filing or approval dates.",
-     ["schemeClasses","cram","schemeStages","lodgment","moratorium"]],
-    ["Statutory demands and winding up","A creditor served a demand, the company cannot pay, or you need to know if court permission is required.",
-     ["demand","crossclaim","cashflow","windingStages"]],
-    ["Judicial management","Check whether the company qualifies and whether a pending or entered process restricts an act.",["judicialEligibility","judicialStay"]],
-    ["Recoveries and creditor payouts","Check an older transaction, work out who gets paid from the assets, or net debts owed both ways.",
-     ["lookback","waterfall","setoff"]],
-    ["Personal bankruptcy","Check the individual’s Singapore connection, restrictions or potential eligibility for a repayment plan.",
-     ["bankruptcyJurisdiction","bankruptRestrictions","drs"]],
-    ["Foreign companies and proceedings","A company is based abroad or a foreign insolvency order needs recognition or relief.",
-     ["recognition","connection"]]
-  ];
   const catalogGroups = {
-    BF:["Banking & Fundraising",[
-      ["Borrowing and loan costs","A borrower draws money and you need the interest or total cash cost.",["loanCost"]],
-      ["Facility mechanics and lender remedies","Identify facility clauses, borrowing capacity, security and default remedies.",["facility","clauseFinder","negativePledge","defaultRemedies","chargePool"]],
-      ["Share issues and dilution","New shares are offered to existing holders and you need the effect on price or ownership.",["rightsPrice"]]
-    ]],
-    CG:["Corporate Governance",[
-      ["Related-party transactions","A company deals with an interested person and you need to check announcement or approval thresholds.",["iptThresholds"]],
-      ["Board and committee composition","Check the chair, independent and non-executive counts and the committee’s own rules.",["boardCount","committees"]],
-      ["Governance obligations","Identify the applicable requirement and whether a variation needs disclosure.",["governanceCompliance","disclosure703"]]
-    ]],
-    ICR:["Insolvency & Corporate Restructuring",insolvencyGroups],
-    ADM:["Admiralty",[
-      ["Identify the shipping claim","A ship, cargo or service is involved and you need the right HCAJA claim category.",["claimCategory"]],
-      ["Can the ship be arrested?","You need to check the vessel, the liable person and their connection at the relevant dates.",["arrestTutor"]],
-      ["Who gets the ship sale money?","The vessel has been sold and creditors are competing for what is available.",["priorityTutor","admiraltyPriority"]]
-    ]],
     IP:["Intellectual Property",[
       ["Trade mark dates","Find the renewal date or check the period that matters for non-use.",["markDates","markTermOnly","markNonUseOnly"]],
-      ["Patent dates","Find the ordinary expiry date and distinguish filing from priority.",["patentDates","patentClaimsDeadline","patentPriorityDeadline"]],["Trade mark infringement","Compare signs, goods and confusion.",["ipMarkRoute"]],["Trade mark proceedings","Distinguish opposition, invalidity and revocation.",["ipMarkProceeding"]],["Patent legal tests","Check patentability and infringement elements.",["ipNoveltyFacts","ipMedicalPatent","ipInventiveFacts","ipPatentability","ipPatentClaim"]],["Copyright legal tests","Check ownership, exclusive rights and fair use.",["ipCopyrightOwner","ipCopyrightActs","ipFairUse"]],["Confidentiality","Distinguish wrongful gain and wrongful loss.",["ipConfidence"]],["Similarity and registration","Check Staywell and absolute grounds.",["ipStaywell","ipAbsolute","ipNice"]],["Copyright protection and remedies","Identify protected subject matter and remedy election.",["ipCopyrightSubject","ipRemedies"]],["IP business strategy","Classify SWOT factors and commercialisation routes.",["ipSWOT","ipCommercial","ipAssignment"]],["Which IP right applies?","Identify protection and registration requirements.",["ipProtection"]],["Copyright duration","Calculate the ordinary identified-author term.",["ipCopyrightTerm"]],["Protect confidential information","Check practical safeguards.",["ipSafeguards"]]
+      ["Patent dates","Find the ordinary expiry date and distinguish filing from priority.",["patentDates","patentClaimsDeadline","patentPriorityDeadline"]],["Trade mark infringement","Compare signs, goods and confusion.",["ipMarkRoute"]],["Trade mark proceedings","Distinguish opposition, invalidity and revocation.",["ipMarkProceeding"]],["Patent legal tests","Check patentability, infringement elements and validity challenges.",["ipNoveltyFacts","ipMedicalPatent","ipInventiveFacts","ipPatentability","ipPatentClaim","ipPatentValidity"]],["Copyright legal tests","Check ownership, exclusive rights and fair use.",["ipCopyrightOwner","ipCopyrightActs","ipFairUse"]],["Confidentiality","Distinguish wrongful gain and wrongful loss.",["ipConfidence"]],["Similarity and registration","Check Staywell and absolute grounds.",["ipStaywell","ipAbsolute","ipNice"]],["Copyright protection and remedies","Identify protected subject matter and remedy election.",["ipCopyrightSubject","ipRemedies"]],["IP business strategy","Classify SWOT factors and commercialisation routes.",["ipSWOT","ipCommercial","ipAssignment"]],["Which IP right applies?","Identify protection and registration requirements.",["ipProtection"]],["Copyright duration","Calculate the ordinary identified-author term.",["ipCopyrightTerm"]],["Protect confidential information","Check practical safeguards.",["ipSafeguards"]]
     ]],
     MA:["Mergers & Acquisitions",[
       ["Deal price and completion","Work out what is being bought, the price adjustment, any leakage or ordinary share duty.",["structure","price","locked","shares"]],
@@ -687,18 +606,11 @@
     ]],
     TAX:["Taxation",[
       ["GST charged and payable","Work out the GST in a sale price and the balance after input tax.",["gstNet"]],
-      ["Company income tax","Work out the partial exemption and tax before rebates and credits.",["corporatePte","shareholdingCarryForward"]]
+      ["Company income tax","Work out the partial exemption and tax before rebates and credits.",["corporatePte"]]
     ]]
   };
 
   const useHints = {
-    loanCost:["Amount drawn, interest rate, number of days, day-count basis and charges","Interest and total cash paid"],
-    rightsPrice:["Existing and new share counts, market and subscription prices, and shares held","Theoretical ex-rights price and illustrated ownership dilution"],
-    iptThresholds:["Latest audited group NTA, current value and amounts to aggregate","Percentages to compare with announcement and approval thresholds"],
-    boardCount:["Total seats, independent and non-executive counts and chair status","Which board composition tests the numbers satisfy"],
-    claimCategory:["The fact pattern that describes the shipping claim","Likely HCAJA claim category and the next jurisdiction check"],
-    arrestTutor:["Claim, liable person, vessel and ownership or charter facts","Whether the illustrated offending-ship or sister-ship route is supported"],
-    priorityTutor:["Sale proceeds, qualifying costs and claims by rank","Payout by rank and any shortfall"],
     markDates:["Filing date, date registration completed and relevant use facts","Renewal and initial non-use dates to check"],
     patentDates:["Filing date and any earlier priority date","Ordinary expiry date and the date used to calculate it"],
     mergerShares:["Market shares of the merging firms and the other firms","Combined market share and change in concentration"],
@@ -729,30 +641,7 @@
     acceptance:["Voting-share denominator, holdings or purchases, acceptances and threshold","Whether the acceptance threshold is reached"],
     conditions:["Offer type and proposed condition","Whether to check a restriction on that condition"],
     takeover:["Announcement date and actual posting date","Posting window, circular deadline, earliest close and Day 60 cutoff"],
-    extension:["Original closing date, acceptances and notice facts","Whether the illustrated extension rules apply and which dates to check"],
-    schemeTutor:["Yes and no voter counts and admitted debt values","Whether one class passes the ordinary number and value tests"],
-    demandTutor:["Company debt, service date and subsequent facts","Debt threshold and three-week date for a company demand"],
-    schemeVote:["Voting totals, votes in favour and any court headcount waiver","One class’s voting percentages and result"],
-    schemeAbstain:["Yes, no and abstention counts and admitted debts","Which votes count and whether the class passes"],
-    schemeClasses:["Voting figures for each class and any waiver","Which classes meet the two voting tests"],
-    cram:["Voting figures for supporting and dissenting classes","Whether the preliminary cross-class voting conditions are met"],
-    schemeStages:["Voting percentages, court sanction and lodgment","Which stage is complete and what still needs to happen"],
-    lodgment:["Vote, sanction and lodgment dates","When the sanctioned scheme takes effect"],
-    moratorium:["Application date, prior protection and court decision","Whether the automatic protection is illustrated and when it ends"],
-    demand:["Company or individual, debt, service and check dates","Applicable debt threshold and three-week point"],
-    crossclaim:["Petition debt and genuine cross-claim amounts","How the amounts compare and what still needs checking"],
-    cashflow:["Cash, realistically collectible receipts and debts falling due","Whether the entered cash covers the payments due"],
-    windingStages:["Current winding-up stage and any court restraint","Whether to check permission or a restraint on proceedings"],
-    lookback:["Relevant date, transaction type and transaction date","Whether the date falls within the illustrated look-back period"],
-    bankruptcyJurisdiction:["Domicile, property, residence and business facts","Whether a listed Singapore connection is present"],
-    bankruptRestrictions:["Proposed activity and whether permission was obtained","Which bankruptcy restriction to check"],
-    drs:["Qualifying debts, income and the other eligibility facts","Whether the case is a potential Debt Repayment Scheme candidate"],
-    recognition:["Foreign proceeding, centre of main interests and local establishment","How to classify the proceeding and which relief to check"],
-    connection:["Business, assets, governing law and other Singapore links","Which factors support a substantial connection"],
-    waterfall:["Available assets and claims for each priority group","How much each group receives and the remaining shortfall"],
-    setoff:["Two amounts owed and the facts establishing mutuality","The net amount owed after any qualifying set-off"],
-    admiralty:["Claim type, liable person, vessel and ownership or charter facts","Which ship-arrest route may apply"],
-    admiraltyPriority:["Ship sale proceeds, costs and competing claims","Who is paid first and how much each claim recovers"]
+    extension:["Original closing date, acceptances and notice facts","Whether the illustrated extension rules apply and which dates to check"]
   };
 
   function buttons(ids) {
@@ -997,5 +886,6 @@
     });
   }
 
-  window.SILESIM = { keysFor, buttons, catalog, bind, recent, open, questionActions, datasetExamples, examplesSelect };
+  const paperTwoToolIds=()=>entries().map(([id])=>id);
+  window.SILESIM = { keysFor, buttons, catalog, bind, recent, open, questionActions, datasetExamples, examplesSelect, paperTwoToolIds };
 })();

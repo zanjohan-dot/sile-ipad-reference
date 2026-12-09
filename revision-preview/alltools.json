@@ -1,0 +1,292 @@
+[
+ {
+  "id": "markDates",
+  "label": "CalculatorTrade mark renewal and non-use datesA registered mark has two different clocks. The ordinary ten-year term is counted from filing. The first five-year non-use period begins after actual completion of registration.Enter Filing date, date registration completed and relevant use factsGives you Renewal and initial non-use dates to check",
+  "txt": "F. Result and working | Ordinary term anniversary | 15 Jun 2030 (filing date plus 10 years). | Initial non-use period | 11 Feb 2021 to 10 Feb 2026 inclusive. | Earliest a"
+ },
+ {
+  "id": "markTermOnly",
+  "label": "CalculatorTrade mark expiry — filing date onlyUse the filing date and completed renewals when the question asks only for expiry.Enter Application filed · Completed ten-year renewalsGives you Result and calculation steps",
+  "txt": "Result and working | Ordinary expiry anniversary | 3 Jan 2035 | Working | 3 Jan 2025 + 10 years | Remember | Use filing date, not registration completion. Verify actual ren"
+ },
+ {
+  "id": "markNonUseOnly",
+  "label": "CalculatorTrade mark non-use — initial or subsequentChoose the ground and enter only its relevant starting date.Enter Ground · Registration completion / suspension dateGives you Result and calculation steps",
+  "txt": "Result and working | Ground | Section 22(1)(a): following completion of registration | Five-year anniversary | 9 Aug 2024 | Earliest application — course date convention | "
+ },
+ {
+  "id": "patentDates",
+  "label": "CalculatorPatent term: filing versus priorityAn earlier priority date can matter when comparing the invention with earlier material. The ordinary patent-term calculation starts at filing. Grant and keeping the patent in force are separate checks.Enter Filing date and any earlier priority dateGives you Ordinary expiry date and the date used to calculate it",
+  "txt": "F. Result and working | Ordinary 20-year anniversary | 20 May 2040 | Working | 20 May 2020 (filing) + 20 years. Earlier priority date entered: 1 Jun 2019. | At the review"
+ },
+ {
+  "id": "patentClaimsDeadline",
+  "label": "CalculatorPatent claims filing deadlineCalculate the deadline to supply claims after obtaining a filing date without them.Enter Filing date · Declared priority date (optional)Gives you Result and calculation steps",
+  "txt": "Result and working | Claims filing deadline | 15 Mar 2026 | 12-month date | 15 Mar 2026 | Two months after filing | 15 Mar 2026 | Rule | Later of twelve months from declared pr"
+ },
+ {
+  "id": "patentPriorityDeadline",
+  "label": "CalculatorPatent priority — 12-month deadlineEnter the earlier qualifying filing date.Enter Earlier qualifying filing date · Subsequent filing date (optional)Gives you Result and calculation steps",
+  "txt": "Result and working | Ordinary priority deadline | 1 Feb 2027 | Working | 1 Feb 2026 + 12 calendar months | Timing | Within ordinary period. | Qualification | Timing alone does "
+ },
+ {
+  "id": "ipMarkRoute",
+  "label": "Guided checklistTrade mark infringement — section 27Distinguish double identity from similarity and confusion.Enter Signs · Goods or services · Likelihood of public confusionGives you The next legal checks for the facts you select",
+  "txt": "What to check | Ordinary route | Section 27(1): confusion not a separate requirement. | Conditions | Assumes registered mark, use in course of trade without consent. Ch"
+ },
+ {
+  "id": "ipMarkProceeding",
+  "label": "Guided checklistTrade mark — choose the proceedingIdentify the stage, complaint and whether court proceedings are pending.Enter Stage of the mark · Reason for challenge · Court proceedings concerning this mark pending?Gives you The next legal checks for the facts you select",
+  "txt": "What to check | Applicable route | Substantive examination by Registrar. After acceptance and publication, opposition may be available. | Forum | Check the applicable p"
+ },
+ {
+  "id": "ipNoveltyFacts",
+  "label": "Guided checklistPatent novelty — public disclosure and mosaickingChoose the actual disclosure facts rather than deciding novelty yourself. The test concerns opportunity of public access, not proof anyone read the disclosure.Enter How was the information disclosed? · When was disclosure made? · What do the earlier materials disclose?Gives you The next legal checks for the facts you select",
+  "txt": "What to check | Novelty assessment | Novelty potentially defeated by single enabling earlier disclosure. | Public access | Opportunity of access can suffice even withou"
+ },
+ {
+  "id": "ipMedicalPatent",
+  "label": "Guided checklistPatent eligibility — medical method or productDistinguish the method performed on a body from products used for the method.Enter What is claimed?Gives you The next legal checks for the facts you select",
+  "txt": "What to check | Industrial application screen | Excluded under s 16(2): treated as not capable of industrial application. | Remaining requirements | Novelty, inventive "
+ },
+ {
+  "id": "ipInventiveFacts",
+  "label": "Guided checklistInventive step — skilled person and obviousnessThe person skilled in the art is a notional construct, not the expert witness. Apply the course inventive-step framework.Enter What does the question test?Gives you The next legal checks for the facts you select",
+  "txt": "What to check | Applicable rule | Notional reasonably intelligent but unimaginative skilled person with common general knowledge; distinct from a real expert witnes"
+ },
+ {
+  "id": "ipPatentability",
+  "label": "Guided checklistPatentability — novelty, inventive step, applicationIdentify what the claim covers before checking novelty, inventive step and industrial application.Enter What does the claim describe? · Novel over prior art? · Non-obvious to skilled person?Gives you The next legal checks for the facts you select",
+  "txt": "What to check | Screen | More facts needed to establish novelty, inventive step and industrial application. | Prior art | Assess novelty against an individual disclosur"
+ },
+ {
+  "id": "ipPatentClaim",
+  "label": "Guided checklistPatent infringement — claim elementsRead the claim as a skilled person would, using the description and drawings, then compare each essential element with the competing product.Enter What do the claim and specification show about the difference? · Apart from the disputed feature, are all relevant claim elements present? · Relevant act in Singapore without consent while patent in force?Gives you The next legal checks for the facts you select",
+  "txt": "What to check | Screen | Claim scope is not yet established. | Purposive construction | Use the wording, description and drawings to establish what the skilled reader w"
+ },
+ {
+  "id": "ipPatentValidity",
+  "label": "Guided checklistPatent validity — defence and counterclaimDistinguish a challenge to validity from a denial of infringement.Enter Infringement suit concerning this patent pending? · ChallengeGives you The next legal checks for the facts you select",
+  "txt": "What to check | Route | Check appropriate court or Registrar route and standing. | Ground | Non-patentability is a revocation ground. | Effect | Successful full revocation "
+ },
+ {
+  "id": "ipCopyrightOwner",
+  "label": "Guided checklistCopyright — author and first ownerIdentify who created the work, whether it was part of the job, and what the signed terms cover.Enter Did the employee create the work as part of their employment duties? · Did the employee make the work for publication by their periodical employer? · Is there an ownership clause covering this work?Gives you The next legal checks for the facts you select",
+  "txt": "What to check | Ownership route | More employment facts needed. | Contract | Check for an agreement before applying the ownership default. | Authorship | First ownership do"
+ },
+ {
+  "id": "ipCopyrightActs",
+  "label": "Guided checklistCopyright — identify the exclusive rightClassify the act before checking permission or exceptions.Enter Act describedGives you The next legal checks for the facts you select",
+  "txt": "What to check | Likely route | Reproduction; check substantial part and protected expression. | Further checks | Subsistence, ownership, permission and permitted uses r"
+ },
+ {
+  "id": "ipFairUse",
+  "label": "Guided checklistCopyright — fair-use factorsCommercial use is not automatically excluded. Evaluate the statutory factors together.Enter Purpose and character · Amount and substantiality · Potential harm to market or value?Gives you The next legal checks for the facts you select",
+  "txt": "What to check | Assessment | No automatic result. Weigh all four non-exhaustive factors together under s 191. | 1. Purpose and character | Commercial character may weig"
+ },
+ {
+  "id": "ipConfidence",
+  "label": "Guided checklistBreach of confidence — wrongful gain or lossIdentify protected interest, confidentiality and obligation before choosing the legal test.Enter Interest affected · Information has necessary quality of confidence? · Obligation of confidence established?Gives you The next legal checks for the facts you select",
+  "txt": "What to check | Initial requirements | More facts required. | Applicable test | Establish quality and obligation of confidence before applying I-Admin. | Acquisition | Esta"
+ },
+ {
+  "id": "ipStaywell",
+  "label": "Guided checklistStaywell — sequential similarity testDo not balance away a failed threshold. Same or different Nice classes do not create a presumption of similarity.Enter Marks similar overall? · Goods or services similar on actual specification? · Likelihood of confusion arising from similarities?Gives you The next legal checks for the facts you select",
+  "txt": "What to check | Result | Assess visual, aural and conceptual similarity first. | Trap | Pricing, packaging and superficial marketing choices cannot cure a failed thresh"
+ },
+ {
+  "id": "ipAbsolute",
+  "label": "Guided checklistTrade mark — absolute groundsConsider what the whole sign tells customers about these goods or services. Test any distinctiveness acquired by the application date.Enter What do the facts suggest about the sign? · What does the evidence of use before application show?Gives you The next legal checks for the facts you select",
+  "txt": "What to check | Screen | Section 7(1)(a): refusal if the sign fails the trade mark definition; s 7(2) does not cure this ground. | Evidence of use | The s 7(2) exceptio"
+ },
+ {
+  "id": "ipNice",
+  "label": "Guided checklistNice classification — goods and servicesClassification organises registrations; class number alone does not decide similarity of goods or services.Enter What does the question ask?Gives you The next legal checks for the facts you select",
+  "txt": "What to check | Rule | Same class does not automatically mean similar goods or services. | Next step | Assess actual goods/services and the applicable legal test; class"
+ },
+ {
+  "id": "ipCopyrightSubject",
+  "label": "Guided checklistCopyright — protected subject matterCheck the type of work and its requirements, or use the course reference for notices, foreign publication and permitted uses.Enter What did the question give you? · Is the work recorded in material form where required? · Is a human creator identifiable from the facts?Gives you The next legal checks for the facts you select",
+  "txt": "What to check | Route | Potential authorial work. Original dialogue and computer code can qualify as literary works. Check any third-party code licence separately. | "
+ },
+ {
+  "id": "ipRemedies",
+  "label": "Guided checklistIP remedies — electionChoose remedies for the same infringement. Separate distinct infringements before applying the election rule.Enter IP right · Ordinary damages sought? · Statutory damages sought?Gives you The next legal checks for the facts you select",
+  "txt": "What to check | Election | No incompatible combination identified on the selected facts; establish entitlement and applicable conditions. | Other remedies | Injunction "
+ },
+ {
+  "id": "ipSWOT",
+  "label": "Guided checklistIP portfolio — SWOT classifierClassify the stated factor, not the consequences alone.Enter Where does the factor arise? · EffectGives you The next legal checks for the facts you select",
+  "txt": "What to check | Classification | Strength | Examples | Strong patent portfolio = strength; missing protection = weakness; new grant scheme = opportunity; competitor cha"
+ },
+ {
+  "id": "ipCommercial",
+  "label": "Guided checklistIP commercialisation — rights and routesSeparate ownership transfer, permission, funding and collaboration.Enter ArrangementGives you The next legal checks for the facts you select",
+  "txt": "What to check | Classification | Ownership passes under assignment; check formalities. | Control of the IP | The transferor gives up title to the rights assigned."
+ },
+ {
+  "id": "ipAssignment",
+  "label": "Guided checklistTrade mark assignment — signature and recordalSeparate validity of assignment from consequences of failing to apply for recordal.Enter Assignment documentation · Application to record transaction · Issue askedGives you The next legal checks for the facts you select",
+  "txt": "What to check | Assignment form | Formal requirement under s 38(3) indicated; assignment may be total or partial. | Specific issue | Registered trade mark is personal p"
+ },
+ {
+  "id": "ipProtection",
+  "label": "Guided checklistWhich IP protection applies? — registrabilityOne asset can attract multiple forms of protection. Identify the asset and the right separately.Enter Asset or right in the questionGives you The next legal checks for the facts you select",
+  "txt": "What to check | Potential protection | Patent: application and grant required; assess patentability. Confidentiality before disclosure may also matter. | Trap | Registr"
+ },
+ {
+  "id": "ipCopyrightTerm",
+  "label": "CalculatorCopyright duration — ordinary authorial workUse this only when the ordinary identified-author life-plus-70 rule applies.Enter Year of author's death (YYYY)Gives you Result and calculation steps",
+  "txt": "Result and working | Ordinary end of protection | 31 December 2090 | Public domain from | 1 January 2091 | Scope | Check special categories, joint authors, anonymous works,"
+ },
+ {
+  "id": "ipSafeguards",
+  "label": "Guided checklistConfidential information — practical safeguardsProtect confidentiality through reasonable contractual and operational measures.Enter Access limited to those who need it? · Confidentiality obligations communicated or agreed? · Physical and digital controls in place?Gives you The next legal checks for the facts you select",
+  "txt": "What to check | Measures to review | Restrict access and sharing. Use appropriate confidentiality terms and communicate restrictions. Use secure storage, access log"
+ },
+ {
+  "id": "structure",
+  "label": "Guided checklistShare purchase or asset purchaseBuy shares and you buy the company that owns the business. Buy assets and you choose the assets and agreed liabilities that move across.Enter Whether the transaction buys shares or assetsGives you Which liabilities, contracts and approvals to check",
+  "txt": "What to check | What changes | Identify which assets and assumed liabilities transfer. | What to check | Check assignments, consents and any liabilities imposed by law."
+ },
+ {
+  "id": "price",
+  "label": "CalculatorPost-completion price adjustmentThe parties may pay an estimated price at completion. They later use the actual balances at completion to work out the final price. The difference tells them who must pay whom.Enter Enterprise value, actual cash, debt and working capital, target and provisional priceGives you Final price, adjustment and who pays whom",
+  "txt": "F. Result and working | Working capital adjustment | SGD 400,000.00 − SGD 500,000.00 = -SGD 100,000.00 | Final price | SGD 5,000,000.00 + SGD 200,000.00 − SGD 800,000.0"
+ },
+ {
+  "id": "locked",
+  "label": "CalculatorLocked box and leakageThe price is anchored to an earlier balance sheet. A leakage clause deals with value taken out of the target for the seller’s benefit after that date.Enter Payments to seller group and amounts permitted under the contractGives you Potential non-permitted leakage",
+  "txt": "Result and working | Potential non-permitted leakage | SGD 100,000.00 | Working | SGD 120,000.00 − SGD 20,000.00. Check that the payment falls within the definition."
+ },
+ {
+  "id": "shares",
+  "label": "CalculatorShare transfer and stamp dutyThere are two separate steps. Stamping deals with tax on the document. For a Singapore private company, the share transfer takes effect when the Registrar updates the electronic register of members.Enter Purchase price, share value, signing location and dateGives you Ordinary share duty and stamping deadline",
+  "txt": "Result and working | Dutiable amount | SGD 200,500.00 (the higher amount) | Ordinary share duty | SGD 401.00 at 0.2%, rounded down to whole dollars with a SGD 1 minimum"
+ },
+ {
+  "id": "claims",
+  "label": "Guided checklistWarranties, indemnities and disclosureA warranty is a promise that a fact is true. An indemnity allocates a specified loss if the agreed trigger occurs. Start with the words of the signed agreement and its disclosure provisions.Enter Type of contractual claim and how the matter was disclosedGives you Which contractual clause, claim conditions and limits to check",
+  "txt": "What to check | Warranty route | Read the disclosure clause and letter. Check whether general data-room disclosure was agreed and what standard the disclosure must "
+ },
+ {
+  "id": "basket",
+  "label": "CalculatorWarranty claims: de minimis, basket and capDeal with small claims first. Add the qualifying claims, apply the basket, then check how much is left under the total liability cap.Enter Claim amounts, minimum per claim, basket and remaining capGives you Qualifying claims and illustrated recoverable amount",
+  "txt": "Result and working | Qualifying claims | 2 totalling SGD 125,000.00 | After basket | SGD 125,000.00 | Remaining cap | SGD 120,000.00 | Illustrated recoverable amount | SGD 120,"
+ },
+ {
+  "id": "preemption",
+  "label": "Guided checklistROFO and ROFRA right of first offer gives the holder the first opportunity. A right of first refusal normally allows the holder to match a third-party offer.Enter Which right the agreement gives and whether there is a third-party offerGives you Which offer sequence to check",
+  "txt": "What to check | Start here | Check whether the trigger has occurred before beginning the matching process. | Then | Check the matching deadline and which terms must mat"
+ },
+ {
+  "id": "tag",
+  "label": "CalculatorTag-along and drag-alongTag lets a protected holder join a sale. Drag can require other holders to sell if the clause’s conditions are met.Enter Tag or drag right, trigger and notice factsGives you Who may join or can be required to sell",
+  "txt": "Result and working | Effect | The holder may exercise the right to join. | Gross proceeds if all covered shares sell | SGD 4,800.00"
+ },
+ {
+  "id": "shareholderVote",
+  "label": "CalculatorShareholder voting and reserved mattersA decision can need both enough shareholder votes and a particular investor’s separate consent.Enter Votes for and against and any reserved-matter conditionGives you Voting percentage and additional consent check",
+  "txt": "Result and working | Votes in favour | 70.00% | Illustrated result | Voting threshold met. Separate consent still needed."
+ },
+ {
+  "id": "board",
+  "label": "CalculatorBoard voting and vetoA board seat gives a director a vote. A separate veto or required affirmative vote can affect the outcome even if most directors support it.Enter Directors voting, applicable majority and any separate vetoGives you Board vote result and separate veto check",
+  "txt": "Result and working | Ordinary majority of votes cast | Met | After separate checks | Required affirmative vote remains outstanding."
+ },
+ {
+  "id": "dilution",
+  "label": "CalculatorShareholding dilutionIf the company issues more shares and you buy none, your share count stays the same while the total grows. Your percentage falls.Enter Shares held, total shares, new shares and participationGives you Ownership percentage before and after the issue",
+  "txt": "Result and working | Before issue | 20.00% | After issue | 13.33% | Working | 200 held ÷ 1500 issued shares"
+ },
+ {
+  "id": "amendment",
+  "label": "CalculatorConstitution versus shareholders’ agreement amendmentThe constitution is changed under company law. The shareholders’ agreement changes under its own contract terms.Enter Document being changed, votes or consent and any special requirementsGives you Approval route and whether the illustrated threshold is met",
+  "txt": "Result and working | Votes in favour | 75.00% (usual threshold is at least 75% of eligible votes cast). | What next | Arithmetic threshold met. Check notice, entrenchme"
+ },
+ {
+  "id": "accession",
+  "label": "Guided checklistShareholders’ agreement accessionA new member is bound by the registered constitution as a member. The shareholders’ agreement binds the people and entities that have joined it on its terms.Enter Whether the incoming holder signed and which parties are boundGives you Whether the incoming holder is bound under the agreement",
+  "txt": "What to check | Incoming holder | Contractual accession is not established. | Company | Company participation in the contract is not established."
+ },
+ {
+  "id": "deadlock",
+  "label": "Guided checklistDeadlock resolutionA disagreement becomes a contractual deadlock only if it meets the agreed trigger. The clause usually tells you who must try to resolve it and what happens if they cannot.Enter Contract trigger, escalation and waiting-period factsGives you Next step to check under the deadlock clause",
+  "txt": "What to check | Where you are | Follow the prescribed escalation and waiting steps first. | What to read | Notice, timing, who may initiate, pricing and what happens if"
+ },
+ {
+  "id": "roulette",
+  "label": "CalculatorRussian roulette buy-sellOne party names a price per share. The recipient can typically choose to buy the sender’s shares or sell its own at that price.Enter Recipient’s buy or sell choice, share counts and priceGives you Who buys, who sells and the consideration",
+  "txt": "Result and working | Buyer | Recipient | Gross price | SGD 12,000.00 for 1000 shares"
+ },
+ {
+  "id": "shootout",
+  "label": "CalculatorTexas shoot-outEach party submits a sealed bid. In the version illustrated here, the higher bidder buys the other party’s shares at the winning per-share bid.Enter Both bids per share and the applicable share countGives you Illustrated winning bid, buyer and consideration",
+  "txt": "Result and working | Buyer | Second party | Gross price | SGD 15,600.00 for 1200 shares"
+ },
+ {
+  "id": "option",
+  "label": "CalculatorPut and call optionsA put lets the option holder require someone to buy. A call lets the holder require someone to sell.Enter Put or call right plus trigger and exercise factsGives you Who can require whom to buy or sell",
+  "txt": "Result and working | Who buys if validly exercised? | The counterparty. | Illustrated exercise price | SGD 7,000.00"
+ },
+ {
+  "id": "mgo",
+  "label": "CalculatorMandatory general offer thresholdCheck whether the acquisition takes the buyer and its concert parties to at least 30%. If they already hold 30% to 50%, check acquisitions across six months.Enter Combined voting rights before and after the acquisitionGives you Whether the illustrated mandatory-offer thresholds are crossed",
+  "txt": "Result and working | Basic threshold screen | 30% crossing indicated | Working | 29.50% before → 30.00% after. Relevant acquisitions: 0.50%."
+ },
+ {
+  "id": "creep",
+  "label": "CalculatorSix-month cumulative acquisitionsIn the 30%–50% band, add the qualifying acquisitions in the relevant six-month window. The threshold is more than one percentage point.Enter Starting combined holding and acquisitions in the six-month windowGives you Cumulative acquisitions and the threshold check",
+  "txt": "Result and working | Combined acquisitions | 1.05% | Creeping screen | More than 1%: basic trigger indicated."
+ },
+ {
+  "id": "concert",
+  "label": "CalculatorConcert-party voting rightsPeople treated as acting in concert can have their voting rights counted together. First decide who belongs in the group, then add up their separate holdings.Enter Voting holdings of the parties acting togetherGives you Combined holding for the offer threshold check",
+  "txt": "Result and working | Combined holding | 31.00% | Working | 19.00% + 8.00% + 4.00%. Check what acquisition, if any, changed the holding."
+ },
+ {
+  "id": "offerPrice",
+  "label": "CalculatorMGO and VGO minimum offer priceLook for the highest qualifying price paid by the offeror or its concert parties. The basic look-back differs between mandatory and voluntary offers.Enter Offer type and qualifying prices in the relevant periodGives you Illustrated minimum offer price",
+  "txt": "Result and working | Illustrated price floor | SGD 1.25 per share | Which prices belong? | Use qualifying purchases during the offer period and the six months before th"
+ },
+ {
+  "id": "acceptance",
+  "label": "CalculatorGeneral offer acceptance thresholdCount voting rights already held or acquired by the offeror and its concert parties, then add valid acceptances without double-counting.Enter Voting-share denominator, holdings or purchases, acceptances and thresholdGives you Whether the acceptance threshold is reached",
+  "txt": "Result and working | Combined voting rights | 50.00% | Illustrated threshold | Not met. | Working | 5000 voting shares out of 10000, tested strictly above 50%."
+ },
+ {
+  "id": "conditions",
+  "label": "Guided checklistMGO versus VGO offer conditionsA mandatory offer comes from a Code trigger. The Code restricts the conditions an offeror can attach. A voluntary offer has greater scope to set permitted conditions.Enter Offer type and proposed conditionGives you Whether to check a restriction on that condition",
+  "txt": "What to check | Basic position | Check Rule 14.2 and any required Council consent before adding a condition. | Next check | Confirm the trigger, terms and any exception"
+ },
+ {
+  "id": "takeover",
+  "label": "CalculatorPublic takeover offer timetableUse two dates. The announcement starts the window for sending the offer document. The date the offer document is first sent starts the clock for the target board’s circular, earliest closing and the Day 60 rule.Enter Announcement date and actual posting dateGives you Posting window, circular deadline, earliest close and Day 60 cutoff",
+  "txt": "F. Result and working | Normal posting window (Rule 22.1) | 15 Dec 2026 to 22 Dec 2026 | Target board circular by (Rule 22.2) | 1 Jan 2027 | Earliest initial close (Rule "
+ },
+ {
+  "id": "extension",
+  "label": "CalculatorOffer closing extensionAn acceptance condition, a scheduled closing date and the actual last day for acceptance are separate. Under the ordinary Rule 22.6 route, start with the date the offer would otherwise have closed.Enter Original closing date, acceptances and notice factsGives you Whether the illustrated extension rules apply and which dates to check",
+  "txt": "Result and working | Illustrated earliest date under Rule 22.6 | 1 Dec 2026 | What to verify | Read the actual closing announcement and any prior notice, restrictions o"
+ },
+ {
+  "id": "mergerShares",
+  "label": "CalculatorMerger market shares and concentrationAdd the merging firms’ shares. Then see how the combined firm changes concentration in the market you defined. Concentration is a starting clue. A competition assessment also looks at how rivals, customers and entry constrain the combined firm.Enter Market shares of the merging firms and the other firmsGives you Combined market share and change in concentration",
+  "txt": "F. Result and working | Combined market share | 50.00% | Top three after the merger | 90.00% | HHI before / after | 2218.00 → 3450.00 | Change in HHI | 1232.00 points. Working:"
+ },
+ {
+  "id": "mergerTheory",
+  "label": "Guided checklistMerger effects: unilateral, coordinated or foreclosureImagine what could change after the merger. Could the combined business worsen its offer on its own? Could the remaining firms coordinate more easily? Could a vertical merger make access to something rivals need harder?Enter Relationship between the firms, closeness of rivalry and other market factsGives you Theories of harm to examine and what to check next",
+  "txt": "F. What to check | Issue to examine | Horizontal unilateral effects are a strong starting point. | Unilateral effects | The merger removes close rivalry and remaining s"
+ },
+ {
+  "id": "gstNet",
+  "label": "CalculatorGST inclusive price, output tax and net GSTFor a standard-rated sale, add GST to a price stated before tax. If the price already contains GST, extract the tax part. Subtract only input tax you have already checked is claimable.Enter Sale price, whether it includes GST and allowable input taxGives you GST on the sale, price before or after GST, and net GST",
+  "txt": "F. Result and working | GST on the sale | SGD 900.00 | Price before / after GST | SGD 10,000.00 → SGD 10,900.00 | Working | SGD 10,900.00 × 9/109 to extract GST. | Net GST fo"
+ },
+ {
+  "id": "corporatePte",
+  "label": "CalculatorCorporate tax and partial tax exemptionStart with normal chargeable income after working out allowable deductions and other tax adjustments. The partial exemption reduces the slice of income taxed. Apply the 17% rate to what remains.Enter Normal chargeable income before partial exemptionGives you Exempt amounts, remaining income and illustrative company tax",
+  "txt": "F. Result and working | Illustrative tax before rebates and credits | SGD 16,575.00 | First band | SGD 10,000.00 × 75% exempt = SGD 7,500.00 | Second band | SGD 190,000.00 "
+ }
+]

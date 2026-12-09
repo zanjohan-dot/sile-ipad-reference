@@ -757,15 +757,8 @@ function explainPastedText(value,subjects){
  return {simpler,changed:simpler!==input,terms};
 }
 
-function showProvision(box){
- if(lastSubjectScope&&subject!=="ADM"||!lastAll&&paper!==1)return false;
- const rules=window.SILELAWS?.findAdmiraltyProvision?.(explanationQuery(lastText));
- if(!rules?.length)return false;
- box.innerHTML='<section class="readSection"><h2>HCAJA in plain English</h2>'+rules.map(rule=>
-  '<div class="conceptCard"><h3>'+E(rule.title)+'</h3><p>'+E(rule.plain)+'</p><p><strong>Legal meaning</strong> '+E(rule.legal)+
-  '</p><p><a href="'+E(rule.url)+'" target="_blank" rel="noopener noreferrer">Read official source</a></p></div>').join("")+'</section>';
- return true;
-}
+// Paper 1 admiralty provision lookup removed: Paper 2 scope only.
+function showProvision(){return false;}
 
 function lookupDefinitions(query, glossary, allowed){
  const variants=new Set([query,query.replace(/^(?:a|an|the) /,"")]);

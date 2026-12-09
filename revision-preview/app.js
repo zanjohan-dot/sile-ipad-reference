@@ -56,7 +56,7 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.style.display='block
 function setScreen(html){
  const bar=$('#questionBar');
  if(!bar.hidden){bar.hidden=true;bar.replaceChildren();document.body.classList.remove('questionMode');}
-$('#screen').innerHTML='<div class="screenInner">'+html+'</div>';$('#screen').scrollTop=0;bindSchemeVoting();bindSchemeClasses();bindSchemeStages();bindSchemeMaster();bindExtraTutor()}
+$('#screen').innerHTML='<div class="screenInner">'+html+'</div>';$('#screen').scrollTop=0;}
 function currentSubject(){return DATA?DATA.subjects.find(s=>s.code===subject):null}
 function topicMeta(s,id){return asList(s&&s.topics).find(t=>t.id===id)||null}
 function questionCount(){return DATA?DATA.subjects.reduce((n,s)=>n+asList(s.questions).length,0):0}
@@ -151,7 +151,6 @@ function renderSubjectDashboard(){
  const tabs=rapid?
  [['overview','Essentials'],['rules','Rules'],['deadlines','Deadlines'],['procedures','Procedures'],['traps','Traps'],['questions','Question lookup'],['tools','Tools']]:
  [['overview','My study plan'],['learn','Lessons'],['questions','Practice'],['reference','Reference'],['tools','Tools']];
- if(s.code==='ICR')tabs.push(['schemeMaster','Scheme masterclass']);
  if(!tabs.some(t=>t[0]===activeTab))activeTab='overview';
  const tabHtml=tabs.map(t=>'<button data-tab="'+t[0]+'" class="'+(activeTab===t[0]?'active':'')+'" aria-current="'+(activeTab===t[0]?'page':'false')+'">'+t[1]+'</button>').join('');
  let body='';
@@ -164,7 +163,6 @@ function renderSubjectDashboard(){
  if(activeTab==='procedures')body=renderGenericList(s,'PROCEDURE',asList(s.procedures));
  if(activeTab==='traps')body=renderGenericList(s,'TRAP',asList(s.traps));
  if(activeTab==='tools')body=renderToolsContent(s);
- if(activeTab==='schemeMaster')body=renderSchemeMaster();
  setScreen('<div class="subjectHeader '+(rapid?'rapidSubject':'learningSubject')+'"><div class="subjectHeaderTop"><div>'+
   '<div class="eyebrow">Paper '+paper+' / '+(rapid?'Fast reference':'Beginner study')+'</div>'+
   '<h1 class="pageTitle">'+esc(s.subject)+'</h1><p class="pageLead">'+
@@ -295,25 +293,6 @@ function enterFocus(){previousView={subject,activeTab};document.body.classList.a
 function exitFocus(){document.body.classList.remove('focusMode');renderSubjects();updateContext();renderSubjectDashboard()}
 function focusHeader(){return '<div class="focusHeader"><button id="backBtn" class="backButton"><- Back</button></div>'}
 function bindBack(){$('#backBtn').onclick=exitFocus}
-function listingLayout(value){
- const raw=String(value);
- // Only render structured comparisons when all required statements occur in the supplied text.
- if(!/Main\s*board/i.test(raw)||!/Catalist/i.test(raw)||!/S\$10m(?:illion)?\b/i.test(raw)||!/S\$150m(?:illion)?\b/i.test(raw)||!/S\$300m(?:illion)?\b/i.test(raw))return '';
- const split=raw.search(/\bCatalist\s*:/i);if(split<0)return '';
- const main=raw.slice(0,split),cat=raw.slice(split);
- const tests=main.match(/(?:Profits Criteria 1:\s*)?(pre-tax profit[^;|]+?3[- ](?:year|yr)[^;|.)]*)(?:[;|])/i);
- const second=main.match(/(?:Profits Criteria 2:\s*)?(profitable[^;|]+?S\$150m(?:illion)?)(?:[;|])/i);
- const third=main.match(/(?:Market Capitalisation Criteria:\s*)?((?:operating|op\.) revenue[^;|]+?S\$300m(?:illion)?)/i);
- if(!tests||!second||!third)return '';
- const card=(n,amount,label,body)=>'<div style="border:1px solid var(--line);border-radius:10px;padding:14px"><div style="font-size:.85em;font-weight:700">TEST '+n+' — '+esc(label)+'</div><div style="font-size:1.5em;font-weight:800;color:#216b50;margin:5px 0">'+esc(amount)+'</div><div>'+readableInline(body)+'</div></div>';
- const rows=[];
- if(/primary AND secondary listings/i.test(main)&&/primary listings only/i.test(cat))rows.push(['Listing type','Primary and secondary','Primary only']);
- if(/no minimum earnings|no earnings\/track record\/cap test/i.test(cat))rows.push(['Financial entry','One of the three tests','No minimum earnings']);
- if(/no minimum earnings, operational track record or capitalisation|no earnings\/track record\/cap test/i.test(cat)){rows.push(['Track record','Depends on test','No minimum']);rows.push(['Market capitalisation','Depends on test','No minimum']);}
- if(/sponsor/i.test(cat))rows.push(['Assessment','Financial admission tests','Sponsor-supervised']);
- const table=rows.length?'<h3>Key differences</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr>'+['Criteria','Mainboard','Catalist'].map(x=>'<th style="text-align:left;padding:9px;border-bottom:2px solid var(--line)">'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((x,i)=>'<td style="vertical-align:top;padding:9px;border-bottom:1px solid var(--line);overflow-wrap:anywhere">'+(i===0?'<strong>'+esc(x)+'</strong>':esc(x))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'';
- return '<div style="display:grid;gap:12px">'+table+'<h3 style="margin:8px 0 0">Mainboard — meet ONE of these tests</h3>'+card(1,'S$10 million','Profit',tests[1])+card(2,'S$150 million','Profit and market capitalisation',second[1])+card(3,'S$300 million','Market capitalisation',third[1])+'<div style="border:1px solid var(--line);border-radius:10px;padding:14px"><h3 style="margin:0 0 8px">Catalist</h3>'+readableBody(cat.replace(/^Catalist\s*:\s*/i,''),'Catalist')+'</div><section class="readSection" style="margin:0"><h2>Complete original study rule</h2>'+readableBody(raw,'Original study text')+'</section></div>';
-}
 function structuredPointBody(body){
  const parts=readableParts(body).flatMap(p=>p.split(/(?<=\|)\s+|(?<=→)\s+/u));
  return '<div style="display:grid;gap:8px">'+parts.map((p,i)=>'<div style="display:flex;gap:10px;align-items:baseline;line-height:1.55"><span aria-hidden="true" style="font-weight:700;color:#24608a;flex:none">'+(body.includes('→')?i+1+'.':'•')+'</span><span style="min-width:0;overflow-wrap:anywhere">'+readableInline(p)+'</span></div>').join('')+'</div>';
@@ -323,7 +302,7 @@ function memoryPoint(point,index){
  const heading=match?match[1]:'Key point '+(index+1), body=match?match[2]:raw;
  const parts=readableParts(body).flatMap(p=>p.split(/(?<=\|)\s+|(?<=→)\s+/u));
  return '<section style="border:1px solid var(--line);border-left:4px solid #24608a;border-radius:8px;padding:14px;min-width:0"><h4 style="margin:0 0 9px;font-size:1.04em">'+esc(heading)+'</h4>'+
- (listingLayout(raw)||structuredPointBody(raw))+'</section>';
+ structuredPointBody(raw)+'</section>';
 }
 function readableParts(value){
  const text=String(value);
@@ -389,187 +368,6 @@ function reasoningSection(value){
 }
 
 // Structured tutor reader: authored A-J content only; legacy records retain their existing reader.
-function evaluateSchemeVoting(n,a,v,b,waived=false){
- // Decimal values are converted to scaled integers to compare exact ratios without rounding errors.
- const count=x=>{const value=String(window.SILENUMBERS?.raw(x)??x).trim();return /^\d{1,12}$/.test(value)?BigInt(value):null;};
- const money=x=>{const m=String(window.SILENUMBERS?.raw(x)??x).trim().match(/^(\d{1,15})(?:\.(\d{1,8}))?$/);return m?BigInt(m[1]+(m[2]||'').padEnd(8,'0')):null;};
- const N=count(n),A=count(a),V=money(v),B=money(b);
- if([N,A,V,B].some(x=>x===null)||N<=0n||V<=0n||A>N||B>V||(A===0n&&B!==0n)||(A===N&&B!==V)||(B===V&&A!==N)||(B===0n&&A!==0n))return null;
- const percent=(x,y)=>Number(x*100000n/y)/1000;
- return {head:percent(A,N),value:percent(B,V),headPass:waived||A*2n>N,valuePass:B*4n>=V*3n,passed:(waived||A*2n>N)&&B*4n>=V*3n,waived};
-}
-function resetStudyInputs(root, outputs, update){
- const inputs=Array.from(root.querySelectorAll('input,select'));
- const first=inputs.find(input=>input.type!=='checkbox');
- const example=root.querySelector('[data-tool-example]');
- example.onclick=()=>{
-  inputs.forEach(input=>{
-   if(input.type==='checkbox')input.checked=input.defaultChecked;
-   else if(input.tagName==='SELECT')input.selectedIndex=Array.from(input.options).findIndex(option=>option.defaultSelected);
-   else input.value=input.hasAttribute?.('data-calculator-number')?window.SILENUMBERS?.format(input.defaultValue)??input.defaultValue:input.defaultValue;
-  });
-  update();
- };
- return ()=>{
-  inputs.forEach(input=>{
-   if(input.type==='checkbox')input.checked=false;
-   else input.value='';
-  });
-  outputs.forEach(output=>output.textContent='');
-  first?.focus({preventScroll:true});
- };
-}
-function schemeVotingHTML(){
- return '<div class="conceptCard" data-scheme-voting style="padding:1em;margin:1em 0"><h3>Scheme of arrangement voting calculator</h3><p>One class at a time. Enter only creditors present and voting and their admitted voting debt. Use the same currency unit for both debt fields.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8em">'+
- [['n','Total creditors voting','10'],['a','Creditors voting in favour','6'],['v','Total voting debt ($m)','10'],['b','Supporting debt ($m)','7.8']].map(([key,label,value])=>'<label style="display:grid;gap:.3em">'+label+'<input data-calculator-number data-scheme-field="'+key+'" inputmode="'+(key==='n'||key==='a'?'numeric':'decimal')+'" type="text" value="'+value+'" style="font-size:1.1em;padding:.6em;width:100%;box-sizing:border-box"></label>').join('')+'</div>'+
- '<label style="display:block;margin:1em 0"><input type="checkbox" data-scheme-waive> Court has dispensed with majority-in-number requirement (assumes no substitute number condition)</label><div data-scheme-output role="status" aria-live="polite"></div><button type="button" data-scheme-reset class="secondaryButton">Reset</button> <button type="button" data-tool-example class="secondaryButton">Load worked example</button><p class="readerMeta">Section 210 ordinary voting tests only. Court sanction, lodgment, class constitution and any other requirements remain separate. Not for cram-down or a bespoke Court-ordered headcount.</p></div>';
-}
-function bindSchemeVoting(){
- document.querySelectorAll('[data-scheme-voting]').forEach(root=>{
-  const field=k=>root.querySelector('[data-scheme-field="'+k+'"]');
-  const waive=root.querySelector('[data-scheme-waive]'),output=root.querySelector('[data-scheme-output]');
-  const update=()=>{const r=evaluateSchemeVoting(field('n').value,field('a').value,field('v').value,field('b').value,waive.checked);
-   if(!r){output.innerHTML='<p style="color:#b91c1c"><strong>Invalid or inconsistent voting figures.</strong> Enter whole creditor counts, positive total debt, supporting amounts within totals and consistent positive voting claims (up to eight decimal places).</p>';return;}
-   const card=(title,value,pass,status)=>'<div style="border:1px solid currentColor;border-radius:.5em;padding:.7em"><strong>'+title+'</strong><div style="font-size:1.6em;font-weight:700">'+value.toFixed(3).replace(/\.?0+$/,'')+'%</div><p style="margin:0;color:'+(pass?'#15803d':'#b91c1c')+'">'+status+'</p></div>';
-   output.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6em">'+card('Majority in number',r.head,r.headPass,r.waived?'Dispensed with':r.headPass?'Satisfied':'Not satisfied')+card('Majority in value',r.value,r.valuePass,r.valuePass?'Satisfied':'Not satisfied')+'</div><p style="font-weight:700;color:'+(r.passed?'#15803d':'#b91c1c')+'">'+(r.passed?'✓ Voting requirements satisfied':'✗ Voting requirements not satisfied')+'</p><p class="readerMeta">Thresholds evaluated using exact ratios, not rounded displayed percentages.</p>';
-  };
-  root.addEventListener('input',update);root.addEventListener('change',update);
-  root.querySelector('[data-scheme-reset]').onclick=resetStudyInputs(root,[output],update);update();
- });
-}
-
-
-const SCHEME_EXAMPLES={abstention19:[['8','2','2','6.9','1.1','2']],abstention20:[['5','5','4','7.5','2.5','3']],multi21:[['4','2','1','8','2','1'],['8','2','2','5.4','2.6','2'],['3','3','0','4.5','0.5','0']],multi22:[['6','2','2','9','3','4'],['4','6','3','8','2','2'],['7','1','2','5.6','2.4','1']],cram:[['8','2','0','9','1','0'],['6','2','0','5','3','0']]};
-function evaluateSchemeClass(r,waived=false){
- const count=x=>{const value=String(window.SILENUMBERS?.raw(x)??x).trim();return /^\d{1,12}$/.test(value)?BigInt(value):null;};
- const money=x=>{const m=String(window.SILENUMBERS?.raw(x)??x).trim().match(/^(\d{1,15})(?:\.(\d{1,8}))?$/);return m?BigInt(m[1]+(m[2]||'').padEnd(8,'0')):null;};
- if(!Array.isArray(r)||r.length!==6)return null;
- const [y,n,a,yv,nv,av]=r.map((x,i)=>i<3?count(x):money(x));
- if([y,n,a,yv,nv,av].some(x=>x===null)||y+n===0n||yv+nv===0n||(y===0n)!==(yv===0n)||(n===0n)!==(nv===0n)||(a===0n)!==(av===0n))return null;
- const pct=(x,z)=>Number(x*100000n/z)/1000;
- const headPass=waived||y>n,valuePass=yv>=3n*nv;
- return {head:pct(y,y+n),value:pct(yv,yv+nv),headPass,valuePass,passed:headPass&&valuePass,waived,y,n,a,yv,nv,av};
-}
-function schemeClassHTML(kind){
- const examples=SCHEME_EXAMPLES[kind];if(!examples)return '';
- return '<div class="conceptCard" data-scheme-class-tool="'+kind+'"><h3>'+(kind==='cram'?'Cram-down preliminary voting calculator':examples.length>1?'Multi-class voting calculator':'Voting calculator — abstentions')+'</h3><p>Use admitted voting debt in millions. Abstentions are automatically excluded.</p>'+examples.map((r,i)=>'<section data-scheme-class="'+i+'" style="border:1px solid currentColor;border-radius:8px;padding:12px;margin:12px 0"><h4>Class '+String.fromCharCode(65+i)+'</h4><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><strong>Position</strong><strong>Creditors</strong><strong>Debt ($m)</strong>'+['In favour','Against','Abstained'].map((l,j)=>'<span>'+l+'</span>'+[j,j+3].map(k=>'<input aria-label="'+l+' '+(k<3?'count':'debt')+'" data-calculator-number data-scheme-cell="'+k+'" inputmode="'+(k<3?'numeric':'decimal')+'" type="text" value="'+r[k]+'" style="width:100%;min-width:0;padding:8px;box-sizing:border-box">').join('')).join('')+'</div>'+(kind==='cram'?'':'<label style="display:block;margin:12px 0"><input type="checkbox" data-class-waive '+(kind==='multi22'&&i===1?'checked':'')+'> Court fully dispenses with headcount (no substitute condition)</label>')+'<div data-class-result aria-live="polite"></div></section>').join('')+'<div data-class-overall role="status"></div><button type="button" data-class-reset class="secondaryButton">Reset</button> <button type="button" data-tool-example class="secondaryButton">Load worked example</button><p>Exact ratios determine outcomes. Displayed percentages truncated to three decimals. Voting results do not establish sanction, fairness or legal effectiveness.</p></div>';
-}
-function bindSchemeClasses(){
- document.querySelectorAll('[data-scheme-class-tool]').forEach(root=>{
- if(root.dataset.bound)return;root.dataset.bound='1';const kind=root.dataset.schemeClassTool,groups=Array.from(root.querySelectorAll('[data-scheme-class]'));
- const field=(g,k)=>g.querySelector('[data-scheme-cell="'+k+'"]');const pct=x=>x.toFixed(3).replace(/\.?0+$/,'')+'%';const debt=x=>{const t=x.toString().padStart(9,'0');const f=t.slice(-8).replace(/0+$/,'');return t.slice(0,-8)+(f?'.'+f:'');};const status=(ok,t)=>'<strong style="color:'+(ok?'#15803d':'#b91c1c')+'">'+t+'</strong>';
- const update=()=>{const rs=groups.map(g=>{const r=evaluateSchemeClass(Array.from({length:6},(_,k)=>field(g,k).value),!!g.querySelector('[data-class-waive]')?.checked);g.querySelector('[data-class-result]').innerHTML=r?'<p>Voting creditors: '+String(r.y+r.n)+'; voting debt: $'+debt(r.yv+r.nv)+'m; excluded abstainers: '+String(r.a)+' / $'+debt(r.av)+'m'+'</p><p>Number: '+pct(r.head)+' — '+status(r.headPass,r.waived?'Dispensed with':r.headPass?'Pass':'Fail')+' · Value: '+pct(r.value)+' — '+status(r.valuePass,r.valuePass?'Pass':'Fail')+'</p><p>'+status(r.passed,r.passed?'Class passes':'Class fails')+'</p>':'<p>Invalid or inconsistent voting figures.</p>';return r;});
- const out=root.querySelector('[data-class-overall]');if(rs.some(r=>!r)){out.textContent='Correct invalid inputs.';return;}const passed=rs.filter(r=>r.passed).length;out.innerHTML='<p>'+passed+'/'+rs.length+' classes pass. '+status(passed===rs.length,passed===rs.length?'Ordinary voting requirements satisfied':'Ordinary voting requirements not satisfied')+'</p>';
- if(kind==='cram'){const t=rs.reduce((s,r)=>({y:s.y+r.y,n:s.n+r.n,yv:s.yv+r.yv,nv:s.nv+r.nv}),{y:0n,n:0n,yv:0n,nv:0n});const p=(x,z)=>pct(Number(x*100000n/z)/1000);const ok=passed>0&&passed<rs.length&&t.y>t.n&&t.yv>=3n*t.nv;out.innerHTML+='<p>Aggregate number: '+p(t.y,t.y+t.n)+'; aggregate value: '+p(t.yv,t.yv+t.nv)+'</p><p>'+status(ok,ok?'Preliminary s 70 voting conditions met':'Preliminary s 70 voting conditions not met')+'</p><p>Additional statutory requirements, including fairness and Court approval, must be assessed separately. Assumes no headcount dispensation.</p>';}
- };root.addEventListener('input',update);root.addEventListener('change',update);root.querySelector('[data-class-reset]').onclick=resetStudyInputs(root,Array.from(root.querySelectorAll('[data-class-result],[data-class-overall]')),update);update();
- });
-}
-function schemeStagesHTML(){return '<div class="conceptCard" data-scheme-stages><h3>Vote, Court, Lodge simulator</h3><label>Number support (%) <input data-stage-number type="number" min="0" max="100" step="1" value="40"></label><label>Value support (%) <input data-stage-value type="number" min="0" max="100" step="1" value="80"></label><label><input data-stage-waive type="checkbox" checked> Full headcount dispensation</label><label><input data-stage-court type="checkbox"> Court sanctions</label><label><input data-stage-lodge type="checkbox"> Order lodged</label><p data-stage-result role="status"></p><button data-stage-reset type="button" class="secondaryButton">Reset</button> <button type="button" data-tool-example class="secondaryButton">Load worked example</button><p>Simplified ordinary single-class illustration, assuming all other conditions are met.</p></div>';}
-function bindSchemeStages(){document.querySelectorAll('[data-scheme-stages]').forEach(root=>{if(root.dataset.bound)return;root.dataset.bound='1';const f=k=>root.querySelector('[data-stage-'+k+']');const update=()=>{const n=Number(f('number').value),v=Number(f('value').value);const valid=f('number').value!==''&&f('value').value!==''&&Number.isFinite(n)&&Number.isFinite(v)&&n>=0&&n<=100&&v>=0&&v<=100;const pass=valid&&(f('waive').checked||n>50)&&v>=75;if(!pass)f('court').checked=false;f('court').disabled=!pass;if(!f('court').checked)f('lodge').checked=false;f('lodge').disabled=!pass||!f('court').checked;f('result').textContent=!valid?'Invalid percentages':!pass?'Voting stage fails':!f('court').checked?'Voting passes — awaiting Court sanction':!f('lodge').checked?'Court sanction obtained — awaiting lodgment':'Voting, sanction and lodgment stages completed';};root.addEventListener('input',update);root.addEventListener('change',update);const reset=resetStudyInputs(root,[f('result')],update);f('reset').onclick=()=>{reset();f('court').disabled=true;f('lodge').disabled=true;};update();});}
-
-const SCHEME_MASTER=[["What is a scheme?","CA s 210",["A scheme changes legal rights through a statutory compromise or arrangement. It can be used by solvent or distressed companies, including arrangements with creditors, members or holders of units of shares. A properly effective creditor scheme can bind dissenters in the affected classes.","ABC owes $10m and has $4m of assets. A proposal to repay $6m over five years may offer better recovery than liquidation, assuming equal priorities and ignoring costs. Recovery is not guaranteed."],{"headers":["Existing debt","Possible restructuring"],"rows":[["$10m due","$6m over five years"],["Interest","Reduction"],["Debt","Debt-to-equity swap"],["Original terms","Instalments or extensions"]]}],["Statutory framework","CA ss 210–211; IRDA Part 5",["CA s 210 governs convening, votes, sanction and binding effect; s 211 governs explanatory statements. IRDA Part 5 applies to creditor schemes and supplements the ordinary framework."],{"headers":["Provision","Purpose"],"rows":[["CA 210(1)–(2)","Convening"],["CA 210(3AA), (3AB)","Binding effect, voting, sanction"],["CA 210(4)–(5)","Conditions and lodgment"],["CA 210(10)","Restraint of proceedings"],["CA 211","Disclosure"],["IRDA 63–66","Scope, moratoria, disposition"],["IRDA 67–69","Rescue financing, proofs, re-vote"],["IRDA 70–72","Cram-down, pre-pack, review"]]}],["Whole process","UT Singapore Services [2025] SGCA 17; TT International [2012] 2 SLR 213",["Three principal court-supervised stages: convening, voting, sanction. Lodgment follows sanction. Moratorium and rescue funding are optional, not mandatory steps."],{"flow":["Assess finances and negotiate proposal","Consider moratorium and rescue financing","Apply for convening order","Constitute classes and disclose terms; adjudicate voting claims","Vote independently by class","If ordinary approval fails: renegotiate, re-vote or consider s 70","Seek Court sanction","Lodge order","Implement effective scheme"]}],["Prepare the proposal","CA s 210",["Identify creditors, cash flows, proposed terms, likely alternative recovery and funding. Existing management ordinarily stays in control, unlike judicial management. A scheme can modify terms rather than simply write off debt."],{"headers":["Question","Example"],"rows":[["What can creditors recover?","Compare realistic scheme and liquidation outcomes"],["When is payment due?","Five-year repayment"],["How financed?","Operational cash flow or rescue financing"]]}],["Moratorium protection","CA s 210(10); IRDA ss 64–66",["Temporary protection is not forgiveness. CA s 210(10) restrains further proceedings by Court order; IRDA s 64 provides broader specified restraints, subject to statutory conditions and exceptions. It may restrict winding-up, proceedings, receivership, security enforcement and repossession.","The s 64 automatic period, where applicable, ends at the earlier of 30 days after application or Court decision. A decision on day 12 ends automatic protection then; a later Court order may provide additional protection. Seek extension of an existing order before expiry. Related-company protection under s 65 requires its own conditions and order; it does not automatically spread across a group. Section 66 addresses disposition restrictions."],{"flow":["Eligible application","Automatic protection where statutory conditions met","Earlier of Court decision or day 30","Separate Court order may continue protection"]}],["Rescue financing","IRDA s 67",["A new lender may be reluctant to finance a distressed company. The Court can grant qualifying financing priority or security, including in appropriate circumstances affecting existing secured interests, subject to statutory safeguards. Not every lender automatically receives super priority."],{"flow":["New lender provides qualifying rescue finance","Company seeks specified Court protection","Court assesses statutory conditions","Priority or security granted if ordered"]}],["Convening stage","CA s 210(1)–(2)",["First application seeks permission to summon meetings, not sanction. In a winding up the liquidator may apply; otherwise the company or eligible creditor/member/holder of units may apply. Court directs meeting arrangements and class issues."],{"headers":["Convening","Sanction"],"rows":[["Permission to hold meeting","Approval of proposed arrangement"],["Before vote","After vote in ordinary route"]]}],["Creditor classification","UT Singapore Services Pte Ltd v Goh Thien Phong [2025] SGCA 17",["Compare legal rights before and under the proposed scheme: are they sufficiently similar to consult together? Different amounts or commercial interests alone do not establish separate classes. Secured, unsecured and subordinated rights may differ materially; classification depends on facts. Wrong classification can affect jurisdiction to sanction."],{"headers":["Example","Approach"],"rows":[["Two suppliers, different debt amounts","Not automatically separate"],["Secured vs unsecured","Examine enforcement and scheme rights"],["Different treatment","Consider whether rights prevent meaningful consultation"]]}],["Disclosure and proofs of debt","CA s 211; IRDA s 68",["Send the required explanatory statement with the meeting notice, describing effects and material director interests, including relevant differential effects. Give creditors enough information to assess terms and alternatives. Proofs of debt establish claims for voting; adjudication can differ from the claimed amount."],{"flow":["Claim $1m","Submit proof and supporting documents","Chair adjudicates voting entitlement","Example: $800,000 admitted for voting"]}],["Voting and abstentions","CA s 210(3AB)(a)–(b)",["Number: yes divided by yes plus no, more than 50% unless Court orders otherwise. Value: supporting admitted voting debt divided by total admitted voting debt, at least 75%. Count those actually voting in person or by proxy, excluding abstentions. Exact 50% fails; exact 75% passes."],{"headers":["Number","Value","Ordinary result"],"rows":[["Pass","Pass","Pass"],["Pass","Fail","Fail"],["Fail","Pass","Fail"],["Fail","Fail","Fail"]]},{"calculator":"abstention19"}],["Court dispensation","CA s 210(3AB)(a)",["Court may order otherwise as to headcount; read the precise order. Full dispensation without a substitute requirement: 40% number, 80% value passes applicable voting tests; 90% number, 70% value fails. Dispensation applies to the specified class, not all classes automatically."],{"calculator":"multi22"}],["Court sanction","CA s 210(3AB)(c), (4)",["Passing the vote does not compel sanction. Court examines statutory compliance, class constitution, representation, disclosure and fairness; it can impose just alterations or conditions. Example: a secret side payment may undermine fairness despite overwhelming support."],{"flow":["Voting thresholds passed","Court independently examines scheme","Sanction (possibly with conditions) or refusal"]}],["Lodgment and effectiveness","CA s 210(5)",["Vote on 1 December, sanction on 5 December, lodge on 8 December: the order has no effect until lodged. Once lodged it takes effect from lodgment or an earlier date specified in the order. VCL: Vote, Court, Lodge."],{"calculator":"stages"}],["Failed classes and cross-class cram-down","IRDA ss 69–70",["If a relevant class fails, ordinary approval fails. Consider renegotiation, Court-ordered re-vote (s 69), or a separate s 70 application. Section 69 permits Court directions on classes, admitted debts and vote weight. Section 70 requires two or more classes, at least one supporting and at least one dissenting class, aggregate majority in number and at least 75% in voting value, no unfair discrimination, and fair-and-equitable treatment of dissenting classes; Court approval is essential. Fairness includes the most likely alternative recovery and statutory priority safeguards. A creditor applicant requires Court permission.","Example: A supports 8/10 and $9m/$10m; B supports 6/8 and $5m/$8m. B fails ordinary value. Aggregate 14/18 in number and value = 77.78%, so preliminary voting conditions are met, not automatic sanction."],{"calculator":"cram"}],["Pre-packaged scheme","IRDA s 71; Re DSG Asia Holdings [2021] SGHC 209",["The Court may sanction without an ordinary creditors' meeting if statutory requirements are satisfied, including evidence that the applicable majorities would have approved and required disclosure and notices. Pre-packaged does not mean pre-approved."],{"flow":["Negotiate proposal","Give statutory disclosures and notices","Demonstrate notional voting approval","Apply for Court sanction","Lodge order"]}],["Implementation and review","IRDA s 72",["Implement repayment, share issuance or other terms; a scheme manager may be appointed under the scheme. Court may review relevant acts, omissions or decisions and clarify terms on appropriate application. Approval does not guarantee successful business rescue."]],["Compare restructuring mechanisms","CA s 210; IRDA",["Scheme, judicial management and liquidation serve different purposes and can overlap. A judicial manager may pursue a scheme."],{"headers":["Feature","Scheme","JM","Liquidation"],"rows":[["Purpose","Restructure rights","Statutory rescue or realisation","Wind up and distribute"],["Control","Ordinary management","Judicial manager","Liquidator"],["Voting","Scheme thresholds","Separate proposal framework","No equivalent scheme vote"],["Survival","Possible","Possible","Ordinarily dissolution"]]}],["Examiner traps","High-yield checklist",["Check each misconception before marking it mastered."],{"checks":["Insolvency compulsory? No.","Proposal itself gives automatic protection? No.","Automatic moratorium always 30 days? No; earlier decision.","Group companies automatically protected? No.","Classification based solely on debt amount? No; legal rights.","All attending creditors count? No; actual votes.","50% headcount passes? No.","75% value fails? No.","Either test sufficient? No.","Headcount waiver removes value? No.","Aggregate classes in ordinary route? No.","Aggregate thresholds guarantee cram-down? No.","Vote automatically effective? No.","Sanction alone sufficient? No; lodge.","Pre-pack needs no support? No.","Rescue priority automatic? No."]}],["Exam decision tree","Ordinary, cram-down or pre-pack?",["First identify the legal mechanism. Never use aggregate voting percentages as the ordinary class approval test."],{"flow":["Identify mechanism: CA 210 / IRDA 70 / IRDA 71","Identify relevant classes","Check precise Court order on headcount","Exclude abstentions and use admitted voting debts","Compute number and value separately","Assess each class","If dissent: consider s 70 only if invoked","Check sanction","Check lodgment"]}],["One-minute memory card","Final rapid reference",["NUMBER >50%; VALUE ≥75%; PRESENT AND VOTING; EVERY CLASS BOTH APPLICABLE TESTS; WAIVE NUMBER NOT VALUE; RIGHTS NOT MERELY INTERESTS; VCL = Vote, Court, Lodge.","Automatic moratorium: up to 30 days, subject to conditions. CA 210 ordinary scheme, CA 211 disclosure, IRDA 64–65 protection, 67 rescue finance, 68 proofs, 69 re-vote, 70 cram-down, 71 pre-pack, 72 review. Prioritise conceptual voting and effectiveness, then abstentions, classes, moratoria and alternatives."]]];
-
-function schemeMasterBody(x){
- if(typeof x==='string')return '<p>'+esc(x)+'</p>';
- if(x.headers)return '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>'+x.headers.map(h=>'<th style="padding:8px;text-align:left;border-bottom:1px solid currentColor">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+x.rows.map(r=>'<tr>'+r.map(v=>'<td style="padding:8px;vertical-align:top;border-bottom:1px solid #999">'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
- if(x.flow)return '<div role="group" aria-label="Process diagram">'+x.flow.map((v,i)=>(i?'<div style="text-align:center">↓</div>':'')+'<div style="border:1px solid currentColor;border-radius:8px;padding:12px;text-align:center">'+esc(v)+'</div>').join('')+'</div>';
- if(x.calculator==='stages')return schemeStagesHTML();
- if(x.calculator)return schemeClassHTML(x.calculator);
- if(x.checks)return x.checks.map((v,i)=>'<label style="display:block;padding:8px"><input type="checkbox" data-master-check="'+i+'"> '+esc(v)+'</label>').join('')+'<p data-master-count aria-live="polite">0 / '+x.checks.length+' reviewed</p>';
- return '';
-}
-function renderSchemeMaster(){
- const body=SCHEME_MASTER.map((ch,i)=>'<details class="conceptCard" '+(i===0?'open':'')+'><summary style="font-size:1.15em;font-weight:bold;padding:12px">'+(i+1)+'. '+esc(ch[0])+'</summary><div style="padding:12px"><p class="readerMeta">'+esc(ch[1])+'</p>'+ch.slice(2).flat().map(schemeMasterBody).join('')+'</div></details>').join('');
- return '<h2>Schemes of arrangement — complete masterclass</h2><p>20 chapters, original revision material. Expand one chapter at a time. Statutory sources: Companies Act 1967 ss 210–211; IRDA 2018 Part 5. Revision summary; statutory text and SILE prescribed legislative cut-off should be checked against permitted materials. Use only permitted exam materials.</p><p><button type="button" data-master-expand>Expand all</button> <button type="button" data-master-collapse>Collapse all</button></p><div data-master-chapters>'+body+'</div><p>Official sources (internet needed only to open links): <a href="https://sso.agc.gov.sg/Act/CoA1967?ProvIds=P17-">Companies Act</a> · <a href="https://sso.agc.gov.sg/Act/IRDA2018?ProvIds=P15-">IRDA</a> · UT Singapore Services [2025] SGCA 17.</p>';
-}
-function bindSchemeMaster(){const root=document.querySelector('[data-master-chapters]');if(!root)return;const boxes=Array.from(root.querySelectorAll('[data-master-check]'));let saved=[];try{saved=JSON.parse(localStorage.getItem('sile_scheme_master_checks')||'[]');}catch(e){}boxes.forEach(b=>b.checked=saved.includes(b.dataset.masterCheck));const update=()=>{const selected=boxes.filter(b=>b.checked).map(b=>b.dataset.masterCheck);const out=root.querySelector('[data-master-count]');if(out)out.textContent=selected.length+' / '+boxes.length+' reviewed';try{localStorage.setItem('sile_scheme_master_checks',JSON.stringify(selected));}catch(e){}};root.addEventListener('change',update);document.querySelector('[data-master-expand]').onclick=()=>root.querySelectorAll('details').forEach(d=>d.open=true);document.querySelector('[data-master-collapse]').onclick=()=>root.querySelectorAll('details').forEach(d=>d.open=false);update();}
-
-
-/* Offline tutor calculators, revision v40. No network calls or external dependencies.
-   Illustrative legal tests only; each output states assumptions. */
-const TUTOR_CALC={
- lodgment:{title:'Scheme effective date',f:[['vote','Vote date','date','2026-12-01'],['court','Sanction date','date','2026-12-03'],['lodge','Lodgment date (blank if not lodged)','date','2026-12-06'],['earlier','Earlier date specified by Court (optional)','date','']],note:'CA s 210(5). Assumes valid votes, sanction and specified earlier date.'},
- moratorium:{title:'Automatic scheme moratorium',f:[['file','Current filing','date','2026-12-01'],['decision','Court decision (optional)','date',''],['previous','Earlier automatic benefit date (optional)','date',''],['qualify','All other s 64(8) requirements met','check',true]],note:'Illustrates s 64(8)–(9), not discretionary Court orders. Dates assume whole-day intervals; check precise statutory timing.'},
- admiralty:{title:'Action in rem gateway checker',f:[['claim','Qualifying s 3 claim','check',true],['liable','Relevant person liable in personam','check',true],['then','Required owner / charterer / possession / control at accrual','check',true],['ship','Vessel sought','select','offending',['offending','sister']],['owner','Relevant person beneficial owner of all shares at action','check',true],['demise','Relevant person demise charterer at action','check',false],['lien','Qualifying maritime lien on this ship','check',false]],note:'HCAJA s 4(3)–(4). Not an arrest authorisation; other gateways, procedure and timing may apply.'},
- admiraltyPriority:{title:'Admiralty priorities waterfall',f:[['sale','Sale proceeds','number',1500000],['cost','Arrest and sale costs','number',50000],['wage','Qualifying maritime wage liens','number',150000],['mortgage','Mortgage','number',1000000],['charter','Ordinary charter claim','number',500000],['supplies','Equal-ranked ordinary supplies claim','number',85000]],note:'Simplified ordinary priority order for the stated classes. Actual priorities, costs and competing liens can differ.'},
- demand:{title:'Statutory demand threshold and period',f:[['regime','Regime','select','personal',['personal','corporate']],['debt','Debt presently due (S$)','number',15000],['served','Valid service date','date','2026-11-10'],['asof','Assessment date','date','2026-12-07'],['complied','Demand complied with','check',false],['challenge','Application to set aside (personal)','check',false]],note:'IRDA ss 125(2)(a), 311–312. Assumes other prerequisites; does not determine filing deadline, dispute or final order.'},
- crossclaim:{title:'Genuine substantial cross-claim',f:[['debt','Undisputed petition debt','number',250000],['cross','Cross-claim amount','number',350000],['genuine','Cross-claim genuine and substantial','check',true]],note:'Metalform: Court discretion; no automatic set-off or mandatory dismissal.'},
- cashflow:{title:'Cash-flow insolvency illustration',f:[['cash','Cash','number',200000],['receipts','Realistically collectible receivables within period','number',300000],['realise','Other realisable assets','number',0],['fund','Net available new funding / operating cash','number',0],['immediate','Immediate debts','number',800000],['later','Other debts due within assessment period','number',1000000]],note:'Sun Electric: cash-flow test is sensitive to payment dates and funding. Aggregate shortfall is illustrative, not conclusive. Do not double count funds.'},
- windingStages:{title:'Winding-up stages and permission',f:[['stage','Current stage','select','application',['none','application','provisional liquidator','order']],['stay','Court restraint / stay already granted','check',false],['permission','Court permission obtained','check',false]],note:'IRDA ss 126,129,133. Simplified ordinary court winding up; other restrictions may apply.'},
- lookback:{title:'Antecedent transaction timing',f:[['ref','Relevant date under s 217','date','2026-12-01'],['type','Transaction category','select','connected preference',['undervalue','connected preference','unconnected preference']],['tx','Transaction date','date','2024-08-15'],['start','Qualifying moratorium start (optional)','date',''],['end','Qualifying moratorium end (optional)','date','']],note:'IRDA s 226(1),(5)–(6). Single qualifying moratorium overlap with ordinary period only; no substantive avoidance determination. Exact boundary/timing and multiple overlaps require separate review.'},
- bankruptcyJurisdiction:{title:'Individual bankruptcy jurisdiction',f:[['dom','Domiciled in Singapore','check',false],['property','Property in Singapore','check',false],['ordinary','Ordinarily resident in preceding year','check',true],['residence','Place of residence in preceding year','check',false],['business','Carried on business in preceding year','check',false]],note:'s 310(1) only; remaining bankruptcy conditions not assessed.'},
- bankruptRestrictions:{title:'Undischarged bankrupt restrictions',f:[['action','Activity','select','travel',['travel','ordinary litigation','personal injury / matrimonial','credit','trustee']],['amount','Credit amount (S$)','number',1000],['permission','Applicable prior permission / sanction obtained','check',false],['disclosed','Bankruptcy status disclosed to lender','check',false],['notice','Applicable advance notification complied with','check',false]],note:'IRDA ss 400–401,412. Assumes base statutory credit threshold and ordinary statutory exceptions. Verify notice rules and any higher prescribed threshold.'},
- drs:{title:'DRS preliminary screening',f:[['bank','Qualifying unsecured bank debt','number',80000],['card','Credit card debt','number',30000],['other','Other qualifying debt','number',20000],['file','Bankruptcy application filed','check',true],['income','Regular income / ability to repay','check',true],['history','Disqualifying history','check',false],['business','Disqualifying sole proprietor / partner status','check',false],['suitable','OA found suitable','check',false]],note:'Illustrative screening, not automatic entitlement. Aggregate relevant statutory debts; plan approval, statutory eligibility and suitability remain separate.'},
- recognition:{title:'Cross-border recognition and relief',f:[['foreign','Qualifying foreign proceeding','check',true],['requirements','Other recognition requirements met','check',true],['comi','COMI in proceeding jurisdiction','check',true],['est','Establishment there','check',true],['policy','Applicable public policy objection','check',false],['stage','Recognition stage','select','recognised',['pending','recognised']],['request','Representative requests relief','check',true],['need','Applicable necessity / urgency established','check',true],['protect','Creditors adequately protected','check',true]],note:'Third Schedule Arts 6,17,19–22,30. Pending relief is provisional, subject to statutory limits; coordination matters.'},
- connection:{title:'Foreign company substantial connection',f:[['comi','COMI in Singapore','check',false],['business','Business / place of business in Singapore','check',true],['registered','Registered foreign company','check',false],['assets','Substantial Singapore assets','check',false],['law','Relevant Singapore governing law','check',true],['court','Submission to Singapore jurisdiction','check',false]],note:'s 246(3) factors are indicative, not an arithmetic eligibility score. Court determines substantial connection.'},
- waterfall:{title:'Liquidation distribution waterfall',f:[['sale','Available unencumbered assets','number',100000],['cost','Liquidator expenses','number',20000],['applicant','Applicant costs','number',10000],['wage','Qualifying wages','number',30000],['a','Ordinary creditor A','number',80000],['b','Ordinary creditor B','number',120000]],note:'s 203 simplified categories. Assumes no other preferential or secured claims; amounts within statutory limits.'},
- setoff:{title:'Insolvency set-off',f:[['claim','Company owes individual creditor','number',240000],['debt','Individual owes company','number',90000],['separate','Separate company owes company','number',50000],['relative','Company owes relative','number',30000],['eligible','Qualifying personal dealings satisfy mutuality, timing and exclusions','check',true]],note:'s 219. Net proof only. [2026] SGCA 28 [147],[156]: commencement date generally filing; indexed amended CS1 differs. Check exam cut-off.'}
-};
-function tutorCalcFields(kind,qno){
- const spec=TUTOR_CALC[kind];if(!spec)return [];
- const f=spec.f.map(x=>x.slice());
- const seed=(key,value)=>{const row=f.find(x=>x[0]===key);if(row)row[3]=value;};
- if(kind==='demand'&&[39,40].includes(Number(qno))){seed('regime','corporate');seed('debt',Number(qno)===40?3000:15001);seed('served','2026-11-02');}
- if(kind==='lodgment'&&Number(qno)===25){seed('vote','2026-12-03');seed('court','2026-12-06');seed('lodge','2026-12-07');seed('earlier','2026-12-02');}
- if(kind==='moratorium'&&Number(qno)===27)seed('previous','2026-03-15');
- if(kind==='lookback'){
- const cases={45:['2026-06-01','connected preference','2024-05-01','2026-01-01','2026-03-01'],46:['2026-12-01','connected preference','2024-08-15','2026-06-01','2026-09-01'],47:['2026-12-01','undervalue','2024-01-15','',''],48:['2026-12-01','connected preference','2025-06-15','',''],49:['2026-10-01','connected preference','2024-08-15','','']};const v=cases[qno];if(v)['ref','type','tx','start','end'].forEach((k,i)=>seed(k,v[i]));
- }
- if(kind==='recognition'&&Number(qno)===57)seed('comi',false);
- if(kind==='admiralty'&&Number(qno)===37)seed('ship','sister');
- return f;
-}
-function evaluateTutorCalc(kind,v){
- const day=86400000, date=s=>s&&/^\d{4}-\d{2}-\d{2}$/.test(s)?Date.parse(s+'T00:00:00Z'):NaN;
- const iso=t=>new Date(t).toISOString().slice(0,10);
- const m=n=>Number(n).toLocaleString('en-SG',{style:'currency',currency:'SGD',minimumFractionDigits:2,maximumFractionDigits:2});
- const yes=b=>b?'Yes':'No';
- const backYears=(t,n)=>{const x=new Date(t), month=x.getUTCMonth(),d=x.getUTCDate();x.setUTCDate(1);x.setUTCFullYear(x.getUTCFullYear()-n);x.setUTCMonth(month);const last=new Date(Date.UTC(x.getUTCFullYear(),month+1,0)).getUTCDate();x.setUTCDate(Math.min(d,last));return +x;};
- const moneyKeys=TUTOR_CALC[kind].f.filter(f=>f[2]==='number').map(f=>f[0]);
- if(moneyKeys.some(k=>v[k]===''||!Number.isFinite(Number(v[k]))||Number(v[k])<0))return ['Enter valid non-negative amounts.'];
- const n=k=>Number(v[k]);
- switch(kind){
- case 'lodgment':{const vote=date(v.vote),court=date(v.court),lodge=date(v.lodge),earlier=date(v.earlier);if(!Number.isFinite(vote)||!Number.isFinite(court)||court<vote)return ['Enter chronological vote and sanction dates.'];if(!v.lodge)return ['No effect yet: order not lodged.'];if(!Number.isFinite(lodge)||lodge<court||(v.earlier&&(!Number.isFinite(earlier)||earlier>lodge)))return ['Check lodgment and specified earlier date.'];return ['Order lodged: '+iso(lodge),'Effective date: '+iso(v.earlier?earlier:lodge)];}
- case 'moratorium':{const f=date(v.file),p=date(v.previous),d=date(v.decision);if(!Number.isFinite(f)||(v.previous&&(!Number.isFinite(p)||p>=f))||(v.decision&&(!Number.isFinite(d)||d<f)))return ['Check date order.'];const repeat=v.previous&&p>=backYears(f,1);if(!v.qualify||repeat)return ['Fresh automatic protection not established.','Court-ordered relief is a separate question.'];return ['Automatic protection illustrated from '+iso(f),'Ordinary endpoint: '+iso(Math.min(f+30*day,v.decision?d:Infinity))];}
- case 'admiralty':return [v.lien?'Maritime-lien route may be available under s 4(3).':v.claim&&v.liable&&v.then&&(v.owner||(v.ship==='offending'&&v.demise))?'Illustrated s 4(4) gateway satisfied.':'Illustrated s 4(4) gateway not established.','Sister ship requires beneficial ownership of all shares at action.'];
- case 'admiraltyPriority':
- case 'waterfall':{let pool=n('sale');const pay=k=>{const p=Math.min(pool,n(k));pool-=p;return p;};const cost=pay('cost');const second=kind==='waterfall'?pay('applicant'):0;const wages=pay('wage');const mort=kind==='admiraltyPriority'?pay('mortgage'):0;const ak=kind==='waterfall'?'a':'charter',bk=kind==='waterfall'?'b':'supplies';const total=n(ak)+n(bk),rate=total?Math.min(1,pool/total):0;return ['Costs: '+m(cost),...(kind==='waterfall'?['Applicant: '+m(second)]:[]),'Wages: '+m(wages),...(kind==='admiraltyPriority'?['Mortgage: '+m(mort)]:[]),'Ordinary pool: '+m(pool),'Recovery: '+(total?(rate*100).toFixed(2)+'%':'N/A'),(kind==='waterfall'?'Creditor A':'Charter claim')+': '+m(n(ak)*rate),(kind==='waterfall'?'Creditor B':'Supply claim')+': '+m(n(bk)*rate),'Residual surplus: '+m(Math.max(0,pool-total))];}
- case 'demand':{const s=date(v.served),a=date(v.asof);if(!Number.isFinite(s)||!Number.isFinite(a)||a<s)return ['Check chronological dates.'];const days=(a-s)/day,amount=v.regime==='personal'?n('debt')>=15000:n('debt')>15000;return ['Debt threshold satisfied: '+yes(amount),'Elapsed calendar days: '+days,'Illustrated ordinary demand conditions: '+(amount&&days>=21&&!v.complied&&(v.regime!=='personal'||!v.challenge)?'Satisfied':'Not satisfied')];}
- case 'crossclaim':return ['Cross-claim less petition debt: '+m(n('cross')-n('debt')),v.genuine&&n('cross')>=n('debt')?'Genuine substantial cross-claim may justify stay or dismissal.':'Illustrated equal-or-exceed cross-claim route not established.'];
- case 'cashflow':{const liquid=n('cash')+n('receipts')+n('realise')+n('fund'),due=n('immediate')+n('later');return ['Immediate cash gap (cash only): '+m(Math.max(0,n('immediate')-n('cash'))),'Illustrated available resources: '+m(liquid),'Debts due within period: '+m(due),'Aggregate shortfall: '+m(Math.max(0,due-liquid)),liquid<due?'Shortfall supports possible inability to pay.':'No aggregate shortfall; timing may still matter.'];}
- case 'windingStages':return [v.stage==='none'?'No winding-up application/order in this illustration.':v.stage==='application'?(v.stay?'Court restraint applies; check terms.':'Filing alone does not trigger s 133; discretionary restraint may be sought.'):(v.permission?'Court permission indicated; check terms.':'Ordinary proceedings require Court permission under s 133.'),'Deemed commencement ordinarily filing under s 126(2), subject to s 126(1).'];
- case 'lookback':{const r=date(v.ref),tx=date(v.tx);if(!Number.isFinite(r)||!Number.isFinite(tx)||tx>r)return ['Check reference and transaction dates.'];const years=v.type==='undervalue'?3:v.type==='connected preference'?2:1;const base=backYears(r,years);let overlap=0;if(v.start||v.end){const a=date(v.start),b=date(v.end);if(!Number.isFinite(a)||!Number.isFinite(b)||b<a)return ['Enter both qualifying moratorium dates in order.'];overlap=Math.max(0,Math.min(b,r)-Math.max(a,base));}const extended=base-overlap;return ['Ordinary cutoff: '+iso(base),'Qualifying overlap: '+overlap/day+' days','Illustrated extended cutoff: '+iso(extended),'Timing: '+(tx>=extended?'Within illustrated period':'Outside illustrated period')];}
- case 'bankruptcyJurisdiction':return [v.dom||v.property||v.ordinary||v.residence||v.business?'At least one listed jurisdictional ground indicated.':'No listed jurisdictional ground established.'];
- case 'bankruptRestrictions':{const ok=v.action==='credit'?n('amount')<1000||v.disclosed:v.action==='personal injury / matrimonial'?v.notice:v.permission;return ['Illustrated requirement: '+(ok?'Satisfied':'Not satisfied'),v.action==='credit'?'Disclosure to lender at $1,000 or more.':v.action==='trustee'?'Applicable Court permission.':v.action==='personal injury / matrimonial'?'Check statutory notification exception.':'Prior permission / sanction required.'];}
- case 'drs':{const total=n('bank')+n('card')+n('other'),pass=total<=150000&&v.file&&v.income&&!v.history&&!v.business;return ['Aggregate qualifying debt: '+m(total),'Debt ceiling met: '+yes(total<=150000),pass?(v.suitable?'Illustrated screening and suitability indicated; formal approval still needed.':'Potential candidate; OA assessment needed.'):'One or more illustrated screening requirements not met.',...(pass?['Full-principal 60-month illustration: '+m(total/60)+' / month']:[])];}
- case 'recognition':{if(!v.foreign||!v.requirements)return ['Recognition prerequisites not established.'];if(v.policy)return ['Recognition may be refused on applicable public policy grounds.'];const type=v.comi?'main':v.est?'non-main':'neither';const disc=v.request&&v.need&&v.protect;return ['Classification: '+type,v.stage==='pending'?'Article 19 provisional relief: '+(disc?'May be granted':'Illustrated conditions not met'):'Article 20 automatic relief: '+yes(type==='main'),...(v.stage==='recognised'?['Article 21 discretionary relief: '+(type!=='neither'&&disc?'May be granted':'Illustrated conditions not met')]:[])];}
- case 'connection':{const names=TUTOR_CALC.connection.f.filter(x=>v[x[0]]).map(x=>x[1]);return [names.length?'Evidence supporting substantial connection: '+names.join('; '):'No listed factors selected.','Court determines whether connection is substantial; count alone is not decisive.'];}
- case 'setoff':{const offset=v.eligible?Math.min(n('claim'),n('debt')):0;return ['Qualifying offset: '+m(offset),'Net personal proof: '+m(n('claim')-offset),'Remaining personal debt: '+m(n('debt')-offset),'Excluded separate-company debt: '+m(n('separate')),'Excluded relative claim: '+m(n('relative'))];}
- default:return ['Calculator unavailable.'];
- }
-}
-function extraTutorHTML(kind,qno){
- const spec=TUTOR_CALC[kind];if(!spec)return '';
- const fields=tutorCalcFields(kind,qno);
- const inputs=fields.map(([k,label,type,value,choices])=>{
- const attr=' data-extra-field="'+esc(k)+'"';
- if(type==='check')return '<label style="display:block;margin:.7em 0"><input type="checkbox"'+attr+(value?' checked':'')+'> '+esc(label)+'</label>';
- if(type==='select')return '<label style="display:block;margin:.7em 0">'+esc(label)+'<select'+attr+' style="display:block;width:100%;font:inherit;padding:.55em">'+'<option value="">Choose…</option>'+choices.map(ch=>'<option value="'+esc(ch)+'"'+(ch===value?' selected':'')+'>'+esc(ch)+'</option>').join('')+'</select></label>';
- return '<label style="display:block;margin:.7em 0">' +esc(label)+'<input type="'+(type==='number'?'text':type)+'"'+attr+' value="'+esc(type==='number'?window.SILENUMBERS?.format(value)??String(value):String(value))+'"'+(type==='number'?' data-calculator-number inputmode="decimal"':'')+' style="display:block;width:100%;font:inherit;padding:.55em;box-sizing:border-box"></label>';
- }).join('');
- return '<section class="readSection" data-extra-tutor="'+esc(kind)+'" data-extra-qno="'+esc(String(qno||''))+'"><h3>'+esc(spec.title)+'</h3>'+inputs+'<div data-extra-result aria-live="polite" style="border:1px solid currentColor;border-radius:.5em;padding:.8em;margin:.8em 0"></div><button type="button" class="secondaryButton" data-extra-reset>Reset</button> <button type="button" data-tool-example class="secondaryButton">Load worked example</button><p class="readerMeta">'+esc(spec.note)+'</p></section>';
-}
-function bindExtraTutor(){
- document.querySelectorAll('[data-extra-tutor]').forEach(root=>{
- if(root.dataset.extraBound)return;root.dataset.extraBound='1';
- const kind=root.dataset.extraTutor,fields=tutorCalcFields(kind,root.dataset.extraQno);
- const el=k=>root.querySelector('[data-extra-field="'+k+'"]');
- const update=()=>{if(fields.some(([k,,type])=>type!=='check'&&el(k).value==='')){root.querySelector('[data-extra-result]').textContent='Enter the remaining fields to see a result.';return;}try{const values=Object.fromEntries(fields.map(([k,,type])=>[k,type==='check'?el(k).checked:type==='number'?window.SILENUMBERS?.raw(el(k).value)??el(k).value:el(k).value]));const lines=evaluateTutorCalc(kind,values);root.querySelector('[data-extra-result]').innerHTML=lines.map(line=>'<p style="margin:.4em 0;overflow-wrap:anywhere">'+esc(line)+'</p>').join('');}catch(err){root.querySelector('[data-extra-result]').textContent='Check entered values.';}};
- root.addEventListener('input',update);root.addEventListener('change',update);
- root.querySelector('[data-extra-reset]').onclick=resetStudyInputs(root,[root.querySelector('[data-extra-result]')],update);update();
- });
-}
-
 function tutorInline(value){
  return esc(value).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/`([^`\n]+)`/g,'<code>$1</code>');
 }
@@ -596,10 +394,6 @@ function tutorBlocks(value,q){
  return asList(Array.isArray(value)?value:[value]).filter(x=>x!=null&&x!=='').map(x=>{
   if(typeof x==='string')return tutorParagraphs(x).map(p=>'<p class="coachingParagraph">'+tutorInline(p)+'</p>').join('');
   if(x&&Array.isArray(x.headers)&&Array.isArray(x.rows))return '<div class="coachingTable"><table><thead><tr>'+x.headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+x.rows.map(row=>'<tr>'+row.map(cell=>'<td>'+tutorInline(cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
-  if(x&&x.calculator==='schemeVoting')return schemeVotingHTML();
-  if(x&&x.calculator==='stages')return schemeStagesHTML();
-  if(x&&Object.prototype.hasOwnProperty.call(TUTOR_CALC,x.calculator))return extraTutorHTML(x.calculator,q.qno);
-  if(x&&Object.prototype.hasOwnProperty.call(SCHEME_EXAMPLES,x.calculator))return schemeClassHTML(x.calculator);
   if(x&&Array.isArray(x.flow))return '<ol class="coachingFlow" aria-label="Legal process flowchart">'+x.flow.map(node=>'<li>'+tutorInline(node)+'</li>').join('')+'</ol>';
   if(x&&typeof x.figure==='string'){
    const [caption,...steps]=x.figure.split(/\s*→\s*/);
@@ -668,10 +462,6 @@ function tutorReview(q,perOption){
  const body=v=>asList(Array.isArray(v)?v:[v]).filter(x=>x!=null&&x!=='').map(x=>{
   if(typeof x==='string')return x.split(/\n\s*\n/).map(p=>'<p>'+esc(p)+'</p>').join('');
   if(x&&Array.isArray(x.headers)&&Array.isArray(x.rows))return '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>'+x.headers.map(h=>'<th style="padding:.65em;text-align:left;border-bottom:1px solid #999">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+x.rows.map(row=>'<tr>'+row.map(cell=>'<td style="padding:.65em;vertical-align:top;border-bottom:1px solid #ddd">'+esc(cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
-  if(x&&x.calculator==='schemeVoting')return schemeVotingHTML();
-  if(x&&x.calculator==='stages')return schemeStagesHTML();
-  if(x&&Object.prototype.hasOwnProperty.call(TUTOR_CALC,x.calculator))return extraTutorHTML(x.calculator,q.qno);
-  if(x&&Object.prototype.hasOwnProperty.call(SCHEME_EXAMPLES,x.calculator))return schemeClassHTML(x.calculator);
   if(x&&Array.isArray(x.flow))return '<div role="group" aria-label="Legal process flowchart" style="display:grid;gap:.4em;justify-items:stretch;margin:1em 0">'+x.flow.map((node,i)=>(i?'<div aria-hidden="true" style="text-align:center;font-size:1.35em">↓</div>':'')+'<div style="padding:.8em;border:1px solid currentColor;border-radius:.55em;text-align:center;line-height:1.5">'+esc(node)+'</div>').join('')+'</div>';
   if(x&&Array.isArray(x.steps))return '<ol class="bulletList">'+x.steps.map(step=>'<li style="margin:.65em 0">'+esc(step)+'</li>').join('')+'</ol>';
   return '';
@@ -839,7 +629,7 @@ function openQuestion(q){
   }catch(err){feedback.textContent='Could not save this attempt: '+err.message;submit.disabled=false;}
  };
 }
-function openRule(r){enterFocus();setScreen('<div class="reader">'+focusHeader()+'<div class="readerMeta">Rule - '+esc(r.topic||'')+'</div><h1 class="pageTitle">'+esc(r.title||r.id||'Rule')+'</h1>'+(listingLayout(r.rule)||section('Core rule',r.rule,'rule'))+section('When it applies',r.when,'')+section('Triggers',r.triggers,'')+section('Exception',r.exception,'')+section('Deadline',r.deadline,'')+section('Procedure',r.procedure,'')+section('Exam trap',r.trap,'trap')+section('Source',r.source,'')+section('Verification note',r.verify,'warning')+section('Detail',r.detail,'')+'</div>');bindBack()}
+function openRule(r){enterFocus();setScreen('<div class="reader">'+focusHeader()+'<div class="readerMeta">Rule - '+esc(r.topic||'')+'</div><h1 class="pageTitle">'+esc(r.title||r.id||'Rule')+'</h1>'+section('Core rule',r.rule,'rule')+section('When it applies',r.when,'')+section('Triggers',r.triggers,'')+section('Exception',r.exception,'')+section('Deadline',r.deadline,'')+section('Procedure',r.procedure,'')+section('Exam trap',r.trap,'trap')+section('Source',r.source,'')+section('Verification note',r.verify,'warning')+section('Detail',r.detail,'')+'</div>');bindBack()}
 function openDeadline(d){enterFocus();setScreen('<div class="reader">'+focusHeader()+'<div class="readerMeta">Deadline - '+esc(d.topic||'')+'</div><h1 class="pageTitle">'+esc(d.action||d.title||'Deadline')+'</h1>'+section('Deadline',d.deadline,'rule')+section('Starts from',d.start,'')+section('Exception',d.exception,'')+section('Consequence',d.consequence,'trap')+section('Source',d.source,'')+'</div>');bindBack()}
 function openProcedure(p){
  enterFocus();
@@ -868,10 +658,6 @@ function openLesson(topicId){
 }
 function renderToolsContent(s){return window.SILETOOLS?.catalog(s.code)||'<p>Tools unavailable.</p>';}
 const SUBJECT_TOOL_GUIDES={
- BF:"Loan facilities, contract clauses, default, security and rights issues",
- CG:"Board and committee composition, governance compliance and interested-person transactions",
- ICR:"Scheme votes, statutory demands, winding up, bankruptcy and creditor payouts",
- ADM:"Identify shipping claims, check ship arrest and split sale proceeds",
  IP:"Trade mark renewal, non-use and patent dates",
  MA:"Purchase price, share transfers and takeover deadlines",
  COMP:"Market shares, merger concentration and competitive effects",
@@ -994,7 +780,11 @@ function paperTwoStudyParts(input){
   dataset.subjects=subjects;
   if(Array.isArray(dataset.meta?.papers))dataset.meta={...dataset.meta,papers:dataset.meta.papers.filter(item=>item.n===2)};
   if(Array.isArray(dataset.verifiedStudyClaims))dataset.verifiedStudyClaims=dataset.verifiedStudyClaims.filter(item=>studyId(item.questionId||item.topicId));
-  if(dataset.simulationToolExamples)dataset.simulationToolExamples={};
+  if(dataset.simulationToolExamples){
+   // Keep worked examples for Paper 2 tools; drop examples for tools outside the Paper 2 scope.
+   const keep=new Set(window.SILESIM?.paperTwoToolIds?.()||[]);
+   dataset.simulationToolExamples=Object.fromEntries(Object.entries(dataset.simulationToolExamples).filter(([id])=>keep.has(id)));
+  }
  }
  if(embeddedPractice!==undefined&&!Array.isArray(embeddedPractice?.questions))throw new Error('Choose a SILE original practice pack.');
  const pack=embeddedPractice??{format:PRACTICE_FORMAT,questions:originalPractice};

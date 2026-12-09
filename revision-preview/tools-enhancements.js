@@ -5,17 +5,9 @@ const APPROVED_PACKAGES={"97d949d80568e493712be5e016d43b49877146a25512854d2bf7be
 const STORE_KEY="sile_private_tools_2026_11_08";
 let loaded=false, testResult=null, current=null, answers={};
 const toolSearch=new Map();
-const superseded={
- "BF-FACILITY":"facility","BF-NEGATIVE-PLEDGE":"negativePledge","BF-DEFAULT":"defaultRemedies",
- "BF-CHARGE":"chargePool","BF-CLAUSE":"clauseFinder","CG-COMPLY":"governanceCompliance",
- "CG-COMMITTEE":"committees","CG-DISCLOSE":"disclosure703",
- "ICR-SCHEME-CLASSES":"schemeClasses","ICR-JM-PURPOSE":"judicialEligibility","ICR-JM-STAY":"judicialStay",
- "ICR-SD":"demand","ICR-SETOFF":"setoff","ICR-CLAWBACK":"lookback","TAX-SST-RESULT":"shareholdingCarryForward"
-};
-const privateQuestionRefs={
- "CG-LEAD-ID":[95,96],"CG-RPT":[97],"CG-QUARTERLY":[97,98],"CG-IPT-AGG":[99,102],
- "CG-ASSOC30":[100],"CG-IPT-TEST":[99,101,102,104,105],"CG-LEASE916":[104,105]
-};
+// No Paper 2 private tool is currently superseded by a built-in tool.
+const superseded={};
+const privateQuestionRefs={};
 const privateLabel=x=>x.title||x.short||x.head;
 const privateTerms=x=>toolSearchTerms([privateLabel(x),x.what,x.desc,x.detect,...(privateQuestionRefs[x.id]||[]).map(n=>"Q"+n)].join(" "));
 function privateCard(x){
@@ -102,10 +94,6 @@ function picker(){
  f.click();
 }
 const privateGroups={
- BF:[["Listing and IPO","MBQT SPREAD DIST CATPROMO"],["Prospectus and investor eligibility","PROSEX AI PROSPECTUS"],["After listing","MORAT FLOAT BLACKOUT"]],
- CG:[["Related-party and associate tests","IPT ASSOC30 IPT-TEST"],["Director independence","ID9 ID3FY INDEP"],["Disclosure and reporting deadlines","RPT DISCLOSE"]],
- ICR:[["Scheme votes and protection","SCHEME"],["Statutory demands and winding up","SD WINDUP"],["Recoveries and creditor payouts","CLAWBACK SETOFF AVOID"],["Personal bankruptcy","DRS"]],
- ADM:[["Identify the shipping claim","CLAIM LIEN"],["Can the ship be arrested or released?","GATEWAY BM5 SISTER SECURITY"]],
  IP:[["Trade mark term and challenges","TMTERM TMNONUSE TMROUTE"],["Patent and copyright dates","PATTERM PATCLAIMS CRTERM"]],
  MA:[["Takeover route, price and acceptance","AMBIT MGO PRICE ACCEPT ROUTE CONCERT"],["Takeover timetable and scheme votes","R22 SCHEME"]],
  COMP:[["Which competition rule or merger threshold applies?","MERGER WHICH"],["Financial penalties","PENALTY CAP"]],
@@ -113,7 +101,7 @@ const privateGroups={
 };
 function catalog(code){
  const available=loaded?[...window.CALCS,...window.DTOOLS].filter(x=>x.code===code&&!Object.hasOwn(superseded,x.id)):[];
- const simulation=["BF","CG","ICR","ADM","IP","MA","COMP","TAX"].includes(code)&&window.SILESIM?window.SILESIM.catalog(code):"";
+ const simulation=["IP","MA","COMP","TAX"].includes(code)&&window.SILESIM?window.SILESIM.catalog(code):"";
  const finder='<section class="readSection toolFinder" data-tool-finder="'+E(code)+'"><h2>Find the right tool</h2>'+
   '<label class="findLabel" for="toolFinderQuery">Type the words in your question</label><input id="toolFinderQuery" type="search" autocomplete="off" placeholder="Search facts, legal issues or calculator names">'+
   '<button type="button" id="resetToolFinder" class="secondaryButton" aria-label="Reset tool search">Reset</button>'+
