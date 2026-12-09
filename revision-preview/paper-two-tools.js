@@ -59,6 +59,17 @@
           "Before the ordinary anniversary. Check grant, maintenance and any other facts affecting enforceability."]];
     }
 
+    function calendarMonths(t,n){
+      const d=new Date(t), day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n);
+      const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
+      d.setUTCDate(Math.min(day,last));return +d;
+    }
+    function claimsDeadline(v){
+      const f=date(v.filed,"filing date"), p=v.priority?date(v.priority,"priority date"):null;
+      if(p!==null&&p>f)throw Error("Priority cannot follow filing.");
+      const a=calendarMonths(p===null?f:p,12), b=calendarMonths(f,2);
+      return [["Claims filing deadline",plusDays(p===null?a:Math.max(a,b),0)],["12-month date",plusDays(a,0)],["Two months after filing",p===null?"Not applicable without declared priority.":plusDays(b,0)],["Rule",p===null?"Twelve months from filing.":"Later of twelve months from declared priority and two months from filing."],["Warning","Failure to file claims in time may result in abandonment. Check applicable procedural adjustments."]];
+    }
     function concentration(v) {
       const a = pct(v,"first"), b = pct(v,"second");
       if (!a || !b) throw new Error("Enter a positive market share for each merging supplier.");
@@ -115,6 +126,7 @@
     }
 
     const newTools = {
+      patentClaimsDeadline:spec(ip,"Patent claims filing deadline",/claims deadline|filing without claims|provisional application|12 months.*priority|two months.*filing/i,"Calculate the deadline to supply claims after obtaining a filing date without them.",[dateField("filed","Filing date","2026-01-15"),dateField("priority","Declared priority date (optional)","2025-03-15",true)],claimsDeadline,"Do not confuse the claims filing deadline with patent duration, infringement or the priority claiming period.","Patents Act s 26(12)(a); Patents Rules and IPOS filing guidance."),
       markDates:withTutor(spec(ip,"Trade mark renewal and non-use dates",/\b(?:trade[ -]?mark (?:renewal|duration|expiry|non[ -]?use)|mark registration|initial non[ -]?use|non[ -]?use)\b/i,
         "A registered mark has two different clocks. The ordinary ten-year term is counted from filing. The first five-year non-use period begins after actual completion of registration.",
         [dateField("filed","Application filed","2020-06-15"),dateField("complete","Registration procedure completed","2021-02-10"),
