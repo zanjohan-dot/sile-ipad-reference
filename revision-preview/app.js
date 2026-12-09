@@ -250,7 +250,7 @@ function answerClassification(q){
   else if(status==='DERIVED')out+='<span class="badge derived">DERIVED - NOT OFFICIAL</span>';
   else if(status==='PRACTICE')out+='<span class="badge neutral">ORIGINAL PRACTICE KEY</span>';
   else if(status==='EXCLUDED')out+='<span class="badge unresolved">EXCLUDED</span>';
-  else if(status.includes('UNRESOLVED'))out+='<span class="badge unresolved">UNRESOLVED - NOT SCORED</span>';
+  else if(status.includes('UNRESOLVED'))out+='<span class="badge unresolved">PROVISIONAL · UNRESOLVED - NOT SCORED</span>';
   return out;
 }
 function answerProvenance(q){
@@ -425,16 +425,17 @@ function coachedReview(q,{rapid,answer,answerNotes,toolActions,source}){
  const sections=coaching.sections||[];
  const examLayout=coaching.layout==='exam-a-j';
  const hasToolSection=sections.some(item=>/interactive|calculator|simulator|decision tool/i.test(item.title));
+ const optionLetter=examLayout?(sections.find(item=>/option/i.test(item.title))?.letters?.[0]||'F'):'E';
  const sectionBody=sections.map(item=>{
   const letters=String(item.letters);
   const content=tutorBlocks(item.blocks,q);
   const feedback=!examLayout&&letters.includes('F')?'<p>Use the feedback above to compare the chosen option with the recorded analysis.</p>':'';
-  const actions=(hasToolSection?/interactive|calculator|simulator|decision tool/i.test(item.title):letters.includes('D'))?toolActions:'';
+  const actions=(hasToolSection?/interactive|calculator|simulator|decision tool/i.test(item.title):/how to use the tool/i.test(item.title)||(!sections.some(x=>/how to use the tool/i.test(x.title))&&letters.includes('D')))?toolActions:'';
   return '<section class="readSection coachingSection" id="coaching-'+esc(letters[0])+'">'+
    '<h3>'+esc(letters.length>1?letters[0]+'–'+letters.at(-1):letters)+'. '+esc(item.title)+'</h3>'+
-   content+feedback+(letters.includes(examLayout?'F':'E')?options:'')+actions+'</section>';
+   content+feedback+(letters[0]===optionLetter&&!/alternative/i.test(item.title)?options:'')+actions+'</section>';
  }).join('');
- const jumps=examLayout?[['D','Legal rule'],['E','Application'],['F','Options']]:[['C','Legal rule'],['D','Application'],['E','Options']];
+ const jumps=examLayout?[['D','Legal rule'],['E','Application'],[optionLetter,'Options']]:[['C','Legal rule'],['D','Application'],['E','Options']];
  const destinations=jumps.flatMap(([letter,label])=>{
   const item=sections.find(section=>section.letters.includes(letter));
   return item?['<a href="#coaching-'+esc(item.letters[0])+'">'+esc(label)+'</a>']:[];
@@ -447,10 +448,11 @@ function coachedReview(q,{rapid,answer,answerNotes,toolActions,source}){
  const legal=questionDetails('Legal authority and course sources',
   section('Authority',q.authority)+section('Course material',q.course_material)+section('Contact Session guidance',q.cs_guidance)+section('Answer basis',q.answer_basis)+source,'legalAuthority');
  return '<div id="questionReasoningStart" tabindex="-1" class="answerCoaching">'+
-  '<section class="readSection coachingLead" id="plainExplanation"><h2>'+(examLayout?"B. Layman explanation":"In plain English")+'</h2>'+tutorBlocks(coaching.plain,q)+terms+'</section>'+
-  '<section class="readSection coachingMark" id="tutorMark"><h2>'+(examLayout?"A. Direct answer":"Answer and feedback")+'</h2><p><strong>'+esc(examLayout&&q.ipSourceReview20261209?.conclusion?q.ipSourceReview20261209.conclusion:answer)+'</strong></p>'+
+  (examLayout?'<section class="readSection coachingMark" id="tutorMark"><h2>'+(examLayout?"A. Direct answer":"Answer and feedback")+'</h2><p><strong>'+esc(examLayout&&(q.answerConclusion||q.ipSourceReview20261209?.conclusion)?(q.answerConclusion||q.ipSourceReview20261209.conclusion):answer)+'</strong></p>'+
   '<div class="provenanceStrip">'+answerClassification(q)+'</div>'+sourceKey+answerNotes+
-  '<p id="tutorResult" role="status"></p><p id="tutorMistake" class="coachingParagraph"></p></section>'+
+  '<p id="tutorResult" role="status"></p><p id="tutorMistake" class="coachingParagraph"></p></section>'+'<section class="readSection coachingLead" id="plainExplanation"><h2>'+(examLayout?"B. Layman explanation":"In plain English")+'</h2>'+tutorBlocks(coaching.plain,q)+terms+'</section>':'<section class="readSection coachingLead" id="plainExplanation"><h2>'+(examLayout?"B. Layman explanation":"In plain English")+'</h2>'+tutorBlocks(coaching.plain,q)+terms+'</section>'+'<section class="readSection coachingMark" id="tutorMark"><h2>'+(examLayout?"A. Direct answer":"Answer and feedback")+'</h2><p><strong>'+esc(examLayout&&(q.answerConclusion||q.ipSourceReview20261209?.conclusion)?(q.answerConclusion||q.ipSourceReview20261209.conclusion):answer)+'</strong></p>'+
+  '<div class="provenanceStrip">'+answerClassification(q)+'</div>'+sourceKey+answerNotes+
+  '<p id="tutorResult" role="status"></p><p id="tutorMistake" class="coachingParagraph"></p></section>')+
   notes+'<details class="readSection questionDetails fullCoaching" id="fullCoaching" open'+
   '><summary>Full A–J explanation and every option</summary>'+navigation+sectionBody+
   '</details>'+historical+legal+'</div>';
