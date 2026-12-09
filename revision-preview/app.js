@@ -295,12 +295,35 @@ function enterFocus(){previousView={subject,activeTab};document.body.classList.a
 function exitFocus(){document.body.classList.remove('focusMode');renderSubjects();updateContext();renderSubjectDashboard()}
 function focusHeader(){return '<div class="focusHeader"><button id="backBtn" class="backButton"><- Back</button></div>'}
 function bindBack(){$('#backBtn').onclick=exitFocus}
+function listingLayout(value){
+ const raw=String(value);
+ // Only render structured comparisons when all required statements occur in the supplied text.
+ if(!/Main\s*board/i.test(raw)||!/Catalist/i.test(raw)||!/S\$10m(?:illion)?\b/i.test(raw)||!/S\$150m(?:illion)?\b/i.test(raw)||!/S\$300m(?:illion)?\b/i.test(raw))return '';
+ const split=raw.search(/\bCatalist\s*:/i);if(split<0)return '';
+ const main=raw.slice(0,split),cat=raw.slice(split);
+ const tests=main.match(/(?:Profits Criteria 1:\s*)?(pre-tax profit[^;|]+?3[- ](?:year|yr)[^;|.)]*)(?:[;|])/i);
+ const second=main.match(/(?:Profits Criteria 2:\s*)?(profitable[^;|]+?S\$150m(?:illion)?)(?:[;|])/i);
+ const third=main.match(/(?:Market Capitalisation Criteria:\s*)?((?:operating|op\.) revenue[^;|]+?S\$300m(?:illion)?)/i);
+ if(!tests||!second||!third)return '';
+ const card=(n,amount,label,body)=>'<div style="border:1px solid var(--line);border-radius:10px;padding:14px"><div style="font-size:.85em;font-weight:700">TEST '+n+' — '+esc(label)+'</div><div style="font-size:1.5em;font-weight:800;color:#216b50;margin:5px 0">'+esc(amount)+'</div><div>'+readableInline(body)+'</div></div>';
+ const rows=[];
+ if(/primary AND secondary listings/i.test(main)&&/primary listings only/i.test(cat))rows.push(['Listing type','Primary and secondary','Primary only']);
+ if(/no minimum earnings|no earnings\/track record\/cap test/i.test(cat))rows.push(['Financial entry','One of the three tests','No minimum earnings']);
+ if(/no minimum earnings, operational track record or capitalisation|no earnings\/track record\/cap test/i.test(cat)){rows.push(['Track record','Depends on test','No minimum']);rows.push(['Market capitalisation','Depends on test','No minimum']);}
+ if(/sponsor/i.test(cat))rows.push(['Assessment','Financial admission tests','Sponsor-supervised']);
+ const table=rows.length?'<h3>Key differences</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr>'+['Criteria','Mainboard','Catalist'].map(x=>'<th style="text-align:left;padding:9px;border-bottom:2px solid var(--line)">'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((x,i)=>'<td style="vertical-align:top;padding:9px;border-bottom:1px solid var(--line);overflow-wrap:anywhere">'+(i===0?'<strong>'+esc(x)+'</strong>':esc(x))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'';
+ return '<div style="display:grid;gap:12px">'+table+'<h3 style="margin:8px 0 0">Mainboard — meet ONE of these tests</h3>'+card(1,'S$10 million','Profit',tests[1])+card(2,'S$150 million','Profit and market capitalisation',second[1])+card(3,'S$300 million','Market capitalisation',third[1])+'<div style="border:1px solid var(--line);border-radius:10px;padding:14px"><h3 style="margin:0 0 8px">Catalist</h3>'+readableBody(cat.replace(/^Catalist\s*:\s*/i,''),'Catalist')+'</div><details><summary style="font-weight:700;padding:8px 0">Complete original study rule</summary>'+readableBody(raw,'Original study text')+'</details></div>';
+}
+function structuredPointBody(body){
+ const parts=readableParts(body).flatMap(p=>p.split(/(?<=\|)\s+|(?<=→)\s+/u));
+ return '<div style="display:grid;gap:8px">'+parts.map((p,i)=>'<div style="display:flex;gap:10px;align-items:baseline;line-height:1.55"><span aria-hidden="true" style="font-weight:700;color:#24608a;flex:none">'+(body.includes('→')?i+1+'.':'•')+'</span><span style="min-width:0;overflow-wrap:anywhere">'+readableInline(p)+'</span></div>').join('')+'</div>';
+}
 function memoryPoint(point,index){
  const raw=String(point), match=raw.match(/^([^:\n]{2,65}):\s*(.+)$/s);
  const heading=match?match[1]:'Key point '+(index+1), body=match?match[2]:raw;
  const parts=readableParts(body).flatMap(p=>p.split(/(?<=\|)\s+|(?<=→)\s+/u));
  return '<section style="border:1px solid var(--line);border-left:4px solid #24608a;border-radius:8px;padding:14px;min-width:0"><h4 style="margin:0 0 9px;font-size:1.04em">'+esc(heading)+'</h4>'+
- parts.map(p=>'<div style="margin:0 0 8px;line-height:1.55;overflow-wrap:anywhere">'+readableInline(p)+'</div>').join('')+'</section>';
+ (listingLayout(raw)||structuredPointBody(body))+'</section>';
 }
 function readableParts(value){
  const text=String(value);
@@ -814,7 +837,7 @@ function openQuestion(q){
   }catch(err){feedback.textContent='Could not save this attempt: '+err.message;submit.disabled=false;}
  };
 }
-function openRule(r){enterFocus();setScreen('<div class="reader">'+focusHeader()+'<div class="readerMeta">Rule - '+esc(r.topic||'')+'</div><h1 class="pageTitle">'+esc(r.title||r.id||'Rule')+'</h1>'+section('Core rule',r.rule,'rule')+section('When it applies',r.when,'')+section('Triggers',r.triggers,'')+section('Exception',r.exception,'')+section('Deadline',r.deadline,'')+section('Procedure',r.procedure,'')+section('Exam trap',r.trap,'trap')+section('Source',r.source,'')+section('Verification note',r.verify,'warning')+section('Detail',r.detail,'')+'</div>');bindBack()}
+function openRule(r){enterFocus();setScreen('<div class="reader">'+focusHeader()+'<div class="readerMeta">Rule - '+esc(r.topic||'')+'</div><h1 class="pageTitle">'+esc(r.title||r.id||'Rule')+'</h1>'+(listingLayout(r.rule)||section('Core rule',r.rule,'rule'))+section('When it applies',r.when,'')+section('Triggers',r.triggers,'')+section('Exception',r.exception,'')+section('Deadline',r.deadline,'')+section('Procedure',r.procedure,'')+section('Exam trap',r.trap,'trap')+section('Source',r.source,'')+section('Verification note',r.verify,'warning')+section('Detail',r.detail,'')+'</div>');bindBack()}
 function openDeadline(d){enterFocus();setScreen('<div class="reader">'+focusHeader()+'<div class="readerMeta">Deadline - '+esc(d.topic||'')+'</div><h1 class="pageTitle">'+esc(d.action||d.title||'Deadline')+'</h1>'+section('Deadline',d.deadline,'rule')+section('Starts from',d.start,'')+section('Exception',d.exception,'')+section('Consequence',d.consequence,'trap')+section('Source',d.source,'')+'</div>');bindBack()}
 function openProcedure(p){
  enterFocus();
