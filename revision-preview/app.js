@@ -295,7 +295,29 @@ function enterFocus(){previousView={subject,activeTab};document.body.classList.a
 function exitFocus(){document.body.classList.remove('focusMode');renderSubjects();updateContext();renderSubjectDashboard()}
 function focusHeader(){return '<div class="focusHeader"><button id="backBtn" class="backButton"><- Back</button></div>'}
 function bindBack(){$('#backBtn').onclick=exitFocus}
-function section(title,content,cls){if(content==null||content===''||(Array.isArray(content)&&!content.length))return'';let body=Array.isArray(content)?'<ul class="bulletList">'+content.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(content)+'</p>';return '<section class="readSection '+(cls||'')+'"><h2>'+esc(title)+'</h2>'+body+'</section>'}
+function readableParts(value){
+ const text=String(value);
+ // Split only at existing punctuation or line breaks; retain every word and qualifier.
+ const parts=[];let start=0,depth=0;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];if(c==='(')depth++;else if(c===')')depth=Math.max(0,depth-1);
+  const rest=text.slice(i+1);
+  const boundary=c==='\n'||(c===';'&&(depth===0||/^\s*(?:Profits Criteria|Market Capitalisation Criteria)/i.test(rest)))||(c==='.'&&depth===0&&/^\s+[A-Z]/.test(rest)&&!/\b(?:Mr|Mrs|Ms|Dr|No|Art|Reg|Ltd|Pte|Ch|Vol|Para|U|S|v|e\.g|i\.e)$/i.test(text.slice(start,i)));
+  if(boundary){const part=text.slice(start,i+1).trim();if(part)parts.push(part);start=i+1;}
+ }
+ const tail=text.slice(start).trim();if(tail)parts.push(tail);return parts;
+}
+function readableInline(value){
+ return esc(value).replace(/(?:S\$|\$)\s*\d[\d,.]*(?:\s*(?:million|billion|thousand|m|bn|k)\b)?|\b\d+(?:\s*[-–]\s*\d+)?[\s-]*(?:years?|months?|weeks?|days?|hours?|%)\b|\b(?:ANY ONE|ONE|ONLY|NO|MUST|AND|OR|NOT)\b/g,m=>'<strong>'+m+'</strong>');
+}
+function readableBody(content,title){
+ const values=Array.isArray(content)?content:[content];
+ if(/^(Source|Verification note|Related questions)$/i.test(title))return Array.isArray(content)?'<ul class="bulletList">'+values.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(content)+'</p>';
+ const parts=values.flatMap(v=>readableParts(v));
+ if(parts.length<2)return '<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+readableInline(parts[0]||'')+'</p>';
+ return '<ul class="bulletList" style="padding-left:1.25em;margin:0;line-height:1.55">'+parts.map(p=>'<li style="margin:0 0 .65em;overflow-wrap:anywhere;white-space:pre-wrap">'+readableInline(p)+'</li>').join('')+'</ul>';
+}
+function section(title,content,cls){if(content==null||content===''||(Array.isArray(content)&&!content.length))return'';return '<section class="readSection '+(cls||'')+'"><h2>'+esc(title)+'</h2>'+readableBody(content,title)+'</section>'}
 
 function questionDetails(label,body,id){
  return '<details class="readSection questionDetails"'+(id?' id="'+id+'"':'')+'><summary>'+label+'</summary>'+
