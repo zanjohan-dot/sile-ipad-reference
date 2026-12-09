@@ -215,9 +215,10 @@ function questionTeaching(q){
  for(const key of Object.keys(q)){
   const value=q[key];
   if(!value||typeof value!=="object"||!Array.isArray(value.sections)&&!Array.isArray(value.terms))continue;
+  out.push(value.plain);
   for(const section of value.sections||[])out.push(section.title,...(section.blocks||[]));
   for(const term of value.terms||[])out.push(term.term,term.plain);
-  for(const option of Object.values(value.options||{}))out.push(option.reason);
+  for(const option of Object.values(value.options||{}))if(option&&typeof option==="object"){out.push(option.reason);for(const detail of option.statementDetails||[]){if(typeof detail==="string")out.push(detail);else if(detail&&typeof detail==="object")out.push(...Object.values(detail));}}
  }
  return out.map(text).filter(Boolean);
 }
