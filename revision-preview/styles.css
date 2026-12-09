@@ -531,3 +531,6 @@ body.questionMode .screen {
 .coachingSection {scroll-margin-top:.8rem;}
 .coachingJumps {display:flex;flex-wrap:wrap;gap:.55rem;margin:.65rem 0 1rem;}
 .coachingJumps a {display:inline-flex;align-items:center;min-height:44px;padding:.4rem .8rem;border:1px solid currentColor;border-radius:.55rem;}
+.toolFinal { border: 2px solid #155c37; border-radius: 8px; padding: .4em .8em; }
+.toolFinalValue { font-size: 1.15em; font-weight: 700; }
+.toolGuide h2 { margin-top: .6em; }
