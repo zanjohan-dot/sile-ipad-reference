@@ -251,12 +251,16 @@ function answerClassification(q){
   else if(status==='PRACTICE')out+='<span class="badge neutral">ORIGINAL PRACTICE KEY</span>';
   else if(status==='EXCLUDED')out+='<span class="badge unresolved">EXCLUDED</span>';
   else if(status.includes('UNRESOLVED'))out+='<span class="badge unresolved">PROVISIONAL · UNRESOLVED - NOT SCORED</span>';
+  const psc=q.primarySourceCheck20261209;
+  if(psc&&/^Provisional|^Unresolved/i.test(psc.status||'')&&!status.includes('UNRESOLVED'))out+='<span class="badge unresolved">PROVISIONAL - SEE ALTERNATIVE READINGS</span>';
+  else if(psc&&psc.status==='Answer verified')out+='<span class="badge official">VERIFIED AGAINST SILE MATERIALS</span>';
   return out;
 }
 function answerProvenance(q){
   let out='';
-  if(String(q.answer_basis||'').includes('SOURCE CONFLICT')||String(q.notes||'').includes('SOURCE CONFLICT'))out+='<span class="badge conflict">SOURCE CONFLICT</span>';
-  if(q.confidence)out+='<span class="badge neutral">Confidence: '+esc(q.confidence)+'</span>';
+  const psc=q.primarySourceCheck20261209,verified=psc&&psc.status==='Answer verified';
+  if(String(q.answer_basis||'').includes('SOURCE CONFLICT')||String(q.notes||'').includes('SOURCE CONFLICT'))out+=verified?'<span class="badge neutral">EARLIER SOURCE CONFLICT - RESOLVED 9 DEC</span>':'<span class="badge conflict">SOURCE CONFLICT</span>';
+  if(q.confidence&&!psc)out+='<span class="badge neutral">Confidence: '+esc(q.confidence)+'</span>';
   return out;
 }
 
@@ -489,7 +493,7 @@ function openQuestion(q){
  const key='<section class="questionKey"><h2>Recorded answer</h2><p>'+esc(answer)+'</p><div class="provenanceStrip">'+answerClassification(q)+'</div></section>';
  const secondary=answerProvenance(q);
  const answerNotes=secondary?'<div class="questionAnswerNotes">'+secondary+'</div>':'';
- const warning=(status==='DERIVED'?'<p class="questionAudit"><strong>Derived answer subject to audit.</strong> The 8 November bank has yet to be reconciled with the later review. Check the original material.</p>':'');
+ const psc=q.primarySourceCheck20261209;const warning=psc?(psc.status==='Answer verified'?'<p class="questionAudit"><strong>Verified against SILE materials ('+esc(psc.checkedOn||'')+').</strong> '+esc((psc.sources||[]).join('; '))+'</p>':'<p class="questionAudit"><strong>Provisional.</strong> '+esc(psc.finding||'The SILE materials do not settle this answer; see the alternative readings.')+'</p>'):(status==='DERIVED'?'<p class="questionAudit"><strong>Derived answer subject to audit.</strong> The 8 November bank has yet to be reconciled with the later review. Check the original material.</p>':'');
  const source=section('Source attribution',q.source||[q.sitting,q.course_material].filter(Boolean));
  const explanation='<div id="questionReasoningStart" tabindex="-1">'+section('Rule tested',q.tested_rule,'rule')+section('Exam trap',q.trap,'trap')+
   reasoningSection(q.explanation)+
