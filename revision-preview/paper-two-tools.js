@@ -96,7 +96,7 @@
           combined>=2000?(topThree>=7000?"Indicator met: combined share is 20% to under 40% and the three largest firms after the merger hold 70% or more (CR3).":
           "Indicator not met: combined share is 20% to under 40%, but CR3 after the merger is below 70%."):
           "Indicator not met: combined share is below 20%.",combined>=4000||(combined>=2000&&topThree>=7000)?"check":"pass"],
-        ["Limits of the screen","The thresholds are indicative only. Meeting one does not prove a substantial lessening of competition under s 54, and falling below one is not a safe harbour. Notification in Singapore is voluntary. Separately check the small-merger indicator: each party's Singapore turnover below S$5m and combined worldwide turnover below S$50m."],
+        ["Limits of the screen","The thresholds are indicative only. Meeting one does not prove a substantial lessening of competition under s 54, and falling below one is not a safe harbour. Notification in Singapore is voluntary."],
         ["What the numbers tell you","They describe concentration in the market you entered. Check market definition, closest alternatives, entry, expansion and buyer power before reaching a legal conclusion."]];
     }
 
@@ -184,7 +184,7 @@
         [amountField("first","First merging firm’s market share (%)","28"),amountField("second","Second merging firm’s market share (%)","22"),
          {...prompt("others","Remaining firms’ market shares (%, separate with semicolons)","25; 15; 10"), optional:true}],concentration,
         "This is a concentration worksheet. Singapore uses the CCCS market-share indicators (40%, or 20%–40% with CR3 of 70%), not an HHI cutoff, and neither clears nor condemns a transaction. Check the relevant product and geographic market before using the shares.",
-        "CCCS Guidelines on the Substantive Assessment of Mergers: indicative thresholds of 40% combined share, or 20%–40% with post-merger CR3 of 70% or more; small-merger indicator of S$5m Singapore turnover each and S$50m combined worldwide turnover. Confirm against your SILE Competition Law slides. HHI is the sum of squared percentage shares."),{
+        "CCCS Guidelines on the Substantive Assessment of Mergers: indicative thresholds of 40% combined share, or 20%–40% with post-merger CR3 of 70% or more (SILE Competition Law Lecture 4 slide 5 and transcript 00:03:24–00:03:49, 00:10:58–00:11:15: indicative only). HHI is the sum of squared percentage shares."),{
           facts:"Two suppliers with 28% and 22% merge. The other suppliers have 25%, 15% and 10%.",
           method:["Check that all entered shares add up to 100%.","Add the two merging shares and rank the remaining suppliers.","Square and sum shares before and after. Then ask what real constraints remain."],
           memory:"The increase in HHI is twice the product of the two merging firms’ percentage shares.",
@@ -211,6 +211,144 @@
                    ["Coordination necessarily follows","Loss of rivalry is not itself proof that coordination becomes easier."]],key:0,
           links:[["CCCS merger assessment process",cccs]]
         }),
+      compPenalty:withTutor(spec(competition,"Financial penalty — CCCS six-step calculation",/\b(?:financial penalt(?:y|ies)|six.step|6.step|base penalty|starting percentage|penalty calculation|section 69|statutory maximum)\b/i,
+        "The penalty starts from the infringer’s Singapore turnover in the affected market in its last business year: the financial year before the year in which the infringement ended. Multiply by the seriousness percentage, then by duration, then adjust for aggravating or mitigating factors and deterrence. Cap it at the statutory maximum, and only then apply leniency or fast-track discounts.",
+        [amountField("relevant","Step 1: relevant Singapore turnover in the affected market, last business year (S$)","70000000"),
+         amountField("start","Step 1: starting percentage for seriousness (%)","12"),
+         amountField("years","Step 2: duration, whole years","2"),amountField("months","Step 2: duration, extra months","6"),
+         amountField("aggravate","Step 3: aggravating increase (%)","0"),amountField("mitigate","Step 3: mitigating reduction (%)","5"),
+         amountField("other","Step 4: other adjustment such as deterrence (%, 0 if none)","0"),
+         amountField("capBase","Step 5: annual turnover used for the statutory maximum (S$; slides: turnover in Singapore)","80000000"),
+         amountField("lenient","Step 6: leniency or fast-track reduction (%)","0")],
+        v=>{const t=amount(v,"relevant")/100, s=pct(v,"start")/10000, y=whole(v,"years"), mo=whole(v,"months");
+          if(mo>11)throw new Error("Enter 0 to 11 extra months.");
+          const dur=y+mo/12; if(!dur)throw new Error("Enter the duration of the infringement.");
+          const ag=pct(v,"aggravate")/10000, mi=pct(v,"mitigate")/10000, ot=pct(v,"other")/10000, le=pct(v,"lenient")/10000, capT=amount(v,"capBase")/100;
+          const f=n=>"S$"+Math.round(n).toLocaleString("en-SG");
+          const base=t*s, s2=base*dur, s3=s2*(1+ag-mi), s4=s3*(1+ot), cap=0.10*capT*Math.min(dur,3), s5=Math.min(s4,cap), fin=s5*(1-le);
+          return [["Step 1 — base",f(t)+" × "+(s*100).toFixed(2)+"% = "+f(base)],
+            ["Step 2 — duration",f(base)+" × "+dur.toFixed(4).replace(/0+$/,"").replace(/\.$/,"")+" years = "+f(s2)],
+            ["Step 3 — aggravating / mitigating",f(s2)+" × (1 + "+(ag*100)+"% − "+(mi*100)+"%) = "+f(s3)],
+            ["Step 4 — other factors",f(s3)+" × (1 + "+(ot*100)+"%) = "+f(s4)],
+            ["Step 5 — statutory maximum","10% × "+f(capT)+" × "+Math.min(dur,3).toFixed(2)+" years (maximum 3) = "+f(cap)+(s4>cap?". Penalty reduced to the cap.":". Not exceeded.")],
+            ["Step 6 — leniency / fast track",f(s5)+" × (1 − "+(le*100)+"%) = "+f(fin)],
+            ["Final penalty",f(fin),"check"]];},
+        "Use the turnover year the slides use: the financial year before the year the infringement ENDED (slide 32: ended June 2024, so use 2023). Duration counts part-years as fractions (2.5 years; 3 years 3 months = 3.25). Where a question states its own cap basis (e.g. 10% of global turnover), enter that turnover in step 5. When both aggravating and mitigating factors are given, this tool nets them in one step; check the question's wording.",
+        "SILE Competition Law Lecture 4 slides 28 and 30–32 and transcript 01:00:42–01:05:04 (six-step approach, s 69, cap of 10% of Singapore turnover for up to 3 years). Note that the transcript says '9.95 million' at 01:04:50; slide 32 gives S$19,950,000."),{
+          facts:"Slide 31: relevant Singapore turnover S$70m in 2023 (the infringement ran from 1 Jan 2022 to 30 Jun 2024), a 12% starting percentage, and a 5% reduction for voluntary notification.",
+          method:["Pick the last business year: the year before the infringement ended, so 2023.","S$70m × 12% = S$8.4m; × 2.5 years = S$21m; × 95% = S$19.95m.","Cap: 10% × S$80m × 2.5 = S$20m, which is not exceeded."],
+          memory:"Turnover × % × years ± factors, then cap, then leniency.",
+          question:"What is the final penalty in the slide example?",
+          options:[["S$19,950,000","Correct (slide 32)."],["S$21,000,000","That stops before the mitigating reduction."],["S$9,950,000","A caption slip in the transcript; the slide gives S$19.95m."]],key:0
+        }),
+      compS34:withTutor(spec(competition,"Section 34 — anti-competitive agreement check",/\b(?:section 34|s ?34|anti.competitive agreement|concerted practice|price.fixing|bid.rigging|market.sharing|output limitation|information exchange|hub.and.spoke|cartel)\b/i,
+        "Section 34 catches agreements, decisions of associations of undertakings and concerted practices that have the object or effect of preventing, restricting or distorting competition in Singapore. Price-fixing, bid-rigging, market-sharing and output limitation are 'by object' and presumed to have an appreciable adverse effect. Everything else needs an effects analysis. Then check the exclusions.",
+        [choice("form","Is there an agreement, decision of an association or concerted practice between undertakings?","yes",[["yes","Yes — written, oral, formal or informal"],["single","No — one undertaking or a single economic unit"],["unknown","Unclear"]]),
+         choice("type","What does the arrangement do?","price",[["price","Fixes prices"],["bid","Rigs bids"],["share","Shares markets or customers"],["output","Limits output"],["info","Exchanges future prices or output information"],["other","Something else (needs effects analysis)"]]),
+         choice("relation","Relationship of the parties","horizontal",[["horizontal","Competitors"],["vertical","Different levels of the supply chain"],["hub","Vertical links used to coordinate competitors (hub and spoke)"]]),
+         yesNo("neb","Is there evidence of a net economic benefit (Third Schedule para 9)?","no")],
+        v=>{if(v.form==="single")return [["Result","Section 34 needs two or more independent undertakings. A single economic unit cannot agree with itself.","pass"]];
+          const object=["price","bid","share","output"].includes(v.type);
+          const rows=[["Coordination",v.form==="yes"?"Present.":"Establish the agreement or concerted practice first."],
+            ["Object or effect",object?"By object: presumed to have an appreciable adverse effect on competition (slide 9).":v.type==="info"?"Exchanging individual future prices or output can be by object; other exchanges need an assessment of effects (slide 9).":"Needs an assessment of effects: is there an appreciable adverse effect on competition?"],
+            ["Vertical agreements exclusion",v.relation==="vertical"?"Consider the vertical agreements exclusion. The nature of the agreement, not the relationship, decides it.":v.relation==="hub"?"Hub and spoke: vertical links do not prevent a finding of a horizontal agreement. A non-horizontal agreement is not automatically an excluded vertical agreement (slide 10).":"Not available between competitors."],
+            ["Net economic benefit",v.neb==="yes"?"Check the net economic benefit exclusion (Third Schedule para 9; SIA/ANA case).":"No exclusion identified on these facts."]];
+          rows.push(["Likely outcome",object&&v.relation!=="vertical"&&v.neb!=="yes"?"Likely infringement of s 34.":"Infringement depends on the effects and exclusion analysis.",object&&v.relation!=="vertical"&&v.neb!=="yes"?"check":"pass"]);return rows;},
+        "Hardcore restrictions do not need proof of market effects. Vertical relationships do not automatically exclude an agreement.",
+        "SILE Competition Law Lecture 2 slides 6–11 and 15 (s 34, by object/by effect, information exchange, vertical agreements exclusion, NEB exclusion)."),{
+          facts:"Four competing airlines agree at an industry dinner to add the same fuel surcharge.",method:["Coordination between competitors?","Price-related, so by object.","No exclusion applies."],memory:"Price, bid, share, output: by object.",
+          question:"Is proof of actual market effects required?",options:[["No","Correct. Price-fixing is by object and presumed appreciable."],["Yes","Effects analysis is only needed for restrictions that are not by object."]],key:0}),
+      compS47:withTutor(spec(competition,"Section 47 — abuse of dominance check",/\b(?:section 47|s ?47|abuse of (?:a )?dominan\w*|dominant position|dominance|predat\w*|refusal to supply|tying|bundling|margin squeeze|exclusive dealing|loyalty rebates?)\b/i,
+        "Three questions: what is the relevant market (SSNIP)? Is the undertaking dominant there (60% is an indicative presumption, not a rule)? Has it abused that position? Being dominant is not an offence. Abuse can be exploitative or exclusionary, and an objective justification can answer an allegation.",
+        [amountField("share","Market share in the relevant market (%)","65"),
+         yesNo("barriers","Other indicators of dominance (sunk costs, economies of scale, barriers to entry)?","unknown"),
+         choice("conduct","Conduct alleged","exclusive",[["exclusive","Exclusive dealing or loyalty rebates"],["predation","Predatory pricing"],["tying","Tying or bundling"],["refusal","Refusal to supply"],["squeeze","Margin squeeze"],["discrimination","Price discrimination"],["none","Ordinary competition on the merits"]]),
+         yesNo("justify","Objective justification shown?","no")],
+        v=>{const s=pct(v,"share");const dom=s>=6000;
+          return [["Dominance",dom?"At or above 60%: indicative presumption of dominance (slide 9). Confirm with other factors.":"Below 60%: dominance is not presumed; it may still be shown through sunk costs, economies of scale and barriers to entry."+(v.barriers==="yes"?" Such indicators are present.":""),dom||v.barriers==="yes"?"check":"pass"],
+            ["Abuse",v.conduct==="none"?"Competing on the merits is not abuse.":"Recognised category of abuse: "+({exclusive:"exclusive dealing / loyalty rebates (foreclosure)",predation:"predatory behaviour",tying:"tying and bundling",refusal:"refusal to supply",squeeze:"margin squeeze",discrimination:"price discrimination"})[v.conduct]+". Assess its effect on competition."],
+            ["Objective justification",v.justify==="yes"?"An objective justification may defeat the allegation; it must be proportionate.":"None shown."],
+            ["Reminder","Dominance is not an offence in itself. Define the market first (SSNIP test)."]];},
+        "A high share is only a presumption. The SISTIC case shows exclusive agreements by a dominant firm infringing s 47.",
+        "SILE Competition Law Lecture 3 slides 5–12 and 18–20 (three-step test, SSNIP, 60% indicative presumption, forms of abuse, objective justification)."),{
+          facts:"A ticketing platform with a 65% share requires venues to use it exclusively.",method:["Market defined.","65% ≥ 60%, so dominance is presumed (indicative).","Exclusive dealing is foreclosure abuse; check for any justification."],memory:"Market → dominance → abuse → justification.",
+          question:"Is dominance alone a breach?",options:[["No","Correct. Abuse is required."],["Yes","Dominance is not an offence in itself."]],key:0}),
+      taxYA:withTutor(spec(taxation,"Year of assessment and basis period",/\b(?:year of assessment|\bya ?20\d\d|\bya\b|basis period|preceding year basis|financial year end|fye|chargeable income|corporate (?:income )?tax|\bcit\b)\b/i,
+        "Singapore taxes a company on a preceding-year basis. Income of the financial year that ENDS in one calendar year is assessed in the following year, which is the Year of Assessment (YA).",
+        [choice("direction","What do you know?","fy",[["fy","The financial year end; find the YA"],["ya","The YA and the year-end date; find the basis period"]]),
+         amountField("day","Financial year-end day","30"),amountField("month","Financial year-end month (1–12)","6"),amountField("year","Calendar year of that year end, or the YA","2024")],
+        v=>{const dd=whole(v,"day"),mm=whole(v,"month"),yy=whole(v,"year");if(mm<1||mm>12||dd<1||dd>31)throw new Error("Enter a valid day and month.");
+          const fyEnd=v.direction==="fy"?yy:yy-1;const end=new Date(Date.UTC(fyEnd,mm-1,dd));if(end.getUTCDate()!==dd)throw new Error("That day does not exist in that month.");
+          const start=new Date(end);start.setUTCFullYear(start.getUTCFullYear()-1);start.setUTCDate(start.getUTCDate()+1);
+          const fmt=x=>x.toLocaleDateString("en-SG",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
+          return [["Basis period",fmt(start)+" to "+fmt(end)],["Year of assessment","YA "+(fyEnd+1),"check"],["Rule","The YA is the calendar year after the year in which the financial year ENDS (slide 3: FY2023 income is taxed in YA2024)."]];},
+        "Count from the year in which the financial year ends, not the year it starts. A 30 June 2024 year end gives YA 2025.",
+        "SILE Taxation Lecture 1 (CIT and GST) slide 3 and transcript 00:06:30–00:07:03."),{
+          facts:"Company Beta's financial year ends on 30 June. Find the basis period for YA 2024.",method:["YA 2024, so look for the year end in 2023.","30 June 2023.","Basis period: 1 July 2022 to 30 June 2023."],memory:"YA = year the FY ends + 1.",
+          question:"Basis period for YA 2024?",options:[["1 Jul 2022 – 30 Jun 2023","Correct (TAX-SQ-02 official key C)."],["1 Jul 2023 – 30 Jun 2024","That is the basis period for YA 2025."]],key:0}),
+      taxCarry:withTutor(spec(taxation,"Carry-forward of capital allowances and losses — shareholding test dates",/\b(?:substantial shareholding|shareholding test|same business test|unutilised (?:capital allowances|losses)|carry.?(?:forward|over)|section 23|section 37|tax attributes)\b/i,
+        "To carry forward unutilised capital allowances or losses, the company's ultimate shareholders must be substantially the same (at least 50% held by the same persons) on two comparison dates. The dates differ for capital allowances and for losses.",
+        [choice("attr","Tax attribute","ca",[["ca","Unutilised capital allowances (s 23)"],["loss","Unutilised trade losses or donations (s 37)"]]),
+         amountField("arose","CA: YA in which it arose. Loss: year in which it was incurred","2023"),amountField("use","YA in which it is to be deducted","2025"),
+         choice("same","Same persons hold at least 50% on both dates?","yes",[["yes","Yes"],["no","No"],["unknown","Unclear"]]),
+         yesNo("waiver","If not, has the Minister granted an exemption (no tax-benefit purpose)?","no")],
+        v=>{const a=whole(v,"arose"),u=whole(v,"use");if(u<=a)throw new Error("The YA of use must be later.");
+          const rows=[["Comparison date 1","31 December "+a+(v.attr==="ca"?" (last day of the YA in which the capital allowance arose)":" (last day of the year in which the loss was incurred)")],
+            ["Comparison date 2","1 January "+u+" (first day of the YA in which it is to be deducted)"]];
+          if(v.same==="yes")rows.push(["Shareholding test","Satisfied."+(v.attr==="ca"?" The same business test (s 23(1)) must also be met.":""),"pass"]);
+          else if(v.same==="no")rows.push(["Shareholding test",v.waiver==="yes"?"Failed, but an exemption was granted (s 23(5) / s 37(16)). The same business test then applies (s 23(6) / s 37(17)).":"Failed, so the attribute cannot be carried forward unless an exemption is granted.","check"]);
+          else rows.push(["Shareholding test","Check shareholdings on both dates."]);
+          return rows;},
+        "For capital allowances both dates refer to the YA in which the allowance arose; for losses the first date is the year the loss was incurred, not the YA (slide 7). Give two snapshot dates, not a period.",
+        "SILE Taxation Lecture 2 slides 5–7 (ss 23(1), (4)–(7), 37(12), (14), (16)–(17) ITA)."),{
+          facts:"Unutilised capital allowances from YA 2023 are to be used in YA 2025.",method:["CA: last day of YA 2023 = 31 Dec 2023.","First day of YA 2025 = 1 Jan 2025."],memory:"Last day of the year it arose → first day of the YA of use.",
+          question:"Comparison dates?",options:[["31 Dec 2023 and 1 Jan 2025","Correct (TAX-D25-52 C)."],["31 Dec 2022 and 1 Jan 2025","That uses the year before the YA, which is the losses approach."]],key:0}),
+      taxGstReg:withTutor(spec(taxation,"GST registration — compulsory, voluntary and OVR",/\b(?:gst registration|register for gst|registered for gst|compulsory registration|voluntary registration|retrospective basis|prospective basis|overseas vendor|\bovr\b|remote services|taxable supplies)\b/i,
+        "A business must register for GST if its taxable supplies made in Singapore exceeded S$1m in a calendar year (retrospective basis) or are reasonably expected to exceed S$1m in the next 12 months (prospective basis). An overseas vendor must register under OVR if its global turnover exceeds S$1m AND its B2C remote services to Singapore exceed S$100,000. Voluntary registration lasts at least 2 years.",
+        [choice("who","Who is supplying?","local",[["local","A business making supplies in Singapore"],["overseas","An overseas vendor of remote services"]]),
+         amountField("past","Local: taxable supplies in the last calendar year (S$). OVR: global turnover (S$)","1200000"),
+         amountField("next","Local: expected taxable supplies in the next 12 months (S$). OVR: B2C remote services to Singapore (S$)","800000")],
+        v=>{const p=amount(v,"past")/100,n=amount(v,"next")/100;
+          if(v.who==="overseas"){const req=p>1000000&&n>100000;return [["OVR test","Global turnover "+(p>1000000?"exceeds":"does not exceed")+" S$1m; B2C remote services "+(n>100000?"exceed":"do not exceed")+" S$100,000."],["Result",req?"Must register under OVR. Both limbs are exceeded; register within 30 days.":"OVR registration is not required (both limbs must be exceeded).",req?"check":"pass"]];}
+          const r=p>1000000,q=n>1000000;
+          return [["Retrospective basis",r?"Exceeded S$1m in the calendar year: liable.":"Not exceeded."],["Prospective basis",q?"Expected to exceed S$1m in the next 12 months: liable.":"Not expected to exceed."],["Result",r||q?"Compulsory registration (First Schedule para 1(1) GSTA).":"Not liable. Voluntary registration is possible (para 8), for at least 2 years.",r||q?"check":"pass"]];},
+        "'Exceeded' means more than S$1m; exactly S$1m does not trigger registration. OVR needs BOTH limbs.",
+        "SILE Taxation Lecture 1 (CIT and GST) slides 14–19 (s 8 GSTA, First Schedule paras 1(1) and 8, OVR thresholds); GST rate 9% from 1 Jan 2024 (slide 12)."),{
+          facts:"An overseas streaming service has S$5m global turnover and S$80,000 of B2C sales to Singapore.",method:["Global > S$1m: yes.","Remote services > S$100,000: no.","Both limbs are needed."],memory:"OVR: S$1m global AND S$100k Singapore B2C.",
+          question:"Must it register under OVR?",options:[["No","Correct. The S$100,000 limb is not met."],["Yes","Both limbs must be exceeded."]],key:0}),
+      taxStamp:withTutor(spec(taxation,"Stamp duty on shares — transfer or new issue",/\b(?:stamp duty|stamp duties|additional conveyance duty|\bacd\b|new shares|allot(?:ment|ted)|issue of shares|share issuance|0\.2%)\b/i,
+        "Stamp duty is a tax on instruments. A transfer of existing shares in a Singapore company is stamped at 0.2% of the higher of the consideration and the market value. An issue (allotment) of new shares is not a transfer, so ordinary share-transfer duty does not arise. Additional conveyance duty (ACD) can apply on top where the company holds Singapore residential property.",
+        [choice("kind","What happens to the shares?","transfer",[["transfer","Existing shares are transferred"],["issue","New shares are issued (allotted)"],["assets","Business assets are sold"]]),
+         amountField("price","Consideration (S$)","5000000"),amountField("value","Market value of the shares (S$)","6250000"),
+         yesNo("residential","Does the company (directly or through >50% subsidiaries) hold Singapore residential property?","no")],
+        v=>{const p=amount(v,"price"),m=amount(v,"value");
+          if(v.kind==="issue")return [["Ordinary share duty","None. An allotment of new shares is not a transfer of shares.","pass"],["Reminder","Compare a transfer: 0.2% × the higher of consideration and market value."]];
+          if(v.kind==="assets")return [["Duty","Depends on whether chargeable property (e.g. immovable property or shares) is transferred in the asset sale."]];
+          const base=Math.max(p,m);
+          return [["Dutiable value","Higher of "+money(p)+" and "+money(m)+" = "+money(base)],["Stamp duty at 0.2%",money(Math.round(base*0.002)),"check"],["ACD",v.residential==="yes"?"Additional conveyance duty may also apply (in addition to stamp duty).":"Not indicated."]];},
+        "Watch for a new issue disguised as a 'transfer' question. 'Higher of' means you never stamp on a lower price.",
+        "SILE Taxation Lecture 2 slides 9–10 (First Schedule SDA; 0.2% of the higher of consideration or market value; ACD); SILE M&A Lecture 1 transcript 00:13:54."),{
+          facts:"Ultimate Pte Ltd issues 10,000 new shares to Mighty Pte Ltd for S$5m.",method:["Is this a transfer of existing shares? No, it is a new issue.","No ordinary share-transfer duty."],memory:"Issue ≠ transfer.",
+          question:"Stamp duty?",options:[["None","Correct (TAX-D25-56 D)."],["S$10,000","That treats the issue as a transfer at S$5m."],["S$12,500","That uses a 25% × NAV transfer value."]],key:0}),
+      taxWht:withTutor(spec(taxation,"Withholding tax on royalties paid to non-residents",/\b(?:withholding tax|withhold|royalt(?:y|ies)|section 12\(7\)|section 43\(3a\)|non.resident)\b/i,
+        "A royalty for the use of movable property is deemed Singapore-sourced if it is borne by a Singapore resident or permanent establishment, or is deductible against Singapore income. Paying it to a non-resident attracts withholding tax at 10% of the gross amount. The payer must withhold it, and a tax treaty may reduce the rate.",
+        [amountField("gross","Gross royalty (S$)","100000"),yesNo("deemed","Borne by a Singapore resident/PE or deductible against Singapore income?","yes"),yesNo("resident","Is the recipient a Singapore tax resident?","no"),amountField("treaty","Treaty rate if conditions are met (%, blank or 10 if none)","10")],
+        v=>{const g=amount(v,"gross");if(v.resident==="yes")return [["Result","No withholding: the recipient is resident.","pass"]];
+          if(v.deemed!=="yes")return [["Result","Not deemed Singapore-sourced under s 12(7) on these facts, so check the source rules.","pass"]];
+          const r=Math.min(pct(v,"treaty")||1000,1000);return [["Rate",(r/100)+"% of the gross payment (s 43(3A); treaty may reduce)"],["Tax to withhold",money(Math.round(g*r/10000)),"check"],["Who pays","The payer withholds and pays IRAS; the economic burden can be shifted by contract."]];},
+        "The rate applies to the GROSS payment. 17% is the corporate rate, not the withholding rate.",
+        "SILE Taxation Lecture 2 slides 21–22 (ss 12(7), 43(3A) ITA)."),{
+          facts:"A Singapore company pays a S$100,000 royalty to a non-resident licensor.",method:["Deemed Singapore-sourced (borne by a resident).","10% of the gross amount."],memory:"Royalty WHT = 10% gross.",
+          question:"Withholding?",options:[["S$10,000","Correct."],["S$17,000","17% is the corporate tax rate."]],key:0}),
+      tax13W:withTutor(spec(taxation,"Share disposal gains — section 13W safe harbour",/\b(?:13w|safe harbour|disposal of (?:ordinary )?shares|gain on (?:the )?(?:sale|disposal) of shares|capital gains?|badges of trade)\b/i,
+        "Singapore does not tax capital gains, but deciding whether a gain is capital or income is fact-sensitive (badges of trade). Section 13W gives certainty: a company's gain on disposing of ordinary shares is exempt if, for a continuous period of at least 24 months before the disposal, it legally and beneficially owned at least 20% of the ordinary shares (disposals from 1 June 2012 to 31 December 2027, among other conditions).",
+        [amountField("holding","Shareholding legally and beneficially owned (%)","25"),amountField("months","Continuous months held immediately before disposal","30"),dateField("disposal","Disposal date","2026-03-01")],
+        v=>{const h=pct(v,"holding"),m=whole(v,"months"),dd=date(v.disposal,"disposal date");const inWindow=dd>=Date.UTC(2012,5,1)&&dd<=Date.UTC(2027,11,31);const ok=h>=2000&&m>=24&&inWindow;
+          return [["20% test",h>=2000?"Met.":"Not met (below 20%)."],["24-month test",m>=24?"Met.":"Not met."],["Disposal window",inWindow?"Within 1 Jun 2012 – 31 Dec 2027.":"Outside the window."],["Result",ok?"The safe harbour may apply (subject to the other statutory conditions).":"The safe harbour does not apply, so a badges-of-trade analysis is needed. For foreign assets, also check s 10L.",ok?"pass":"check"]];},
+        "s 13W is a safe harbour, not the only way a gain can be capital. Foreign-situs share gains received in Singapore may fall under s 10L.",
+        "SILE Taxation Lecture 2 slide 4 (s 13W) and Lecture 1 slide 4 (income vs capital, badges of trade)."),{
+          facts:"A company sells a 25% stake held for 30 months, disposing on 1 March 2026.",method:["At least 20%: yes.","At least 24 months: yes.","Within the window: yes."],memory:"20% for 24 months.",
+          question:"Safe harbour?",options:[["Yes, subject to other conditions","Correct."],["No, capital gains are taxed","Singapore has no capital gains tax."]],key:0}),
       gstNet:withTutor(spec(taxation,"GST inclusive price, output tax and net GST",/\b(?:gst inclusive|gst exclusive|gst fraction|gst calculation|\bgst\b|output tax|input tax|9\/109)\b/i,
         "For a standard-rated sale, add GST to a price stated before tax. If the price already contains GST, extract the tax part. Subtract only input tax you have already checked is claimable.",
         [amountField("price","Supply price","10900"),choice("basis","Is that price before or after GST?","gross",[["gross","GST-inclusive"],["net","GST-exclusive"]]),
@@ -225,20 +363,6 @@
                    ["S$900","Correct. S$10,900 × 9/109 = S$900."],
                    ["S$360","That is net GST after deducting the given claimable input tax."]],key:1,
           links:[["IRAS current GST rates",irasGST]]
-        }),
-      corporatePte:withTutor(spec(taxation,"Corporate tax and partial tax exemption",/\b(?:corporate tax|corporate income tax|partial tax exemption|partial exemption|chargeable income|tax exemption scheme|pte tax|p t e|\bcit\b)\b/i,
-        "Start with normal chargeable income after working out allowable deductions and other tax adjustments. The partial exemption reduces the slice of income taxed. Apply the 17% rate to what remains.",
-        [amountField("income","Normal chargeable income before this partial exemption","200000")],corporateTax,
-        "This illustrates regular partial tax exemption from YA 2020 and the 17% corporate rate. It stops before rebates and credits and does not calculate the separate start-up exemption.",
-        "IRAS Corporate Income Tax Rate, Rebates & Tax Exemption Schemes, partial exemption from YA 2020."),{
-          facts:"A company has S$200,000 of normal chargeable income. Apply regular partial exemption and calculate corporate tax before rebates or credits.",
-          method:["Apply 75% exemption to up to the first S$10,000.","Apply 50% exemption to up to the next S$190,000.","Subtract the total exemption, then apply the 17% tax rate."],
-          memory:"Exempt part of income first. Tax the balance.",
-          question:"What is the tax before rebates or credits in the example?",
-          options:[["S$34,000","That applies 17% before any partial exemption."],
-                   ["S$16,575","Correct. Income remaining is S$97,500 and 17% gives S$16,575."],
-                   ["S$17,425","That applies 17% to the exempt S$102,500."]],key:1,
-          links:[["IRAS corporate tax and exemption schemes",irasCIT]]
         })
     };
 

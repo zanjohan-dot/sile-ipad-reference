@@ -567,6 +567,18 @@
       "IP-D25-11":["ipCopyrightActs"],"IP-D25-13":["ipCopyrightActs"],"IP-J26-14":["ipFairUse"],"P2-IP-03":["ipFairUse"],
       "IP-D25-15":["ipConfidence"],"IP-SQ26-08":["ipConfidence"],"IP-J26-10":["ipConfidence"],"IP-J26-18":["ipConfidence"]
     };
+    const p2Map={
+      "MA-T02":["structure","price","locked"],"MA-T03":["claims","basket","shares"],"MA-T04":["claims"],"MA-T06":["amendment","shareholderVote"],"MA-T07":["preemption","tag","shareholderVote","board"],"MA-T08":["deadlock","roulette","shootout","option"],
+      "MA-T09":["acceptance","conditions"],"MA-T10":["mgo","offerPrice","acceptance","takeover","conditions"],"MA-T11":["concert"],"MA-T12":["acceptance","takeover"],
+      "COMP-T02":["compS34"],"COMP-T03":["compS34"],"COMP-T04":["compPenalty"],"COMP-T05":["compS47"],"COMP-T06":["compS47"],"COMP-T07":["mergerShares","mergerTheory"],"COMP-T08":["mergerShares"],"COMP-T09":["mergerTheory"],"COMP-T11":["compPenalty"],"COMP-T12":["compS34"],
+      "TAX-T01":["taxYA"],"TAX-T02":["tax13W"],"TAX-T04":["taxCarry"],"TAX-T05":["taxCarry"],"TAX-T06":["taxGstReg","gstNet"],"TAX-T07":["taxStamp","tax13W"],"TAX-T08":["taxStamp"],"TAX-T09":["tax13W"],"TAX-T11":["taxWht"]
+    };
+    const p2Id={"TAX-D25-51":["taxCarry"],"TAX-J26-53":["taxCarry"],"TAX-SQ-04":["taxCarry"],"TAX-D25-56":["taxStamp"],"TAX-D25-53":["taxStamp"],"TAX-SQ-06":["tax13W"],"TAX-J26-60":["tax13W"],"TAX-SQ-10":["taxWht"],"TAX-J26-56":["taxWht"],"TAX-SQ-09":["gstNet","taxGstReg"],
+      "COMP-SQ-03":["mergerShares"],"COMP-D25-37":["mergerTheory","mergerShares"],"COMP-SQ-06":["mergerTheory"],"COMP-SQ-02":["compS34","compS47"],"MA-SQ-04":["acceptance"]};
+    if(/^(MA|COMP|TAX)-/.test(String(question?.topic||""))){
+      const ids=p2Id[question.id]||p2Map[question.topic]||[];
+      return ids.filter(id=>new Map(entries()).has(id));
+    }
     if(String(question?.topic||"").startsWith("IP-")){
       const fallback={"IP-T01":["ipProtection"],"IP-T02":["ipAbsolute"],"IP-T03":["ipMarkRoute","ipStaywell","ipNice"],"IP-T04":["ipMarkProceeding","markDates"],"IP-T05":["ipAssignment"],"IP-T06":["ipNoveltyFacts","ipMedicalPatent","ipInventiveFacts"],"IP-T07":["ipPatentClaim"],"IP-T08":["ipCopyrightSubject","ipCopyrightOwner"],"IP-T09":["ipCopyrightActs","ipFairUse"],"IP-T10":["ipRemedies"],"IP-T11":["ipConfidence","ipSafeguards"],"IP-T12":["ipSWOT"],"IP-T13":["ipCommercial"]};
       const ids=ipMap[question.id]||fallback[question.topic]||[];
@@ -602,11 +614,17 @@
     ]],
     COMP:["Competition Law",[
       ["Merger market shares","You have sales or market shares and need to measure how concentrated the market becomes.",["mergerShares"]],
-      ["Merger harm","The facts describe rivals, suppliers or customers and you need to identify which competitive concern to test.",["mergerTheory"]]
+      ["Merger harm","The facts describe rivals, suppliers or customers and you need to identify which competitive concern to test.",["mergerTheory"]],
+      ["Anti-competitive agreements (s 34)","Agreements or concerted practices, price-fixing, bid-rigging, information exchange and exclusions.",["compS34"]],
+      ["Abuse of dominance (s 47)","Dominance at 60%, forms of abuse and objective justification.",["compS47"]],
+      ["Financial penalties","Six-step penalty calculation with the statutory maximum.",["compPenalty"]]
     ]],
     TAX:["Taxation",[
-      ["GST charged and payable","Work out the GST in a sale price and the balance after input tax.",["gstNet"]],
-      ["Company income tax","Work out the partial exemption and tax before rebates and credits.",["corporatePte"]]
+      ["Year of assessment","Basis period and YA from a financial year end.",["taxYA"]],
+      ["Carry-forward of allowances and losses","Shareholding test comparison dates and the same business test.",["taxCarry"]],
+      ["GST","Registration thresholds, OVR, and GST inside or added to a price.",["taxGstReg","gstNet"]],
+      ["Stamp duty","Share transfer versus new issue; 0.2% of the higher value.",["taxStamp","shares"]],
+      ["Share gains and withholding tax","Section 13W safe harbour and 10% royalty withholding.",["tax13W","taxWht"]]
     ]]
   };
 
