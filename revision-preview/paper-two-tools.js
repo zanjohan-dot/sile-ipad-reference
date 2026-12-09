@@ -34,12 +34,14 @@
         throw new Error("Check filing, registration and review dates, and the renewal count.");
       }
       const laterCycle = anniversary(filed, 10 * (renewals+1)), firstNonUse = anniversary(done,5);
-      const suggestion = asOf < firstNonUse ? "The first five-year window has not yet elapsed." :
+      const suggestion = asOf <= firstNonUse ? "The first five-year window has not yet fully elapsed." :
         v.used === "yes" ? "The first-window ground is not shown on the facts entered. Check later non-use periods separately." :
         v.used === "no" ? "A possible initial non-use ground. Check proper reasons for non-use and relevant goods or services." :
         "You need evidence of genuine use. The passage of time alone does not settle revocation.";
       return [["Ordinary term anniversary",plusDays(laterCycle,0)+" (filing date plus "+10*(renewals+1)+" years)."],
-        ["Initial non-use anniversary",plusDays(firstNonUse,0)+" (five years after actual completion of registration)."],
+        ["Initial non-use period",plusDays(done,1)+" to "+plusDays(firstNonUse,0)+" inclusive."],
+        ["Earliest application under s 22(1)(a)",plusDays(firstNonUse,1)+" — subject to genuine use, proper reasons for non-use and resumption rules."],
+        ["Subsequent non-use","Section 22(1)(b): a separate uninterrupted five-year suspension; do not automatically use the completion date."],
         ["Non-use screen",suggestion],
         ["Renewal check",asOf >= laterCycle?"The review date is on or after the calculated anniversary. Check the register and renewal or restoration status.":"The review date is before the calculated anniversary. Verify the actual register entry."]];
     }
