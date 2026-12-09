@@ -632,7 +632,7 @@
     if(f.type==="date"){
       const days=Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join("");
       const months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((m,i)=>'<option value="'+(i+1)+'">'+m+'</option>').join("");
-      return '<div class="calcField"><span>'+esc(f.label)+'</span><div data-fast-date style="display:grid;grid-template-columns:1fr 1.3fr 1.3fr;gap:8px"><select aria-label="Day" data-date-day style="min-height:48px;font-size:18px"><option value="">Day</option>'+days+'</select><select aria-label="Month" data-date-month style="min-height:48px;font-size:18px"><option value="">Month</option>'+months+'</select><input aria-label="Year" data-date-year type="text" inputmode="numeric" maxlength="4" placeholder="YYYY" style="min-width:0;min-height:48px;font-size:18px"></div><label style="font-size:14px">Or choose from calendar<input'+name+' type="date" '+(f.optional?"":"required")+'></label><small data-date-error role="status"></small></div>';
+      return '<div class="calcField"><span>'+esc(f.label)+'</span><div data-fast-date style="display:grid;grid-template-columns:1fr 1.3fr 1.3fr;gap:8px"><select aria-label="Day" data-date-day style="min-height:48px;font-size:18px"><option value="">Day</option>'+days+'</select><select aria-label="Month" data-date-month style="min-height:48px;font-size:18px"><option value="">Month</option>'+months+'</select><input aria-label="Year" data-date-year type="text" inputmode="numeric" maxlength="4" placeholder="YYYY" style="min-width:0;min-height:48px;font-size:18px"></div><input'+name+' type="hidden"><small data-date-error role="status"></small></div>';
     }
     if (f.type === "select") {
       return '<label class="calcField">'+label+'<select'+name+(f.optional ? '' : ' required')+'><option value="">Choose…</option>'+f.options.map(([value, title]) =>
@@ -736,8 +736,8 @@
     const dateSync=[];
     for(const field of topic.fields.filter(f=>f.type==="date")){
       const input=controls.get(field.name), root=input.closest(".calcField"), day=root.querySelector("[data-date-day]"), month=root.querySelector("[data-date-month]"), year=root.querySelector("[data-date-year]"), error=root.querySelector("[data-date-error]");
-      const fromCalendar=()=>{const [y,m,d]=input.value.split("-");year.value=y||"";month.value=m?String(Number(m)):"";day.value=d?String(Number(d)):"";error.textContent="";input.setCustomValidity("");};
-      const toCalendar=()=>{const y=year.value,m=Number(month.value),d=Number(day.value);const complete=/^\d{4}$/.test(y)&&Number(y)>0&&m>0&&d>0;const iso=complete?y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"):"";let valid=false;try{valid=!!iso&&new Date(iso+"T00:00:00Z").toISOString().slice(0,10)===iso;}catch(_){}input.value=valid?iso:"";const partial=!!(year.value||month.value||day.value);const msg=valid||!partial?"":"Enter a valid day, month and four-digit year.";input.setCustomValidity(msg);error.textContent=msg;};
+      const fromCalendar=()=>{const [y,m,d]=input.value.split("-");year.value=y||"";month.value=m?String(Number(m)):"";day.value=d?String(Number(d)):"";error.textContent="";year.setCustomValidity("");};
+      const toCalendar=()=>{const y=year.value,m=Number(month.value),d=Number(day.value);const complete=/^\d{4}$/.test(y)&&Number(y)>0&&m>0&&d>0;const iso=complete?y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"):"";let valid=false;try{valid=!!iso&&new Date(iso+"T00:00:00Z").toISOString().slice(0,10)===iso;}catch(_){}input.value=valid?iso:"";const partial=!!(year.value||month.value||day.value);const msg=valid||(!partial&&field.optional)?"":"Enter a valid day, month and four-digit year.";year.setCustomValidity(msg);error.textContent=partial?msg:"";};
       [day,month,year].forEach(el=>el.addEventListener("input",toCalendar));
       input.addEventListener("input",fromCalendar);
       dateSync.push(fromCalendar);
@@ -753,14 +753,16 @@
       for(const field of topic.fields){
         const input=controls.get(field.name), active=!field.when||field.when(values);
         input.disabled=!active;
-        input.closest("[data-tool-field]").hidden=!active;
+        const wrap=input.closest("[data-tool-field]");
+        wrap.hidden=!active;
+        if(field.type==="date")wrap.querySelectorAll("[data-fast-date] select,[data-fast-date] input").forEach(el=>el.disabled=!active);
       }
       form.querySelectorAll(".examFieldGroup").forEach(group=>{group.hidden=!group.querySelector("[data-tool-field]:not([hidden])");});
     }
     function showResult(scroll=false){
       const values=readValues();
       refreshFields(values);
-      if(!form.checkValidity()){
+      if(topic.fields.some(f=>f.type==="date"&&!controls.get(f.name).disabled&&!f.optional&&!values[f.name])||!form.checkValidity()){
         output.textContent="Complete the fields shown to see a result.";
         return;
       }
