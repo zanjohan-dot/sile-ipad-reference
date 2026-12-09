@@ -210,10 +210,21 @@ function classifyStudyQuery(query,model){
     question:examples[0]?.item,subject:row.lesson?.subject||examples[0]?.item.subject};
   });
 }
+function questionTeaching(q){
+ const out=[q.tested_rule,q.explanation,q.really_testing,q.authority,...Object.values(q.option_expl||{})];
+ for(const key of Object.keys(q)){
+  const value=q[key];
+  if(!value||typeof value!=="object"||!Array.isArray(value.sections)&&!Array.isArray(value.terms))continue;
+  for(const section of value.sections||[])out.push(section.title,...(section.blocks||[]));
+  for(const term of value.terms||[])out.push(term.term,term.plain);
+  for(const option of Object.values(value.options||{}))out.push(option.reason);
+ }
+ return out.map(text).filter(Boolean);
+}
 function studyPassages(item){
  const obj=item.obj;
  let fields;
- if(item.type==="QUESTION")fields=[obj.tested_rule,obj.explanation,...Object.values(obj.option_expl||{})];
+ if(item.type==="QUESTION")fields=questionTeaching(obj);
  else if(item.type==="LESSON")fields=[obj.basic_rule,obj.big_picture,obj.exam_application,
   ...Object.values(obj.core_concepts||{}).flatMap(concept=>[concept.plain,concept.legal])];
  else fields=[obj.rule,obj.detail];
@@ -248,8 +259,9 @@ function makeIndex(items){
   if(q){
    add([stem,options.join(" ")].join(" "),5);
    add([q.authority,q.tested_rule,text(q.keywords)].join(" "),3);
+   add(questionTeaching(q).join(" "),2);
   }
-  const passages=q?[stem,...options,topic,normalize(q.authority),normalize(q.tested_rule)]:[title,normalize(it.text)];
+  const passages=q?[stem,...options,topic,normalize(q.authority),normalize(q.tested_rule),...questionTeaching(q).map(normalize)]:[title,normalize(it.text)];
   const doc={it,stem,options,topic,issue,key,sitting,passages,title,questionWords:q?contentTokens([stem,...options].join(" ")):null,studyPassages:studyPassages(it)};
   docs.push(doc);
   if(it.type==="LESSON")lessonDocs.set(it.topicId,doc);
@@ -403,7 +415,11 @@ function evidence(){
   }).filter(x=>x.similar).sort((a,b)=>b.score-a.score);
  }
  const structured=structuredMatches(query,idx);
- if(structured)return structured.docs.filter(allowed).map(d=>({...d.it,idMatch:structured.idMatch,score:1,matched:[]}));
+ if(structured){
+  const hits=structured.docs.filter(allowed).map(d=>({...d.it,idMatch:structured.idMatch,score:1,matched:[]}));
+  if(!questionsOnly){const seen=new Set();for(const hit of [...hits]){if(hit.type!=="QUESTION"||excluded(hit))continue;const lesson=idx.lessonDocs.get(hit.obj.topic);if(lesson&&allowed(lesson)&&!seen.has(lesson.it.topicId)){seen.add(lesson.it.topicId);hits.push({...lesson.it,score:.2,matched:[]});}}}
+  return hits;
+ }
  const terms=contentTokens(query);
  const expanded=new Map();
  for(const group of normalizedAliases){
@@ -574,7 +590,7 @@ function show(){
        E([x.obj?.sitting,x.obj?.answer_status].filter(Boolean).join(" · "))+'</div></button>';
      }).join("")+
      (shown.length<group.length?'<p class="readerMeta">Showing '+shown.length+' of '+group.length+'</p>':'')+'</section>';
-   }).join("")+(rows.some((group,i)=>i!==0&&i!==excludedGroup&&group.length>visibleLimit)?'<button class="secondaryButton" id="showMoreMatches">Show more results</button>':'');
+   }).join("")+(rows.some(group=>group.length>(bankView&&!lastText.trim()?Math.max(25,visibleLimit):visibleLimit))?'<button class="secondaryButton" id="showMoreMatches">Show more results</button>':'');
  box.querySelectorAll("[data-find-index]").forEach(el=>el.onclick=()=>open(lastMatches[Number(el.dataset.findIndex)],Number(el.dataset.findIndex)));
  const more=document.getElementById("showMoreMatches");
  if(more)more.onclick=()=>{visibleLimit+=10;show();};
