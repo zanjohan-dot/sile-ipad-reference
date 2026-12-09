@@ -5,7 +5,7 @@ let DATA=null;
 let sourceBank=null;
 let originalPractice=[];
 let flat=[];
-let paper=1;
+let paper=2;
 let subject='';
 let mode='rapid';
 let activeTab='overview';
@@ -60,7 +60,7 @@ $('#screen').innerHTML='<div class="screenInner">'+html+'</div>';$('#screen').sc
 function currentSubject(){return DATA?DATA.subjects.find(s=>s.code===subject):null}
 function topicMeta(s,id){return asList(s&&s.topics).find(t=>t.id===id)||null}
 function questionCount(){return DATA?DATA.subjects.reduce((n,s)=>n+asList(s.questions).length,0):0}
-function updateStatus(){$('#statusBtn').textContent=DATA?'Local data · '+questionCount()+' questions':'No local data'}
+function updateStatus(){$('#statusBtn').textContent=DATA?'Paper 2 · '+questionCount()+' questions':'No local data'}
 function updateContext(){const s=currentSubject();const m=mode==='rapid'?'Rapid':'Learn';$('#contextLabel').textContent=s?'Paper '+paper+' - '+s.subject+' - '+m:'Paper '+paper+' - '+m}
 
 function flatten(source=DATA){
@@ -895,7 +895,7 @@ async function checkOfflineSetup(){
   const shell=!!navigator.serviceWorker?.controller&&!!script&&!!await window.caches?.match(script.src);
   const tools=!!await dbGet('sile_private_tools_2026_11_08');
   output.textContent=(shell?'App shell cached. ':'App shell is still preparing. Keep the preview open while connected and check again. ')+
-   questionCount()+' questions stored. '+(tools?'Private tools stored.':'Private tools can be imported from a local file.');
+   questionCount()+' Paper 2 questions available. '+(tools?'Private tools stored.':'Private tools can be imported from a local file.');
  }catch(error){output.textContent='Could not check local storage: '+error.message;}
 }
 function bindStudyPicker(){
@@ -932,7 +932,7 @@ function renderData(){
  const topics=Object.values(studyProgress.topics||{}),questions=Object.values(studyProgress.questions||{});
  const known=topics.filter(x=>x.state==="understood").length,needs=topics.filter(x=>x.state==="needs-review").length;
  setScreen('<div class="dataPanel"><div class="eyebrow">Offline data</div><h1 class="pageTitle">Study file</h1>'+
- '<p><strong>'+questionCount()+' questions</strong> are stored on this device.</p><p>Import the combined study JSON to update the whole Question Bank. Your saved progress stays on this device.</p>'+
+ '<p><strong>'+questionCount()+' Paper 2 questions</strong> are available on this device.</p><p>Import the combined study JSON to update the whole Question Bank. Your saved progress stays on this device.</p>'+
  '<div class="paperStats"><div class="statPill"><strong>'+known+'</strong>lessons understood</div>'+
  '<div class="statPill"><strong>'+needs+'</strong>topics for revision</div><div class="statPill"><strong>'+questions.length+'</strong>questions attempted</div></div>'+
  '<div class="dataActions">'+studyPicker+'</div>'+
@@ -981,7 +981,7 @@ function renderProgress(){
 }
 const PRACTICE_FORMAT='sile-original-practice-v1';
 function mergeStudyBank(bank,practice){
- return {...bank,subjects:bank.subjects.map(s=>({...s,
+ return {...bank,subjects:bank.subjects.filter(s=>Number(s.paper)===2).map(s=>({...s,
   questions:[...asList(s.questions),...practice.filter(q=>q.subjectCode===s.code)]
  }))};
 }
