@@ -69,7 +69,7 @@ function flatten(source=DATA){
   const base={paper:s.paper,code:s.code,subject:s.subject};
   const str=v=>Array.isArray(v)?v.join(" "):typeof v==="string"?v:"";
   asList(s.rules).forEach(x=>records.push({...base,type:"RULE",title:x.title||x.id||"Rule",
-   text:[x.rule,x.when,x.triggers,x.exception,x.deadline,x.procedure,x.trap,x.source,x.detail].map(str).join(" "),obj:x}));
+   text:[x.rule,x.when,x.triggers,x.exception,x.deadline,x.procedure,x.trap,x.source,x.detail,...(x.beginner20261209?[x.beginner20261209.plain,x.beginner20261209.memory,str(x.beginner20261209.recognise),str((x.beginner20261209.terms||[]).map(t=>t[0]))]:[])].map(str).join(" "),obj:x}));
   asList(s.deadlines).forEach(x=>records.push({...base,type:"DEADLINE",title:x.action||x.title||"Deadline",
    text:[x.deadline,x.action,x.start,x.exception,x.consequence,x.source].map(str).join(" "),obj:x}));
   asList(s.procedures).forEach(x=>records.push({...base,type:"PROCEDURE",title:x.title||"Procedure",

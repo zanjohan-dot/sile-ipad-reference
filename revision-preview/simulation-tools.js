@@ -2045,7 +2045,7 @@
   }
   function questionActions(question){
     const available=new Map(entries());
-    return questionTools(question).filter(id=>available.has(id)).map(id=>'<button type="button" class="secondaryButton" data-question-tool="'+esc(id)+'">'+(question?.toolPrefill20261209?.[id]?'Solve with this tool (question facts loaded) · ':'Open tool · ')+esc(available.get(id).title)+'</button>').join("");
+    return questionTools(question).filter(id=>available.has(id)).map(id=>'<button type="button" class="secondaryButton" data-question-tool="'+esc(id)+'">'+(question?.toolPrefill20261209?.[id]?'Solve with this tool (question facts loaded) · ':'Open tool · ')+esc(window.SILEUX2?.toolMeta?.(id)?.name||available.get(id).title)+'</button>').join("");
   }
 
   function relatedQuestions(topic){
@@ -2169,13 +2169,15 @@
       '<h2 class="sectionTitle">Paper 2</h2>'+paper(["IP","MA","COMP","TAX"]))+'</div>';
   }
 
-  function fieldHTML(f) {
-    const label = '<span>'+esc(f.label)+'</span>';
+  function fieldHTML(f, help) {
+    const opt=f.optional&&!/optional/i.test(f.label)?' <em class="fieldOptional">optional</em>':'';
+    const hint=help?'<small class="fieldHelp">'+esc(help)+'</small>':'';
+    const label = '<span>'+esc(f.label)+opt+'</span>'+hint;
     const name = ' name="'+f.name+'"';
     if(f.type==="date"){
       const days=Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join("");
       const months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((m,i)=>'<option value="'+(i+1)+'">'+m+'</option>').join("");
-      return '<div class="calcField"><span>'+esc(f.label)+'</span><div data-fast-date style="display:grid;grid-template-columns:1fr 1.3fr 1.3fr;gap:8px"><select aria-label="Day" data-date-day style="min-height:48px;font-size:18px"><option value="">Day</option>'+days+'</select><select aria-label="Month" data-date-month style="min-height:48px;font-size:18px"><option value="">Month</option>'+months+'</select><input aria-label="Year" data-date-year type="text" inputmode="numeric" maxlength="4" placeholder="YYYY" style="min-width:0;min-height:48px;font-size:18px"></div><input'+name+' type="hidden"><small data-date-error role="status"></small></div>';
+      return '<div class="calcField">'+label+'<div data-fast-date style="display:grid;grid-template-columns:1fr 1.3fr 1.3fr;gap:8px"><select aria-label="Day" data-date-day style="min-height:48px;font-size:18px"><option value="">Day</option>'+days+'</select><select aria-label="Month" data-date-month style="min-height:48px;font-size:18px"><option value="">Month</option>'+months+'</select><input aria-label="Year" data-date-year type="text" inputmode="numeric" maxlength="4" placeholder="YYYY" style="min-width:0;min-height:48px;font-size:18px"></div><input'+name+' type="hidden"><small data-date-error role="status"></small></div>';
     }
     if (f.type === "select") {
       return '<label class="calcField">'+label+'<select'+name+(f.optional ? '' : ' required')+'><option value="">Choose…</option>'+f.options.map(([value, title]) =>
@@ -2185,7 +2187,7 @@
       (f.optional ? '' : ' required')+'></label>';
   }
 
-  function formFields(fields){
+  function formFields(fields, helpOf){
     let markup="", section;
     for(const field of fields){
       if(section!==field.section){
@@ -2193,7 +2195,7 @@
         section=field.section;
         if(section)markup+='<fieldset class="examFieldGroup"><legend>'+esc(section)+'</legend>';
       }
-      markup+='<div class="examField" data-tool-field="'+esc(field.name)+'">'+fieldHTML(field)+'</div>';
+      markup+='<div class="examField" data-tool-field="'+esc(field.name)+'">'+fieldHTML(field, helpOf?helpOf(field):"")+'</div>';
     }
     return markup+(section?"</fieldset>":"");
   }
@@ -2269,22 +2271,29 @@
     const worked=(()=>{const w=g.worked;if(!w)return null;const qq=typeof DATA!=="undefined"&&DATA?[...DATA.subjects.flatMap(x=>x.questions||[]),...(DATA.originalPractice?.questions||[])].find(x=>x.id===w.qid):null;
       const inputs=w.inputs||qq?.toolPrefill20261209?.[id];return inputs?{...w,inputs}:null;})();
     const tutorBlock=topic.tutor?'<p>'+esc(topic.tutor.facts)+'</p>'+list(topic.tutor.method,true):"";
-    const layout=
-      sec("A. When to use this tool",'<p>'+esc(g.when||topic.plain)+'</p>'+(g.keywords?'<p class="readerMeta">Question keywords · '+esc(g.keywords)+'</p>':''))+
-      sec("B. What information to enter",'<ul class="bulletList">'+inputGuide+'</ul>'+(question?'<p class="readerMeta">Opened from '+esc(question.id)+': the question facts are filled in below. Change any of them to practise a variation.</p>':''))+
-      sec("C. Formula or legal test",g.formula?list(g.formula,true):'<p>'+esc(topic.plain)+'</p>')+
-      '<h2>Enter the facts</h2>';
+    const cat=window.SILEUX2?.toolMeta?.(id)||null;
+    const factsNote=question?'<p class="prefillNote"><strong>Facts from '+esc(question.id)+' are filled in.</strong> A blank field means the question does not state that fact — the tool never fills it with a demonstration value. Change any fact to practise a variation.</p>':'';
+    const about='<section class="readSection toolAbout"><h2>A. What this tool does and when to use it</h2>'+
+      (cat?.answers?'<p class="toolAnswers"><strong>It answers:</strong> '+esc(cat.answers)+'</p>':'')+
+      '<p><strong>Use it when:</strong> '+esc(g.when||cat?.when||topic.plain)+'</p>'+
+      ((cat?.keywords?.length||g.keywords)?'<p><strong>Words to look for in the question:</strong> '+esc(cat?.keywords?.length?cat.keywords.join(" · "):g.keywords)+'</p>':'')+
+      (cat?.needs?'<p><strong>B. Facts you need:</strong> '+esc(cat.needs)+'. Each box below explains where to find it.</p>':'<p><strong>B. Facts you need:</strong> each box below explains what to enter.</p>')+
+      (cat?.gives?'<p><strong>You get:</strong> '+esc(cat.gives)+'</p>':'')+'</section>';
+    const formulaSec=sec("C. Formula or legal test",g.formula?list(g.formula,true):'<p>'+esc(topic.plain)+'</p>');
     const after=
-      sec("G. What the result means",g.interpret?'<p>'+esc(g.interpret)+'</p>':'')+
       sec("H. Exceptions and examiner traps",'<p>'+esc(topic.trap)+'</p>')+
       sec("I. Worked example",(worked?'<p>'+esc(worked.label||("Past question "+worked.qid))+'</p><div class="dataActions"><button type="button" id="toolWorkedExample" class="secondaryButton">Load worked example ('+esc(worked.qid)+')</button></div>':'')+tutorBlock+
         (topic.steps?list(topic.steps,true):''))+
-      sec("J. Supporting source",'<p>'+esc(topic.source)+'</p>'+(topic.links?'<ul class="bulletList">'+topic.links.map(([name,url])=>'<li><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(name)+'</a></li>').join("")+'</ul>':''));
-    setScreen('<div class="reader"><button id="simulationBack" type="button" class="backButton">'+(question?'← Back to '+esc(question.id):'← Back')+'</button><h1 class="pageTitle">'+esc(topic.title)+'</h1>'+authorities+layout+
-      examplesSelect('simulationPreset',examples)+'<form id="simulationForm" class="calcForm">'+formFields(topic.fields)+
-      '<div class="dataActions"><button type="submit" class="primaryButton">'+(topic.fields.every(f=>f.type==="select") ? "Check the answer" : "Calculate")+
-      '</button><button type="button" id="simulationExample" class="secondaryButton">Load example</button><button type="reset" class="secondaryButton">Clear</button></div></form>'+
-      '<div id="simulationOutput" aria-live="polite"></div>'+after+tutorPractice(topic)+relatedQuestions(topic)+'</div>');
+      sec("J. Supporting source",'<p>'+esc(topic.source)+'</p>'+(topic.links?'<ul class="bulletList">'+topic.links.map(([name,url])=>'<li><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(name)+'</a></li>').join("")+'</ul>':''))+authorities;
+    const interpretSec=sec("G. What the result means",g.interpret?'<p>'+esc(g.interpret)+'</p>':'');
+    setScreen('<div class="reader toolScreen"><button id="simulationBack" type="button" class="backButton">'+(question?'← Back to '+esc(question.id):'← Back')+'</button><h1 class="pageTitle">'+esc(cat?.name||topic.title)+'</h1>'+
+      (cat?'<p class="toolLegalName">'+esc(cat.legal||topic.title)+'</p>':'')+about+
+      '<section class="readSection toolFormCard"><h2>Enter the facts</h2>'+factsNote+
+      examplesSelect('simulationPreset',examples)+'<form id="simulationForm" class="calcForm">'+formFields(topic.fields,helpOf)+
+      '<div class="dataActions toolActions"><button type="submit" class="primaryButton">'+(topic.fields.every(f=>f.type==="select") ? "Check the answer" : "Calculate")+
+      '</button><button type="button" id="simulationExample" class="secondaryButton">Load example</button><button type="reset" class="secondaryButton">Reset (clear all)</button></div></form></section>'+
+      '<div id="simulationGiven"></div>'+formulaSec+
+      '<div id="simulationOutput" aria-live="polite"></div>'+interpretSec+after+tutorPractice(topic)+relatedQuestions(topic)+'</div>');
     const form = document.getElementById("simulationForm");
     const output = document.getElementById("simulationOutput");
     const controls=new Map(topic.fields.map(field=>[field.name,form.elements.namedItem(field.name)]));
@@ -2326,9 +2335,12 @@
         const diagram=topic.diagram?diagramHTML(topic.diagram(values)):"";
         const finals=result.filter(r=>r[2]==="final"), meaning=result.filter(r=>r[2]==="meaning"), work=result.filter(r=>r[2]!=="final"&&r[2]!=="meaning");
         const row=([label,value,status])=>'<dt><strong>'+esc(label)+'</strong></dt><dd'+(["pass","fail","check"].includes(status)?' class="examResult-'+status+'"':"")+'>'+esc(value)+'</dd>';
-        output.innerHTML=(finals.length?'<section class="readSection toolFinal"><h2>F. Answer</h2><dl>'+finals.map(([l,v])=>'<dt><strong>'+esc(l)+'</strong></dt><dd class="examResult-pass toolFinalValue">'+esc(v)+'</dd>').join("")+'</dl></section>':"")+
-          '<section class="readSection"><h2>'+(topic.fields.every(f=>f.type==="select")?"D–E. Conditions checked against your facts":"D–E. Working: each step with your figures")+
-          '</h2>'+diagram+'<dl>'+work.map(row).join("")+'</dl></section>'+
+        const given=topic.fields.filter(f=>!controls.get(f.name).disabled&&String(values[f.name]??"").trim()!=="").map(f=>{const raw=String(values[f.name]);const shown=f.type==="select"?(f.options.find(o=>o[0]===raw)?.[1]??raw):f.type==="amount"?(window.SILENUMBERS?.format(raw)??raw):raw;return '<li><span class="givenLabel">'+esc(f.label)+'</span> <span class="givenValue">'+esc(shown)+'</span></li>';});
+        const givenBox=document.getElementById("simulationGiven");
+        if(givenBox)givenBox.innerHTML=given.length?'<section class="readSection givenFacts"><h2>Your facts <small>(provided — from the question or typed by you)</small></h2><ul class="givenList">'+given.join("")+'</ul></section>':"";
+        output.innerHTML='<section class="readSection derivedWork"><h2>'+(topic.fields.every(f=>f.type==="select")?"D–E. Conditions checked against your facts":"D–E. Working: each step with your figures")+
+          ' <small>(calculated by the tool)</small></h2>'+diagram+'<dl>'+work.map(row).join("")+'</dl></section>'+
+          (finals.length?'<section class="readSection toolFinal"><h2>F. Answer</h2><dl>'+finals.map(([l,v])=>'<dt><strong>'+esc(l)+'</strong></dt><dd class="examResult-pass toolFinalValue">'+esc(v)+'</dd>').join("")+'</dl></section>':"")+
           (meaning.length?'<section class="readSection"><h2>G. What this result means</h2><dl>'+meaning.map(row).join("")+'</dl></section>':"");
       }catch(error){output.textContent=error.message;}
       if(scroll)output.scrollIntoView({block:"nearest"});
@@ -2344,7 +2356,7 @@
     form.addEventListener("reset",()=>queueMicrotask(()=>{
       dateSync.forEach(sync=>sync());
       refreshFields(readValues());
-      output.replaceChildren();
+      output.replaceChildren();document.getElementById("simulationGiven")?.replaceChildren();
     }));
     const exampleButton=document.getElementById("simulationExample");
     const sourceExample=question?.toolPrefill20261209?.[id]??((!question?.simulation?.tool||question.simulation.tool===id)?question?.simulation?.calculator_example?.inputs:null);

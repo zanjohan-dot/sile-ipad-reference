@@ -10,6 +10,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="stylesheet" href="styles.css?v=30">
+<link rel="stylesheet" href="ux.css?v=1">
 <script>
 (function(){
   function save(message){
@@ -28,6 +29,8 @@
     <div class="brandTitle">SILE Revision Preview</div>
     <div id="contextLabel" class="brandContext">Offline reference</div>
   </div>
+  <button id="homeBtn" class="headerAction homeAction" type="button">Home</button>
+  <button id="headerToolsBtn" class="headerAction" type="button">Tools</button>
   <div class="modeSwitch" aria-label="Study mode">
     <button data-mode="rapid" class="active">Rapid</button>
     <button data-mode="learn">Learn</button>
@@ -46,6 +49,7 @@
     <div class="sideFooter">
       <button id="practiceBtn" class="sideUtility">Question bank</button>
       <button id="toolsBtn" class="sideUtility">Tools</button>
+      <div class="sideLabel sideSettingsLabel">Settings</div>
       <button id="progressBtn" class="sideUtility">My revision progress</button>
       <button id="dataBtn" class="sideUtility">Offline data</button>
     </div>
@@ -62,10 +66,12 @@
 <script src="paper-two-tools.js?v=10" defer></script>
 <script src="tool-law.js?v=4" defer></script>
 <script src="calculator-inputs.js?v=1" defer></script>
-<script src="simulation-tools.js?v=31" defer></script>
+<script src="simulation-tools.js?v=32" defer></script>
 <script src="tools-enhancements.js?v=60" defer></script>
-<script src="retrieval-enhancements.js?v=57" defer></script>
+<script src="retrieval-enhancements.js?v=58" defer></script>
 <script src="study-ux.js?v=23" defer></script>
-<script src="app.js?v=44" defer></script>
+<script src="app.js?v=45" defer></script>
+<script src="ux-catalog.js?v=1" defer></script>
+<script src="ux-redesign.js?v=1" defer></script>
 </body>
 </html>
