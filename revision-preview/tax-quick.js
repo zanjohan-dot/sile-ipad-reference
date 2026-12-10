@@ -762,7 +762,48 @@ const SWOT={
  initialFor(){return this.example;}
 };
 
-const BY_TOOL={ipSWOT:[SWOT],ipPatentability:[PAT],compTriage:[XBM],taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
+const SRC_CONF="SILE IP Confidential Information slides (‘Breach of confidence’ — Coco v Clark three elements; ‘Wrongful loss + taker cases’ — Lim Oon Kuin v Rajah & Tann Singapore LLP [2022] SGCA 29: the I-Admin test applies only where (a) the interest protected is the loss of confidentiality of the information per se and (b) the information has been taken by the defendant; ‘Basis of damages’; Clearlab on Wrotham Park; ‘Recap’) and transcript 00:06:56–00:11:59 (I-Admin (2020): no unauthorised use or disclosure required; burden on the defendant to prove its conscience was unaffected; claimant proves only elements (a) and (b); Coco v Clark applies in wrongful gain cases; trivial information and gossip not protected; obligation where a reasonable person would understand the information was confidential — e.g. doctors, lawyers, bankers, employment; springboard doctrine; reverse engineering not prevented; Wrotham Park damages generally incompatible with an injunction).";
+const CONF={
+ decision:true,clearable:true,key:"conf",
+ title:"Breach of confidence — which test, and who must prove what?",
+ lead:"Tap the facts. The claimant must always establish elements (a) and (b); the I-Admin reverse burden applies only to wrongful-loss cases where the defendant took the information.",
+ example:{quality:"ns",duty:"yes",conduct:"taken",interest:"loss",aware:"ns",nda:"ns"},
+ groups:[
+  {title:"Elements (a) and (b) — always for the claimant",fields:[
+   ["quality","1. Does the information have the necessary quality of confidence?","e.g. trade, technical or business secrets, non-public personal or government information — not trivia or gossip",{radio:[["yes","Yes — confidentiality established"],["no","No — public, trivial or otherwise non-confidential"],["ns","Not yet established"]],def:"ns",stack:true}],
+   ["duty","2. Was it imparted or acquired in circumstances importing an obligation of confidence?","Would a reasonable person understand it was confidential? (e.g. employment, doctors, lawyers, bankers)",{radio:[["yes","Yes"],["no","No"],["unknown","Unknown"]],def:"yes",pills:true}],
+   ["nda","Was there a written NDA or confidentiality clause?","",{radio:[["yes","Yes"],["no","No"],["ns","Not stated"]],def:"ns",pills:true}]]},
+  {title:"Conduct and interest",fields:[
+   ["conduct","3. What did the defendant do?","",{radio:[["taken","Wrongfully copied, accessed or retained (took) the information"],["used","Used it without authorisation"],["disclosed","Disclosed it without authorisation"],["none","Conduct not established"]],def:"taken",stack:true}],
+   ["interest","4. Which interest is being protected?","",{radio:[["loss","Wrongful loss of confidentiality — I-Admin"],["gain","Wrongful gain through exploitation — traditional Coco v Clark"]],def:"loss",stack:true}],
+   ["aware","Did the defendant know the confidential material was included?","Relevant to rebutting the I-Admin presumption",{radio:[["yes","Yes"],["no","No — taken inadvertently"],["ns","Not stated"]],def:"ns",pills:true,when:v=>v.interest==="loss"&&v.conduct==="taken"}]]}],
+ compute(v){
+  const notes=[SRC_CONF,"Examination screening tool. Actual liability and remedies require a fuller assessment of the facts."];
+  const T=x=>x==="yes"?"✓ Established":x==="no"?"✗ Not established":"? Not yet established";
+  const iadmin=v.interest==="loss"&&v.conduct==="taken";
+  const rows=[["(a) Quality of confidence — claimant",T(v.quality)],["(b) Obligation of confidence — claimant",T(v.duty==="unknown"?"ns":v.duty)],
+   ["(c) Unauthorised use or disclosure",iadmin?"Not required — I-Admin reverses the burden":v.conduct==="used"||v.conduct==="disclosed"?"✓ Shown — claimant proves it":"? Claimant must prove it (Coco v Clark)"],
+   ["Test applied",iadmin?"I-Admin (wrongful loss + taker)":"Coco v Clark"+(v.interest==="loss"?" — I-Admin needs the information to have been taken":"")]];
+  const tables=[{title:"Elements",rows}];
+  const points=["Lim Oon Kuin v Rajah & Tann [2022] SGCA 29: I-Admin applies only where (a) the interest protected is the loss of confidentiality per se and (b) the defendant took the information. Wrongful gain cases use the traditional Coco v Clark test.","Under I-Admin the claimant still proves (a) and (b); the defendant must then prove its conscience was unaffected. Copying alone does not relieve the claimant of proving the information was confidential.","An obligation of confidence can arise from the circumstances — a written NDA is useful but not essential.","Springboard doctrine: the benefit of information is protected even if it could be pieced together from public sources with effort; reverse engineering is not prevented.","Remedies: equitable remedies (the lecture assumes you know them) and damages — cost of obtaining the information, open market value, capitalised royalties, licence fees, lost profits, Wrotham Park (an alternative to an injunction, generally incompatible with one); for individuals, psychiatric injury and hurt feelings, distress or loss of dignity."];
+  if(v.nda==="no")points.unshift("No written NDA: not fatal. Ask whether a reasonable person would have understood the information was confidential.");
+  let verdict;
+  if(v.quality==="no"||v.duty==="no")verdict={tone:"no",title:"Claim fails at the threshold",text:"The claimant must establish "+(v.quality==="no"?"(a) that the information has the quality of confidence":"(b) an obligation of confidence")+". Without it there is no breach of confidence under either test."};
+  else if(v.quality!=="yes"||v.duty!=="yes")verdict={tone:"mixed",title:"Claimant must establish foundational elements",text:"The claimant must prove "+[v.quality!=="yes"?"(a) the quality of confidence":"",v.duty!=="yes"?"(b) the obligation of confidence":""].filter(Boolean).join(" and ")+". The burden cannot shift merely because information was copied or retained."};
+  else if(iadmin)verdict=v.aware==="no"?{tone:"mixed",title:"Presumption arises — but may be rebutted",text:"Under I-Admin the defendant’s conscience is presumed affected and the defendant must show it was not. Inadvertent copying may help rebut the presumption; consider what the defendant did once aware."}
+   :{tone:"yes",title:"I-Admin: the burden shifts to the defendant",text:"Wrongful loss + taker: the claimant has established (a) and (b). No unauthorised use or disclosure need be proved; the defendant must prove its conscience was unaffected."};
+  else if(v.conduct==="used"||v.conduct==="disclosed")verdict={tone:"yes",title:"Coco v Clark: all three elements made out",text:"Confidential information, an obligation of confidence, and unauthorised "+(v.conduct==="used"?"use":"disclosure")+"."+(v.interest==="gain"?" Wrongful gain case — the claimant may pursue equitable remedies and damages.":"")};
+  else verdict={tone:"mixed",title:"Coco v Clark: unauthorised use or disclosure still to be proved",text:v.conduct==="taken"?"In a wrongful gain case, copying or retention alone does not shift the burden — the claimant must prove unauthorised use or disclosure.":"Establish what the defendant did with the information."};
+  return {verdict,tables,points,notes};
+ },
+ prefill(p){if(!p||!p.interest||p.interest==="unknown")return null;
+  const yn=x=>x==="yes"?"yes":x==="no"?"no":"unknown";
+  return {interest:p.interest,quality:p.quality==="yes"?"yes":p.quality==="no"?"no":"ns",duty:yn(p.duty),conduct:p.taken==="yes"?"taken":p.use==="yes"?"used":p.use==="no"||p.taken==="no"?"none":"taken",aware:p.awareness==="yes"?"yes":p.awareness==="no"?"no":"ns",nda:p.nda==="yes"?"yes":p.nda==="no"?"no":"ns"};},
+ clear(){return {quality:"ns",duty:"unknown",conduct:"none",interest:"loss",aware:"ns",nda:"ns"};},
+ initialFor(){return this.example;}
+};
+
+const BY_TOOL={ipConfidence:[CONF],ipSWOT:[SWOT],ipPatentability:[PAT],compTriage:[XBM],taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
 
 /* ---------- rendering ---------- */
 function fieldHTML(card,f){const [k,label,hint,opt={}]=f,id="qc_"+card.key+"_"+k;
@@ -873,5 +914,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{SWOT,PAT,XBM,SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
+window.SILETAXQ={enhance,_cards:{CONF,SWOT,PAT,XBM,SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
 })();
