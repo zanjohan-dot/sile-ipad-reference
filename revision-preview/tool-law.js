@@ -42,14 +42,14 @@
   const tools = {
     shares:["transfer","duty"],amendment:["capital"],accession:["capital"],
     mgo:["takeoverTrigger"],creep:["takeoverTrigger"],concert:["takeoverTrigger"],offerPrice:["takeoverPrice"],
-    acceptance:["takeoverAccept"],conditions:["takeoverAccept"],takeover:["takeoverDates"],
+    acceptance:["takeoverAccept"],conditions:["takeoverAccept"],takeover:["takeoverDates","takeoverEnd"],extension:["takeoverEnd"],
     markDates:["marks"],markTermOnly:["marks"],markNonUseOnly:["marks"],patentDates:["patents"],
     mergerShares:["competition","compMerger"],mergerTheory:["competition"],gstNet:["gst"],compS34:["compAgree"],compS47:["compDominance"],compPenalty:["compPenalty"],taxYA:["income"],taxCarry:["income"],taxGstReg:["gstReg","gst"],taxStamp:["duty","transfer"],taxWht:["withholding"],tax13W:["income","foreignTax"],
     compTriage:["compScope","compMerger","compEnforce"],marketDefinition:["marketDef","compDominance","competition"],
     taxForeignGain:["income","foreignTax"],taxDeduction:["deduction"],taxChargeable:["income","deduction"],taxDealRoute:["restructuring","duty","income"],pillar2Scope:["pillar2","foreignTax"],
     taxStatements:["income","deduction","gstReg","duty","withholding","foreignTax","pillar2"],compStatements:["compScope","compMerger","compEnforce","compPenalty","compDominance"],
     "IP-TMTERM":["marks"],"IP-TMNONUSE":["marks"],"IP-PATTERM":["patents"],"MA-MGO":["takeoverTrigger"],"MA-CONCERT":["takeoverTrigger"],
-    "MA-PRICE":["takeoverPrice"],"MA-ACCEPT":["takeoverAccept"],"MA-R22":["takeoverDates"],
+    "MA-PRICE":["takeoverPrice"],"MA-ACCEPT":["takeoverAccept"],"MA-R22":["takeoverDates","takeoverEnd"],
     "COMP-MERGER":["competition"],"COMP-WHICH":["competition"],"TAX-SD-SHARES":["duty"],"TAX-SD-DUE":["duty"],
     "TAX-GST-OUT":["gst"],"TAX-CIT":["income"],"TAX-10L":["foreignTax"]
   };

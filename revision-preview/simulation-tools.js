@@ -817,7 +817,7 @@
     const extBase=t.extension.calculate;
     t.extension.calculate=function(v){return extBase(v).concat([["SILE coverage","Caution: the 14-day extension rule used here (Rule 22.6) is from the Take-over Code text, not the SILE materials. SILE slide 31 says only that T+28 is the earliest closing date “unless extended” and T+60 is the latest date to become or be declared unconditional as to acceptances. Use the timetable tool for SILE-based dates.","check"]]);};
     t.extension.source="Singapore Code on Take-overs and Mergers, Rules 22.4–22.7 and 22.9 (not reproduced in the SILE materials). SILE M&A Lecture 3 slide 31 covers only T+28 (earliest close, unless extended) and T+60.";
-    t.extension.guide={when:"Only for a question that gives the Code’s extension rule itself. No SILE past question turns on it — the SILE slides do not set out extension periods.",keywords:"extension, keep open, 14 days after unconditional",formula:["Code Rule 22.6 (not in SILE): after an offer becomes unconditional as to acceptances it normally stays open at least 14 more days.","SILE slide 31: T+28 earliest close unless extended; T+60 latest date to become unconditional as to acceptances."],interpret:"Treat the result as outside the SILE materials."};
+    t.extension.guide={when:"Only for a question that gives the Code’s extension rule itself. No SILE past question turns on it — the SILE slides do not set out extension periods.",keywords:"extension, keep open, 14 days after unconditional",formula:["Code Rule 22.6 (M&A L3 00:19:57: “familiarise yourself with the requirements of Rule 22”; the slide gives T+28 “unless extended”): after an offer becomes unconditional as to acceptances it normally stays open at least 14 more days.","SILE slide 31: T+28 earliest close unless extended; T+60 latest date to become unconditional as to acceptances."],interpret:"Treat the result as outside the SILE materials."};
 
     /* ---------------- price (completion accounts: enterprise value → equity value bridge) ---------------- */
     const PS1="Step 1 — Enterprise value (base price)",PS2="Step 2 — Net debt",PS3="Step 3 — Actual working capital",PS4="Step 4 — Target working capital and the price already paid",PS5="Only if the agreement sets targets for cash or debt, or the question gives estimates (optional)";
@@ -1228,7 +1228,7 @@
   }
   const paperTwoTools=paperTwo?.newTools||{};
 
-  const OUT_OF_SYLLABUS=new Set(['tax13W','extension','roulette','shootout']);
+  const OUT_OF_SYLLABUS=new Set(['tax13W','roulette','shootout']);
   function entriesAll() {
     return Object.entries({...paperTwoTools,...topics});
   }
@@ -2070,7 +2070,7 @@
       ["Deadlock and ways to exit","Use the agreed exit route when owners cannot agree or a buy/sell right is triggered.",["deadlock","option"]],
       ["Public takeover thresholds and price","Check whether an offer is triggered, what price applies or what acceptance condition is met.",["mgo","creep","concert","offerPrice","acceptance","conditions"]],
       ["Take-over Code scope and approvals","Whether the Code applies, approvals for schemes, amalgamations and delistings, and presumed concert parties (concert-party tool is in the group above).",["ptCheck"]],
-      ["Public takeover dates","Find the posting window, closing dates or consequences of keeping an offer open.",["takeover"]]
+      ["Public takeover dates","Find the posting window, closing dates or consequences of keeping an offer open.",["takeover","extension"]]
     ]],
     COMP:["Competition Law",[
       ["Merger market shares","You have sales or market shares and need to measure how concentrated the market becomes.",["mergerShares"]],
