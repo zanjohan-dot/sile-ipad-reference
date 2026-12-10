@@ -571,7 +571,61 @@ const DEADLOCK={
  initialFor(){return this.example;}
 };
 
-const BY_TOOL={deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
+const SRC_SST="SILE Taxation Lecture 2 slides 6–8 and transcript 00:03:29–00:06:18: carry-over of capital allowances (s 23 ITA) needs the ‘same business’ test (s 23(1)) and the ‘substantial shareholding’ test — the ultimate shareholders must be substantially the same (at least 50% of the issued shares held by or on behalf of the same persons) on (i) the last day of the YA in which the CA arose and (ii) the first day of the YA in which it is to be deducted (s 23(4), (7)); for unutilised losses/donations (s 37) the first date is the last day of the YEAR in which the loss was incurred or the donation made, not the YA (s 37(12), (14)); the Minister may exempt a change not made for a tax benefit (s 23(5), s 37(16)), but the same business test still applies (s 23(6), s 37(17)). Lecture 1: preceding-year basis — YA 2023 taxes the income of financial year 2022.";
+const SST={
+ decision:true,clearable:true,key:"sst",
+ title:"Substantial shareholding test — comparison dates",
+ lead:"Enter the years from the question. The card gives the two comparison dates and, if you add the facts, whether the attribute can be carried forward.",
+ example:{attr:"ca",given:"ya",arose:2023,use:2027,same:"ns",biz:"ns",waiver:"ns"},
+ groups:[
+  {title:"Dates",fields:[
+   ["attr","What is being carried forward?","",{radio:[["ca","Unutilised capital allowances (s 23)"],["loss","Unabsorbed trade losses or donations (s 37)"]],def:"ca",stack:true}],
+   ["given","What year does the question give for the loss?","",{radio:[["ya","The YA in which the loss arose"],["year","The year (financial year) in which the loss was incurred"]],def:"ya",stack:true,when:v=>v.attr==="loss"}],
+   ["arose","YA in which the capital allowances arose","",{plain:true,labelBy:["attr",{ca:"YA in which the capital allowances arose",loss:"Year shown above (YA the loss arose, or year it was incurred)"}]}],
+   ["use","YA in which the allowances or losses will be used (deducted)","",{plain:true}]]},
+  {title:"Optional eligibility check",fields:[
+   ["pct","Shares held by the same persons on both dates (%)","Leave blank if the question gives no percentage",{pct:true}],
+   ["same","Same persons hold at least 50% on both dates?","",{radio:[["yes","Yes"],["no","No"],["ns","Not specified"]],def:"ns",pills:true,when:v=>v.pct==null}],
+   ["waiver","Has the Minister granted an exemption from the shareholding test?","Granted only if the change was not made for a tax benefit",{radio:[["yes","Yes"],["no","No"],["ns","Not specified"]],def:"ns",pills:true,when:v=>v.pct!=null?v.pct<50:v.same==="no"}],
+   ["biz","Is the same business test satisfied?","",{radio:[["yes","Yes"],["no","No"],["ns","Not specified"]],def:"ns",pills:true,when:v=>v.attr==="ca"||(v.pct!=null?v.pct<50:v.same==="no")}]]}],
+ compute(v){
+  const notes=[SRC_SST,"Based on the SILE lecture rules. Assumes a 31 December financial year end. If the company’s accounting year ends on another date, the SILE materials do not say whether ‘year’ (for losses) means the accounting or the calendar year — check the question wording. The detailed exemption procedure is not covered."];
+  const a=v.arose,u=v.use;
+  if(a==null||u==null)return {verdict:null};
+  if(!Number.isInteger(a)||!Number.isInteger(u)||a<1900||u<1900)return {verdict:{tone:"mixed",title:"Enter years as four-digit numbers",text:"For example 2023."},tables:[],points:[],notes};
+  const loss=v.attr==="loss";const y1=loss&&v.given!=="year"?a-1:a;
+  if(u<=y1||(!loss&&u<=a))return {verdict:{tone:"mixed",title:"Check the years",text:"The YA of use must be later than the year in which the "+(loss?"loss was incurred":"allowances arose")+"."},tables:[],points:[],notes};
+  const d1="31 December "+y1,d2="1 January "+u;
+  const figures=[["First comparison date",d1,loss?"Last day of the year in which the loss was incurred"+(v.given!=="year"?" — YA "+a+" taxes the income of "+(a-1)+" (preceding-year basis), so the loss was incurred in "+(a-1)+".":"."):"Last day of the YA in which the capital allowances arose (YA "+a+")."],
+   ["Second comparison date",d2,"First day of the YA in which it is to be deducted (YA "+u+")."]];
+  const points=["Compare these two dates — not the whole period between them. (‘31 December "+y1+" and 1 January "+u+"’, not ‘to’.)",loss?"Losses/donations: the first date uses the YEAR the loss was incurred, not the YA.":"Capital allowances: both dates refer to YAs — don’t step back a year as you would for losses."];
+  const ssOk=v.pct!=null?v.pct>=50:v.same==="yes"?true:v.same==="no"?false:null;
+  const tables=[];const rows=[["Substantial shareholding test (at least 50% on both dates)",ssOk===true?"✓ Met"+(v.pct!=null?" ("+v.pct+"%)":""):ssOk===false?"✗ Not met"+(v.pct!=null?" ("+v.pct+"%)":""):"? Not specified"]];
+  let verdict;
+  const bizTxt=v.biz==="yes"?"✓ Met":v.biz==="no"?"✗ Not met":"? Not specified";
+  if(ssOk===false){
+   rows.push(["Ministerial exemption (s "+(loss?"37(16)":"23(5)")+")",v.waiver==="yes"?"✓ Granted":v.waiver==="no"?"✗ Not granted":"? Not specified"]);
+   if(v.waiver==="yes"){rows.push(["Same business test (s "+(loss?"37(17)":"23(6)")+")",bizTxt]);
+    verdict=v.biz==="yes"?{tone:"yes",title:"Can be carried forward — against the same business only",text:"The shareholding test failed, but an exemption was granted. The "+(loss?"loss":"allowances")+" can be set off only against profits of the same trade or business."}
+     :v.biz==="no"?{tone:"no",title:"Cannot be used against this income",text:"Even with an exemption, the same business test applies: it can be deducted only against profits of the same trade or business."}
+     :{tone:"mixed",title:"Exemption granted — now check the same business test",text:"Even with an exemption, it can be deducted only against profits of the same trade or business."};}
+   else verdict={tone:v.waiver==="no"?"no":"mixed",title:"Shareholding test failed",text:"It cannot be carried forward unless the Minister grants an exemption (change not made for a tax benefit). Even then, the same business test applies."};
+  }else if(ssOk===true){
+   if(!loss){rows.push(["Same business test (s 23(1))",bizTxt]);
+    verdict=v.biz==="yes"?{tone:"yes",title:"The capital allowances can be carried forward",text:"Both tests are met: substantial shareholding on the two dates and the same business test."}
+     :v.biz==="no"?{tone:"no",title:"Capital allowances cannot be carried forward",text:"The same business test (s 23(1)) is not met, even though the shareholding test is."}
+     :{tone:"mixed",title:"Shareholding test met — check the same business test",text:"Capital allowances need both tests: substantial shareholding and same business (s 23(1))."};}
+   else verdict={tone:"yes",title:"The "+(v.attr==="loss"?"loss":"")+" can be carried forward",text:"The substantial shareholding test — the main requirement for losses and donations — is met on both dates."};
+  }else verdict={tone:"mixed",title:"Compare these two dates",text:d1+" and "+d2+". Add the shareholding facts to check eligibility."};
+  tables.push({title:"Eligibility",rows});
+  return {verdict,figures,tables,points,notes};
+ },
+ prefill(p){if(!p||!/^\d{4}$/.test(String(p.arose||""))||!/^\d{4}$/.test(String(p.use||"")))return null;
+  return {attr:p.attr==="loss"?"loss":"ca",given:"year",arose:Number(p.arose),use:Number(p.use),same:p.same==="yes"?"yes":p.same==="no"?"no":"ns",waiver:p.same==="no"?(p.waiver==="yes"?"yes":"ns"):"ns",biz:"ns"};},
+ initialFor(){return this.example;}
+};
+
+const BY_TOOL={taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
 
 /* ---------- rendering ---------- */
 function fieldHTML(card,f){const [k,label,hint,opt={}]=f,id="qc_"+card.key+"_"+k;
@@ -682,5 +736,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
+window.SILETAXQ={enhance,_cards:{SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
 })();
