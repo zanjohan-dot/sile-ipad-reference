@@ -846,11 +846,47 @@ const VAL={
  prefill(p){const m={franchise:"franchise",sale:"sell",license:"royalty",exclusive:"royalty",security:"loan"}[p&&p.route];return m?{goal:m}:null;},
  initialFor(){return this.example;}
 };
+const SRC_TT="SILE M&A Lecture 3 (Takeovers) slide 31, ‘Indicative Timetable for General Offers (Rule 22)’: D — offeror announces intention to make offer; D+1 — target holding announcement and IFA appointed; D+14 to D+21 = T — offeror posts the offer document; T+14 — offeree circular; T+28 — earliest possible closing date (offer closes unless extended); T+60 — latest date for the offer to become or be declared unconditional as to acceptances; settlement within 7 business days after the offer becomes unconditional in all respects. Transcript 00:19:41–00:19:48.";
+const ttD=x=>{const [y,m,d]=x.split("-").map(Number);return Date.UTC(y,m-1,d);};
+const ttAdd=(x,n)=>{const t=new Date(ttD(x)+n*864e5);return t.getUTCDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][t.getUTCMonth()]+" "+t.getUTCFullYear();};
+const TT={
+ decision:true,clearable:true,key:"tt",
+ title:"General offer timetable — date calculator",
+ lead:"Enter the announcement date (D) and the date the offer document was actually despatched (T). Count the later deadlines from T, not D.",
+ example:{ann:"2026-06-01",post:"2026-06-18"},
+ groups:[{title:"The two dates",fields:[
+  ["ann","Announcement date (D)","Offeror announces its intention to make the offer",{date:true}],
+  ["post","Actual offer document despatch date (T)","Leave blank to see only the despatch window",{date:true}]]}],
+ compute(v){
+  const notes=[SRC_TT,"Calendar-day arithmetic on the ordinary indicative timetable. Extensions, revisions and SIC variations need separate assessment."];
+  if(!v.ann&&!v.post)return {verdict:null,tables:[],points:[],notes};
+  const tables=[];let verdict=null;const figures=[];
+  if(v.ann)tables.push({title:"Announcement-based deadlines",rows:[["Announcement date (D)",ttAdd(v.ann,0)],["Earliest ordinary despatch (D + 14 days)",ttAdd(v.ann,14)],["Latest ordinary despatch (D + 21 days)",ttAdd(v.ann,21)]]});
+  if(v.ann&&v.post){const g=Math.round((ttD(v.post)-ttD(v.ann))/864e5);
+   tables[0].rows.push(["Actual days to despatch","D + "+g+" days",2]);
+   verdict=g<0?{tone:"no",title:"Check the dates",text:"The despatch date is before the announcement date."}
+    :g<14?{tone:"no",title:"Earlier than the ordinary despatch window",text:"Despatched on D+"+g+": the indicative timetable has the offer document posted between D+14 and D+21."}
+    :g>21?{tone:"no",title:"Later than the ordinary despatch window",text:"Despatched on D+"+g+": the indicative timetable has the offer document posted no later than D+21."}
+    :{tone:"yes",title:"Within ordinary despatch window",text:"Despatched on D+"+g+", within D+14 to D+21."};}
+  if(v.post){tables.push({title:"Despatch-based deadlines",rows:[["Offer document despatched (T)",ttAdd(v.post,0)],["Offeree circular (T + 14 days)",ttAdd(v.post,14)],["Earliest ordinary closing date (T + 28 days)",ttAdd(v.post,28)]]});
+   figures.push(["Latest unconditional-as-to-acceptances date (T + 60)",ttAdd(v.post,60),"Settlement: within 7 business days after the offer becomes unconditional in all respects."]);}
+  if(!verdict)verdict=v.post?{tone:"mixed",title:"Despatch-based deadlines only",text:"Enter the announcement date to check the despatch window."}:{tone:"mixed",title:"Despatch window",text:"Enter the actual despatch date (T) to get the circular, closing and Day 60 dates."};
+  const points=["Trap: the circular (14), earliest closing (28) and Day 60 run from despatch of the offer document (T), not from the announcement (D). Only the D+14 to D+21 despatch window runs from D.","Day 60 is the last day to become or be declared unconditional as to acceptances. It is separate from the closing date: the offer can close at T+28 or later if extended."];
+  return {verdict,tables,figures,points,notes};
+ },
+ prefill(p){if(!p||!p.announcement&&!p.posting)return null;const o={};if(p.announcement)o.ann=p.announcement;if(p.posting)o.post=p.posting;return o;},
+ clear(){return {ann:"",post:""};},
+ initialFor(){return this.example;}
+};
 
-const BY_TOOL={ipCommercial:[VAL],ipConfidence:[CONF],ipSWOT:[SWOT],ipPatentability:[PAT],compTriage:[XBM],taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
+const BY_TOOL={takeover:[TT],ipCommercial:[VAL],ipConfidence:[CONF],ipSWOT:[SWOT],ipPatentability:[PAT],compTriage:[XBM],taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
 
+const QC_MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const NONTAX_KEYS=new Set(["swot","pat","val","tt","xbm","conf","fair","deadlock","acc","amd","mgo","tag"]);
 /* ---------- rendering ---------- */
 function fieldHTML(card,f){const [k,label,hint,opt={}]=f,id="qc_"+card.key+"_"+k;
+ if(opt.date){const days=Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join(""),mons=QC_MON.map((m,i)=>'<option value="'+(i+1)+'">'+m+'</option>').join("");
+  return '<div data-field="'+k+'" class="qcField qcDate"><span class="qcLabel">'+esc(label)+'</span><div class="qcDateParts" style="display:grid;grid-template-columns:1fr 1.3fr 1.3fr;gap:8px;max-width:420px"><select aria-label="'+esc(label)+' — day" data-qc-dpart="d"><option value="">Day</option>'+days+'</select><select aria-label="'+esc(label)+' — month" data-qc-dpart="m"><option value="">Month</option>'+mons+'</select><input aria-label="'+esc(label)+' — year" data-qc-dpart="y" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY" autocomplete="off"></div><input type="hidden" data-qc="'+k+'" data-date="1">'+(hint?'<small>'+esc(hint)+'</small>':'')+'</div>';}
  if(opt.radio)return '<div data-field="'+k+'" class="qcField qcRadio'+(opt.tabs||opt.pills?' qcTabs':'')+(opt.pills?' qcPills':'')+(opt.stack?' qcStack':'')+'" role="radiogroup"'+(label?' aria-label="'+esc(label)+'"':'')+' data-def="'+esc(opt.def||opt.radio[0][0])+'">'+(label?'<span class="qcLabel">'+esc(label)+'</span>':'')+'<div class="qcRadioOpts">'+
   opt.radio.map(([v,l],i)=>'<label class="qcRadioOpt"><input type="radio" name="'+id+'" data-qc="'+k+'" value="'+esc(v)+'"><span>'+esc(l)+'</span></label>').join("")+'</div>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</div>';
  if(opt.choice)return '<label class="qcField" for="'+id+'"><span class="qcLabel">'+esc(label)+'</span><select id="'+id+'" data-qc="'+k+'">'+opt.choice.map(([v,l])=>'<option value="'+esc(v)+'">'+esc(l)+'</option>').join("")+'</select>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</label>';
@@ -877,19 +913,19 @@ function optionMatch(question,values){
 }
 function bindCard(root,card,id,question,initial){
  const inputs=[...root.querySelectorAll("[data-qc]")],res=root.querySelector(".qcResult");
- const read=()=>{const v={},bad=[];for(const el of inputs){const k=el.dataset.qc;if(el.closest("[hidden]"))continue;if(el.type==="radio"){if(el.checked)v[k]=el.value;continue;}if(el.tagName==="SELECT"){v[k]=el.value;continue;}const n=num(el.value);
+ const read=()=>{const v={},bad=[];for(const el of inputs){const k=el.dataset.qc;if(el.closest("[hidden]"))continue;if(el.type==="radio"){if(el.checked)v[k]=el.value;continue;}if(el.tagName==="SELECT"){v[k]=el.value;continue;}if(el.dataset.date){const w=el.closest(".qcDate"),d=w.querySelector('[data-qc-dpart="d"]').value,m=w.querySelector('[data-qc-dpart="m"]').value,y=w.querySelector('[data-qc-dpart="y"]').value.trim();w.classList.remove("qcBad");if(!d||!m||!/^\d{4}$/.test(y))continue;const t=new Date(Date.UTC(+y,m-1,+d));if(t.getUTCDate()!==+d){bad.push(el);continue;}v[k]=t.toISOString().slice(0,10);continue;}const n=num(el.value);
   if(n===null)continue;if(Number.isNaN(n)||(!el.dataset.signed&&n<0)){bad.push(el);continue;}v[k]=n;}
-  inputs.forEach(el=>el.classList.toggle("qcBad",bad.includes(el)));return {v,bad};};
+  inputs.forEach(el=>(el.dataset.date?el.closest(".qcDate"):el).classList.toggle("qcBad",bad.includes(el)));return {v,bad};};
  const sync=v=>{for(const f of allFields)if(f[3]?.when){const w=root.querySelector('[data-field="'+f[0]+'"]');if(w)w.hidden=!f[3].when(v);}
   root.querySelectorAll("[data-mode]").forEach(g=>{g.hidden=!!v.mode&&g.dataset.mode!==v.mode;});
   root.querySelectorAll("[data-label-by]").forEach(l=>{const m=JSON.parse(l.dataset.labels);const t=m[v[l.dataset.labelBy]];if(t)l.textContent=t;});
   root.querySelectorAll(".qcRadioOpt").forEach(o=>o.classList.toggle("qcOn",o.querySelector("input").checked));};
  const allFields=(card.groups||[]).flatMap(g=>g.fields.concat(g.more?.fields||[]));
  const run=()=>{let {v,bad}=read();sync(v);({v,bad}=read());sync(v);
-  if(bad.length){res.innerHTML='<p class="qcWarn">Check the highlighted box: enter a number (commas are fine'+(bad.some(b=>!b.dataset.signed)?"; amounts cannot be negative":"")+').</p>';return;}
+  if(bad.length){res.innerHTML=bad.some(b=>b.dataset.date)?'<p class="qcWarn">Check the highlighted date: that day does not exist in that month.</p>':'<p class="qcWarn">Check the highlighted box: enter a number (commas are fine'+(bad.some(b=>!b.dataset.signed)?"; amounts cannot be negative":"")+').</p>';return;}
   let r;try{r=card.compute(v,id);}catch(e){res.innerHTML='<p class="qcWarn">'+esc(e.message)+'</p>';return;}
   if(card.decision){if(!r.verdict){res.innerHTML='<p class="hint">Enter the facts from the question — the verdict appears here.</p>';return;}
-   res.innerHTML='<div class="qcVerdict qcTone-'+r.verdict.tone+'" role="status"><div class="qcVerdictTitle">'+esc(r.verdict.title)+'</div><p>'+esc(r.verdict.text)+'</p></div>'+(r.tables?r.tables.map(t=>'<div class="qcTable"><div class="qcFigLabel">'+esc(t.title)+'</div>'+t.rows.map(([l,x,b])=>'<div class="qcTRow'+(b===2?' qcTTotal':b===1?' qcTSub':'')+'"><span>'+esc(l)+'</span><span>'+esc(x)+'</span></div>').join('')+'</div>').join(''):'')+(r.figures?r.figures.map(([l,x,t])=>'<div class="qcFigure"><div class="qcFigLabel">'+esc(l)+'</div><div class="qcFigValue">'+esc(x)+'</div>'+(t?'<p>'+esc(t)+'</p>':'')+'</div>').join(''):'')+(r.points.length?'<h3 class="qcStepsTitle">'+(r.figures?'Other tax considerations':'Why')+'</h3><ul class="qcPoints">'+r.points.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(r.notes?'<details class="qcNotes"><summary>Legal basis and limits</summary>'+r.notes.map(n=>'<p class="sourceMeta">'+esc(n)+'</p>').join('')+'</details>':'');return;}
+   res.innerHTML='<div class="qcVerdict qcTone-'+r.verdict.tone+'" role="status"><div class="qcVerdictTitle">'+esc(r.verdict.title)+'</div><p>'+esc(r.verdict.text)+'</p></div>'+(r.tables?r.tables.map(t=>'<div class="qcTable"><div class="qcFigLabel">'+esc(t.title)+'</div>'+t.rows.map(([l,x,b])=>'<div class="qcTRow'+(b===2?' qcTTotal':b===1?' qcTSub':'')+'"><span>'+esc(l)+'</span><span>'+esc(x)+'</span></div>').join('')+'</div>').join(''):'')+(r.figures?r.figures.map(([l,x,t])=>'<div class="qcFigure"><div class="qcFigLabel">'+esc(l)+'</div><div class="qcFigValue">'+esc(x)+'</div>'+(t?'<p>'+esc(t)+'</p>':'')+'</div>').join(''):'')+(r.points.length?'<h3 class="qcStepsTitle">'+(r.figures?(NONTAX_KEYS.has(card.key)?'Key points':'Other tax considerations'):'Why')+'</h3><ul class="qcPoints">'+r.points.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(r.notes?'<details class="qcNotes"><summary>Legal basis and limits</summary>'+r.notes.map(n=>'<p class="sourceMeta">'+esc(n)+'</p>').join('')+'</details>':'');return;}
   if(!r.finals.length){res.innerHTML='<p class="hint">Enter the figures from the question — the answer appears here as you type.</p>';return;}
   const [main,...rest]=r.finals;
   res.innerHTML='<div class="qcAnswer"><div class="qcAnswerLabel">'+esc(main[0])+'</div><div class="qcAnswerValue">'+esc(main[1])+'</div></div>'+
@@ -901,8 +937,10 @@ function bindCard(root,card,id,question,initial){
  const setAll=vals=>{for(const el of inputs){const k=el.dataset.qc,val=vals?.[k];
   if(el.type==="radio"){el.checked=el.value===(val??el.closest("[data-def]").dataset.def);continue;}
   if(el.tagName==="SELECT"){el.value=val??el.options[0].value;continue;}
+  if(el.dataset.date){const w=el.closest(".qcDate"),mm=/^(\d{4})-(\d{2})-(\d{2})$/.exec(val||"");w.querySelector('[data-qc-dpart="d"]').value=mm?String(+mm[3]):"";w.querySelector('[data-qc-dpart="m"]').value=mm?String(+mm[2]):"";w.querySelector('[data-qc-dpart="y"]').value=mm?mm[1]:"";continue;}
   el.value=val==null||val===""?"":el.dataset.plain?String(val):groupDigits(raw(val));}run();};
- inputs.forEach(el=>{if(el.tagName==="SELECT"||el.type==="radio")el.addEventListener("change",run);else{
+ root.querySelectorAll("[data-qc-dpart]").forEach(el=>{el.addEventListener("change",run);el.addEventListener("input",run);});
+ inputs.forEach(el=>{if(el.dataset.date){}else if(el.tagName==="SELECT"||el.type==="radio")el.addEventListener("change",run);else{
   el.addEventListener("input",()=>{const t=raw(el.value);if(!el.dataset.plain&&/^-?\d*\.?\d*$/.test(t)&&t!==""&&t!=="-"){const atEnd=el.selectionStart===el.value.length;const f=groupDigits(t);if(f!==el.value){el.value=f;if(atEnd)el.setSelectionRange(f.length,f.length);}}run();});}});
  const hasFigures=o=>Object.entries(o||{}).some(([k,x])=>typeof x==="number"||k!=="mode"&&/^\d/.test(String(x)));
  root.querySelector("[data-qc-reset]").onclick=()=>setAll(card.decision&&card.resetExample?card.resetExample(read().v):hasFigures(initial)?initial:card.resetExample?card.resetExample(read().v):card.example);
@@ -926,7 +964,7 @@ document.addEventListener("change",()=>setTimeout(()=>{try{addSelectFilters();}c
 document.addEventListener("submit",e=>{const b=e.target.querySelector&&e.target.querySelector(".qcMissing");if(b)b.remove();},true);
 function addSelectFilters(){
  document.querySelectorAll("#screen .toolScreen select").forEach(sel=>{
-  if(sel.dataset.filtered||sel.options.length<=25)return;sel.dataset.filtered="1";
+  if(sel.dataset.filtered||sel.options.length<=25||sel.matches("[data-qc-dpart],[data-date-day]"))return;sel.dataset.filtered="1";
   const all=[...sel.options].map(o=>[o.value,o.text]);
   const inp=document.createElement("input");inp.type="search";inp.className="qcFilter";inp.placeholder="Type words to filter this list ("+all.length+" items)";inp.setAttribute("aria-label","Filter the list below");
   sel.parentNode.insertBefore(inp,sel);
@@ -958,5 +996,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{VAL,CONF,SWOT,PAT,XBM,SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
+window.SILETAXQ={enhance,_cards:{TT,VAL,CONF,SWOT,PAT,XBM,SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
 })();

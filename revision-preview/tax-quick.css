@@ -68,3 +68,5 @@
 .qcTTotal{font-weight:700;font-size:1.2rem}
 .toolScreen .qcFilter{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:.3rem 0 .35rem;padding:.5rem .75rem;border:1px solid #9fb3c8;border-radius:8px;font-size:1rem;background:#fffdf3}
 #simulationForm .qcMissing{margin:.6rem 0;font-weight:600}
+.qcDateParts select,.qcDateParts input{min-height:48px;font-size:1.05rem;min-width:0;width:100%;box-sizing:border-box;padding:.55rem;border-radius:8px;border:1px solid #9aa8b6;background:#fff}
+.qcDate.qcBad .qcDateParts select,.qcDate.qcBad .qcDateParts input{border-color:#b3261e;box-shadow:0 0 0 2px rgba(179,38,30,.2)}
