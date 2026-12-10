@@ -537,7 +537,41 @@ const FAIR={
  initialFor(){return this.example;}
 };
 
-const BY_TOOL={ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
+const SRC_DL="SILE M&A Lecture 4 (Joint Ventures), slides ‘What is a deadlock?’, ‘How deadlocks arise’, ‘Dealing with deadlocks’, ‘Designs to avoid deadlocks’, ‘Mechanisms enabling continuity’, ‘“Divorce” mechanisms’; transcript 00:27:38–00:37:21 (deadlock = inability to agree on strategy or other important decisions, from genuine disagreement or a fundamental breakdown; board level, shareholder level, boycott of meetings; three basic ways; arbitration or court not appropriate because a deadlock is a business disagreement, not a breach or interpretation question; divorce measures act as a nuclear deterrent, often limited to a key deadlock with timing breaks; winding up is the residual remedy and a last resort).";
+const DL_SETS={
+ avoid:["Avoid the deadlock arising (design the structure)",["One party has clear voting and management control","A party has control or leadership over a particular area","Most decisions are made at executive level instead of board level","Restrict the matters that need board or shareholder approval"]],
+ cont:["Mechanisms enabling the JV to continue",["Additional (second) vote in the event of a tie","Independent director’s swing vote","Internal escalation — up to the chairmen or chief executives of the JV parties","Standing dispute review panel (long-running or complex ventures)","Reference to mediation or expert determination (or other ADR)"]],
+ div:["“Divorce” mechanisms",["Winding up","Sale of the JV company as a whole","Put/call options","“Shoot-out” procedures","“Multi-choice” procedures"]]};
+const DEADLOCK={
+ decision:true,key:"deadlock",
+ title:"Joint venture deadlock — choose a mechanism",
+ lead:"Tap what the parties want to achieve. The card lists the mechanisms the SILE JV lecture gives for that goal.",
+ example:{goal:"all",kind:"business"},
+ groups:[
+  {title:"The deadlock",fields:[
+   ["goal","What do the parties want to achieve?","",{radio:[["avoid","Prevent deadlock arising in the first place"],["cont","Resolve the disagreement while remaining partners"],["expert","Refer a specific issue to an independent expert or mediator"],["buyout","One partner acquires the other’s shares"],["end","Terminate the JV: sell it or wind it up"],["all","Identify all possible deadlock mechanisms"]],def:"all",stack:true}],
+   ["kind","What is the dispute about?","",{radio:[["business","A business disagreement (strategy or an important decision)"],["legal","A breach of the agreement or its interpretation"]],def:"business",stack:true}]]}],
+ compute(v){
+  const notes=[SRC_DL,"Based on the SILE JV lecture. Actual implementation depends on the agreement. The mechanics of particular shoot-out procedures (e.g. ‘Russian roulette’ or ‘Texas shoot-out’) are not explained in the SILE materials."];
+  const tables=[];const add=(k,hi)=>tables.push({title:DL_SETS[k][0],rows:DL_SETS[k][1].map(m=>[m,hi&&hi.includes(m)?"✓ Fits":""])});
+  let verdict;
+  if(v.kind==="legal"){
+   verdict={tone:"mixed",title:"Not a deadlock in the lecture’s sense — use dispute resolution",text:"A deadlock is a business disagreement. For a breach of the agreement or a question of its interpretation, arbitration or court proceedings are the normal routes; deadlock mechanisms are designed for business disagreements."};
+   add("cont");
+  }else if(v.goal==="avoid"){verdict={tone:"yes",title:"Design the management structure to avoid deadlock",text:"Agree at the outset on clear control, area leadership, executive-level decisions or a shorter list of reserved matters. In practice each party is often reluctant to give up its right to agree major decisions."};add("avoid",DL_SETS.avoid[1]);}
+  else if(v.goal==="cont"){verdict={tone:"yes",title:"Mechanisms enabling the JV to continue",text:"Additional vote, independent director’s swing vote, internal escalation, dispute review panel, mediation or expert determination. Arbitration or court proceedings are not appropriate for a deadlock: it is a business disagreement, not a breach or interpretation issue."};add("cont",DL_SETS.cont[1]);}
+  else if(v.goal==="expert"){const hi=["Reference to mediation or expert determination (or other ADR)"];verdict={tone:"yes",title:"Reference to an independent expert or mediation",text:"A continuity mechanism: the deadlock is referred to an independent expert, mediation or other ADR — not arbitration or court, because a deadlock is a business disagreement."};add("cont",hi);}
+  else if(v.goal==="buyout"){const hi=["Put/call options","“Shoot-out” procedures"];verdict={tone:"yes",title:"Divorce by buy-out: put/call options or a shoot-out",text:"A put option requires the other party to buy your shares; a call option requires it to sell its shares to you. Shoot-out procedures end with one party buying the other out. A sale to a third party is usually not realistic for an insoluble deadlock."};add("div",hi);}
+  else if(v.goal==="end"){const hi=["Winding up","Sale of the JV company as a whole"];verdict={tone:"yes",title:"Divorce: sale of the JV company or winding up",text:"First check whether the express exit or termination provisions are enough. Winding up is the residual legal remedy if there is no satisfactory termination procedure — slow, costly and a last resort."};add("div",hi);}
+  else{verdict={tone:"yes",title:"All recognised mechanisms",text:"Avoid: clear control, area leadership, executive-level decisions, fewer reserved matters. Continue: additional vote, swing vote, internal escalation, dispute review panel, mediation or expert determination. Divorce: winding up, sale of the JV company, put/call options, shoot-out and multi-choice procedures."};add("avoid");add("cont");add("div");}
+  const points=["A deadlock is the parties’ inability to agree on strategy or other important decisions — from genuine disagreement or a fundamental breakdown in the relationship. It arises at board level, shareholder level or through a boycott of meetings (quorum).","Strong minority rights (vetoes) increase the risk of deadlock.","Divorce measures work mainly as a ‘nuclear deterrent’; they are often limited to a key deadlock (critical to the JV’s operation) and include timing breaks so the parties can still agree.","Detailed deadlock provisions are rarely operated in full; commercial pressure usually produces a compromise.","Winding up is the residual remedy where there is no satisfactory termination procedure — slow, costly and a last resort."];
+  return {verdict,tables,points,notes};
+ },
+ prefill(){return null;},
+ initialFor(){return this.example;}
+};
+
+const BY_TOOL={deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
 
 /* ---------- rendering ---------- */
 function fieldHTML(card,f){const [k,label,hint,opt={}]=f,id="qc_"+card.key+"_"+k;
@@ -648,5 +682,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
+window.SILETAXQ={enhance,_cards:{DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
 })();
