@@ -436,7 +436,35 @@ function bindCard(root,card,id,question,initial){
  setAll(initial);
 }
 
+
+/* ---------- usability helpers for every tool screen ---------- */
+function labelFor(el){const id=el.id&&document.querySelector('label[for="'+CSS.escape(el.id)+'"]');const l=id||el.closest("label");
+ let t=(l?l.innerText:el.getAttribute("aria-label")||el.name||"a field").split("\n")[0].trim();return t.length>90?t.slice(0,87)+"…":t;}
+let missTimer=null;
+document.addEventListener("invalid",e=>{const el=e.target,form=el.form;if(!form||form.id!=="simulationForm")return;
+ const box=form.querySelector(".qcMissing")||(()=>{const d=document.createElement("p");d.className="qcMissing qcWarn";d.setAttribute("role","alert");const b=form.querySelector("button[type=submit]");(b?b.parentNode:form).insertBefore(d,b||null);return d;})();
+ if(!missTimer){box.dataset.list="";}
+ const list=(box.dataset.list?box.dataset.list.split("|"):[]);const t=labelFor(el);if(!list.includes(t))list.push(t);box.dataset.list=list.join("|");
+ box.textContent="Answer this first: "+list.slice(0,3).join("; ")+(list.length>3?" (and "+(list.length-3)+" more)":"")+". If the question does not say, choose the closest option or “not stated”.";
+ clearTimeout(missTimer);missTimer=setTimeout(()=>{missTimer=null;},300);
+},true);
+document.addEventListener("change",()=>setTimeout(()=>{try{addSelectFilters();}catch(_){}},0));
+document.addEventListener("submit",e=>{const b=e.target.querySelector&&e.target.querySelector(".qcMissing");if(b)b.remove();},true);
+function addSelectFilters(){
+ document.querySelectorAll("#screen .toolScreen select").forEach(sel=>{
+  if(sel.dataset.filtered||sel.options.length<=25)return;sel.dataset.filtered="1";
+  const all=[...sel.options].map(o=>[o.value,o.text]);
+  const inp=document.createElement("input");inp.type="search";inp.className="qcFilter";inp.placeholder="Type words to filter this list ("+all.length+" items)";inp.setAttribute("aria-label","Filter the list below");
+  sel.parentNode.insertBefore(inp,sel);
+  inp.addEventListener("input",()=>{const words=inp.value.toLowerCase().split(/\s+/).filter(Boolean),cur=sel.value;
+   const keep=all.filter(([v,t])=>!v||v===cur||words.every(w=>t.toLowerCase().includes(w)));
+   sel.innerHTML="";keep.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o);});sel.value=cur;
+   inp.title=(keep.length-1)+" matching";});
+ });
+}
+
 function enhance(id,question){
+ try{addSelectFilters();}catch(_){}
  const cards=BY_TOOL[id];if(!cards)return;
  const reader=document.querySelector("#screen .toolScreen");if(!reader||reader.querySelector(".quickCalc"))return;
  const pre=question?.toolPrefill20261209?.[id];
