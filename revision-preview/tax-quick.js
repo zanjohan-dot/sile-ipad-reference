@@ -951,7 +951,53 @@ const DEALGST={
  },
  prefill(){return null;}
 };
-const BY_TOOL={takeover:[TT],ipCommercial:[VAL],ipConfidence:[CONF],ipSWOT:[SWOT],ipPatentability:[PAT],compTriage:[XBM],taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL,DEALGST],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA,BOR],taxWht:[WHT],taxStamp:[STAMP]};
+const SRC_OVR="SILE Taxation Lecture 1 slide 18 (OVR registration threshold, First Schedule para 1A GSTA): an overseas supplier must register if (a) in a calendar year its global turnover has exceeded S$1 million AND the value of remote services and distantly taxable goods made to non-GST-registered customers belonging in Singapore has exceeded S$100,000 (retrospective basis; register within 30 days after the end of the quarter in which the threshold is reached), or (b) it reasonably expects both to be exceeded in the next 12 months (prospective basis; register within 30 days from the date of the forecast). Slides 17–19; transcript 00:21:37–00:24:11.";
+const OVR_LIM1=1000000,OVR_LIM2=100000;
+function ovrOne(g,rs,dtg){const rel=(rs??0)+(dtg??0);return {g:g??0,rel,ok1:(g??0)>OVR_LIM1,ok2:rel>OVR_LIM2};}
+const OVR={
+ decision:true,clearable:true,key:"ovr",
+ title:"OVR registration checker — overseas vendor (remote services and distantly taxable goods)",
+ lead:"Enter the figures the question gives. Both limbs must be EXCEEDED: global turnover above S$1m AND remote services + distantly taxable goods to non-GST-registered Singapore customers above S$100,000. Sales to GST-registered businesses are left out (reverse charge territory).",
+ example:{mode:"one",basis:"retro",glob:"1800000",rs:"65000",dtg:"35000",b2b:"80000"},
+ groups:[
+  {title:"What does the question give?",fields:[["mode","","",{radio:[["one","One overseas supplier"],["compare","Compare up to four companies"]],tabs:true,def:"one"}]]},
+  {title:"Assessment basis",fields:[["basis","Which test?","",{radio:[["retro","Retrospective — calendar year"],["pro","Prospective — reasonably expected in the next 12 months"]],def:"retro"}]]},
+  {mode:"one",title:"The supplier’s figures",fields:[
+   ["glob","Total global turnover (S$)","Worldwide turnover, all customers"],
+   ["rs","Remote services to NON-GST-registered Singapore customers (S$)","e.g. downloads, streaming, software, online consultancy to consumers"],
+   ["dtg","Distantly taxable goods to NON-GST-registered Singapore customers (S$)","Leave blank if none"],
+   ["b2b","Supplies to GST-REGISTERED Singapore businesses (S$) — optional","Shown for completeness; NOT counted (the business customer accounts for GST under the reverse charge)"]]},
+  {mode:"compare",title:"Company A",fields:[["g1","Global turnover (S$)",""],["r1","Remote services + distantly taxable goods to non-GST-registered SG customers (S$)",""]]},
+  {mode:"compare",title:"Company B",fields:[["g2","Global turnover (S$)",""],["r2","Remote services + distantly taxable goods to non-GST-registered SG customers (S$)",""]]},
+  {mode:"compare",title:"Company C",fields:[["g3","Global turnover (S$)",""],["r3","Remote services + distantly taxable goods to non-GST-registered SG customers (S$)",""]]},
+  {mode:"compare",title:"Company D",fields:[["g4","Global turnover (S$)",""],["r4","Remote services + distantly taxable goods to non-GST-registered SG customers (S$)",""]]}
+ ],
+ exampleCompare:{mode:"compare",basis:"retro",g1:"5000000",r1:"250000",g2:"900000",r2:"300000",g3:"2000000",r3:"100000",g4:"1500000",r4:"100001"},
+ resetExample(v){return v.mode==="compare"?this.exampleCompare:this.example;},
+ compute(v){
+  const pro=v.basis==="pro",when=pro?"in the next 12 months (prospective)":"in the calendar year (retrospective)";
+  const deadline=pro?"Register within 30 days from the date of the forecast (para 1A(1)(b) and (5)).":"Register within 30 days after the end of the quarter in which the threshold is reached (para 1A(1)(a) and (5)).";
+  const points=["“Exceeded” means MORE than the limit: exactly S$1,000,000 or exactly S$100,000 does not trigger registration.","Both limbs are needed. Failing either one means no OVR registration under this test.","Only supplies to NON-GST-registered customers belonging in Singapore count for the S$100,000 limb; supplies to GST-registered businesses fall under the reverse charge instead (L1 slides 19–20).",pro?"Prospective test: use the figures reasonably expected for the next 12 months.":"Retrospective test: use the figures for the calendar year."];
+  if(v.mode==="compare"){
+   const rows=[];let any=false,list=[];
+   for(const i of [1,2,3,4]){const g=v["g"+i],r=v["r"+i];if(g==null&&r==null)continue;any=true;const o=ovrOne(g,r,0),name="Company "+"ABCD"[i-1];
+    const why=o.ok1&&o.ok2?"MUST register":!o.ok1&&!o.ok2?"No — fails both limbs":!o.ok1?"No — global turnover not above S$1m":"No — Singapore B2C supplies not above S$100,000";
+    rows.push([name+": global "+fmt(o.g).replace(".00","")+" "+(o.ok1?"✓":"✗")+" · SG B2C "+fmt(o.rel).replace(".00","")+" "+(o.ok2?"✓":"✗"),why,o.ok1&&o.ok2?2:0]);if(o.ok1&&o.ok2)list.push(name);}
+   if(!any)return {verdict:null,points:[]};
+   return {verdict:{tone:list.length?"yes":"no",title:list.length?"Must register under OVR: "+list.join(", "):"None of the companies must register under OVR",text:"Each company must exceed BOTH S$1m global turnover and S$100,000 of remote services and distantly taxable goods to non-GST-registered Singapore customers "+when+". "+deadline},
+    tables:[{title:"Company by company",rows}],points,notes:[SRC_OVR]};
+  }
+  if(v.glob==null&&v.rs==null&&v.dtg==null)return {verdict:null,points:[]};
+  const o=ovrOne(v.glob,v.rs,v.dtg);
+  const tables=[{title:"Relevant Singapore supplies",rows:[["Remote services to non-GST-registered SG customers",fmt(v.rs??0)],["Distantly taxable goods to non-GST-registered SG customers","+ "+fmt(v.dtg??0)],["Relevant Singapore supplies",fmt(o.rel),2]].concat(v.b2b!=null?[["Supplies to GST-registered SG businesses (excluded)",fmt(v.b2b)],["Total Singapore supplies (for reference only)",fmt(o.rel+v.b2b)]]:[])},
+   {title:"The two limbs",rows:[["Limb 1 — global turnover "+fmt(o.g)+" must exceed S$1,000,000",o.ok1?"✓ Exceeded":(o.g===OVR_LIM1?"✗ Exactly S$1m — does not exceed":"✗ Not exceeded")],["Limb 2 — relevant SG supplies "+fmt(o.rel)+" must exceed S$100,000",o.ok2?"✓ Exceeded":(o.rel===OVR_LIM2?"✗ Exactly S$100,000 — does not exceed":"✗ Not exceeded")]]}];
+  const verdict=o.ok1&&o.ok2?{tone:"yes",title:"Must register for GST under OVR",text:"Both limbs are exceeded "+when+". "+deadline}:
+   {tone:"no",title:"Registration not required under this test",text:(!o.ok1&&!o.ok2?"Neither limb is exceeded.":!o.ok1?"Global turnover does not exceed S$1m.":"Relevant Singapore supplies "+(o.rel===OVR_LIM2?"equal S$100,000 but do not exceed it.":"do not exceed S$100,000."))+" Both limbs must be exceeded "+when+"."};
+  return {verdict,tables,points,notes:[SRC_OVR]};
+ },
+ prefill(){return null;}
+};
+const BY_TOOL={takeover:[TT],ipCommercial:[VAL],ipConfidence:[CONF],ipSWOT:[SWOT],ipPatentability:[PAT],compTriage:[XBM],taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL,DEALGST],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST,OVR],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA,BOR],taxWht:[WHT],taxStamp:[STAMP]};
 
 const QC_MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const NONTAX_KEYS=new Set(["swot","pat","val","tt","xbm","conf","fair","deadlock","acc","amd","mgo","tag"]);
@@ -1049,7 +1095,8 @@ function addSelectFilters(){
 
 function enhance(id,question){
  try{addSelectFilters();}catch(_){}
- const cards=BY_TOOL[id];if(!cards)return;
+ let cards=BY_TOOL[id];if(!cards)return;
+ if(id==="taxGstReg"){const t=JSON.stringify([question?.stem,question?.options]||"");cards=/\bOVR\b|overseas vendor|overseas supplier|remote services|distantly taxable|global turnover/i.test(t)?[OVR,GST]:[GST,OVR];}
  const reader=document.querySelector("#screen .toolScreen");if(!reader||reader.querySelector(".quickCalc"))return;
  const pre=question?.toolPrefill20261209?.[id];
  const qcp=question?.quickCardPrefill20261210?.[id]||null;
@@ -1069,5 +1116,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{WHT,BOR,DEALGST,TT,VAL,CONF,SWOT,PAT,XBM,SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
+window.SILETAXQ={enhance,_cards:{OVR,WHT,BOR,DEALGST,TT,VAL,CONF,SWOT,PAT,XBM,SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
 })();
