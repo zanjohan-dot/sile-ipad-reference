@@ -836,20 +836,9 @@ function paperTwoStudyParts(input){
  return {dataset,embeddedPractice,revisionProgress,practice,scope};
 }
 
-// Beyond the SILE syllabus: hidden even if an older imported dataset still contains them.
-const OUT_OF_SYLLABUS={
- questions:new Set(['P2-TAX-226','P2-TAX-226A','P2-TAX-226B','P2-TAX-231','P2-TAX-233','P2-TAX-220A','P2-TAX-03','P2-MA-971']),
- sim:{'12':'Net GST payable (input tax not in SILE)','20A':'Rent classification (Fourth Schedule not in SILE slides)','26':'Net GST payable (input tax not in SILE)','26A':'Net GST payable (input tax not in SILE)','26B':'Net GST (input tax not in SILE)','30':'Partial tax exemption (not in SILE)','31':'Start-up tax exemption (not in SILE)','33':'s 10L "relevant group" statements not explained in SILE'}
-};
-window.SILE_OUT_OF_SYLLABUS=OUT_OF_SYLLABUS;
-function syllabusOnly(q){
- if(!Array.isArray(q?.simulation20261210))return q;
- const keep=q.simulation20261210.filter(e=>!Object.hasOwn(OUT_OF_SYLLABUS.sim,String(e?.simId||'').replace(/^CCP-P2-(?:20261209-|R)/,'')));
- return keep.length===q.simulation20261210.length?q:{...q,simulation20261210:keep};
-}
 function mergeStudyBank(bank,practice){
  return {...bank,subjects:bank.subjects.map(s=>({...s,
-  questions:[...asList(s.questions),...practice.filter(q=>q.subjectCode===s.code)].filter(q=>!OUT_OF_SYLLABUS.questions.has(q?.id)).map(syllabusOnly)
+  questions:[...asList(s.questions),...practice.filter(q=>q.subjectCode===s.code)]
  }))};
 }
 
