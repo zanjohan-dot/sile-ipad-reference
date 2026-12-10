@@ -493,7 +493,51 @@ const TENL={
 initialFor(){return this.example;}
 };
 
-const BY_TOOL={taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
+const SRC_FAIR="SILE Copyright Lecture 2, slides ‘Exceptions’ and ‘Fair Use’; transcript 00:11:18–00:12:16: a permitted use is not an infringement (s 183(1)); permitted uses are independent (s 184); they may be excluded or restricted by contract (s 186), except the categories in s 187; fair use is a permitted use (s 190(1)); four non-exhaustive factors (s 191): (a) purpose and character, including whether commercial or for non-profit educational purposes; (b) nature of the work; (c) amount and substantiality of the portion used in relation to the whole; (d) effect on the potential market for, or value of, the work. Deemed fair uses (ss 193–194) do not need the s 191 factors (non-examinable). IP Contact Session 1 transcript 00:36:06–00:37:05 and 01:05:28–01:05:55 (four ‘malleable’ factors, not requirements).";
+const FAIR={
+ decision:true,clearable:true,key:"fair",
+ title:"Fair use — weigh the four s 191 factors",
+ lead:"Tap what the question says about each factor. The tool shows which way each factor tends to point; the answer always comes from weighing all four together.",
+ example:{purpose:"edu",nature:"creative",amount:"whole",market:"significant",credit:"ns"},
+ groups:[
+  {title:"The four factors (s 191)",fields:[
+   ["purpose","1. Purpose and character of the use","",{radio:[["edu","Non-profit educational use"],["commercial","Commercial use"],["other","Other purpose"],["ns","Not specified"]],def:"ns",stack:true}],
+   ["nature","2. Nature of the copyright work","",{radio:[["factual","Predominantly factual"],["creative","Predominantly creative"],["ns","Not specified"]],def:"ns",pills:true}],
+   ["amount","3. Amount and substantiality of the portion used","",{radio:[["small","Small, non-central portion"],["substantial","Substantial or important portion (e.g. the key chapter)"],["whole","Entire work"],["ns","Not specified"]],def:"ns",stack:true}],
+   ["market","4. Effect on the potential market for, or value of, the work","",{radio:[["little","Little apparent adverse effect"],["significant","Significant adverse effect (e.g. replaces a sale)"],["ns","Not specified"]],def:"ns",stack:true}]]},
+  {title:"Common exam traps",fields:[
+   ["credit","Was the author acknowledged (given credit)?","",{radio:[["yes","Yes"],["no","No"],["ns","Not stated"]],def:"ns",pills:true}]]}],
+ compute(v){
+  const notes=[SRC_FAIR,"Learning tool, not a numerical test. The SILE slides list the four factors without saying how much each weighs; the ‘tends to’ readings below follow the wording of each factor and must be balanced in context. No single factor decides the result."];
+  const F=[
+   ["1. Purpose and character",{edu:[1,"Non-profit educational purpose may favour fair use, but is not conclusive."],commercial:[-1,"Commercial character is relevant and may weigh against, but commercial use is NOT excluded from fair use."],other:[0,"Examine the actual purpose and character of the use."],ns:[null,"Not specified — identify the purpose from the facts."]}[v.purpose]],
+   ["2. Nature of the work",{factual:[1,"A predominantly factual work: consider this in the balance; not automatically fair."],creative:[-1,"A predominantly creative work: consider its creative nature in the balance."],ns:[null,"Not specified."]}[v.nature]],
+   ["3. Amount and substantiality",{small:[1,"A small portion may favour fair use — but check it is not the heart of the work (quality as well as quantity)."],substantial:[-1,"A substantial or important portion may weigh against fair use (quality counts, not just quantity)."],whole:[-1,"Copying the entire work may weigh against fair use."],ns:[null,"Not specified — consider both how much and how important."]}[v.amount]],
+   ["4. Market effect",{little:[1,"Little apparent adverse effect may favour fair use; consider the potential market too, not just actual sales."],significant:[-1,"Significant adverse effect on the potential market or value may weigh against fair use."],ns:[null,"Not specified — consider actual and potential market."]}[v.market]]];
+  const lab=s=>s===1?"Tends to favour fair use":s===-1?"Tends to weigh against":s===0?"Neutral — depends on the facts":"Not stated";
+  const tables=[{title:"Assessment of factors",rows:F.map(([l,[s]])=>[l,lab(s)])}];
+  const points=F.map(([l,[,t]])=>l+": "+t);
+  points.push("Exam traps: the four factors are non-exhaustive and are weighed together — they are factors, not requirements.","Commercial use is not excluded from fair use; non-profit education is not automatic permission.");
+  if(v.credit==="yes")points.push("Giving credit does not make the four factors irrelevant — they must still be weighed.");
+  points.push("Acknowledgement of the author is not one of the four s 191 factors. (Specific acknowledgement rules for particular purposes are not in the SILE slides.)","Permitted uses may be excluded or restricted by contract (s 186), except the categories in s 187. Deemed fair uses (ss 193–194) do not need the s 191 factors (non-examinable).");
+  const sc=F.map(([,[s]])=>s).filter(s=>s!==null&&s!==0),pos=sc.filter(s=>s>0).length,neg=sc.filter(s=>s<0).length,known=F.filter(([,[s]])=>s!==null).length;
+  let verdict;
+  if(!known)verdict={tone:"mixed",title:"Enter the facts for each factor",text:"Fair use under s 191 weighs four non-exhaustive factors together. Tap what the question says about each."};
+  else if(pos&&!neg)verdict={tone:"yes",title:"The factors entered lean towards fair use",text:"Balance all four factors in context; no single factor decides the result."+(known<4?" Some factors are not specified.":"")};
+  else if(neg&&!pos)verdict={tone:"no",title:"The factors entered lean against fair use",text:"Balance all four factors in context; no single factor decides the result."+(known<4?" Some factors are not specified.":"")};
+  else verdict={tone:"mixed",title:"The factors point both ways — balance them",text:"Balance all four factors in context. No single selected factor automatically determines the result."};
+  return {verdict,tables,points,notes};
+ },
+ prefill(p){if(!p)return null;const o={};
+  o.purpose={commercial:"commercial",education:"edu",other:"other"}[p.purpose]||"ns";
+  o.nature={creative:"creative",factual:"factual"}[p.nature]||"ns";
+  o.amount={small:"small",large:"substantial"}[p.amount]||"ns";
+  o.market={yes:"significant",no:"little"}[p.market]||"ns";o.credit="ns";return o;},
+ clear(){return {};},
+ initialFor(){return this.example;}
+};
+
+const BY_TOOL={ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
 
 /* ---------- rendering ---------- */
 function fieldHTML(card,f){const [k,label,hint,opt={}]=f,id="qc_"+card.key+"_"+k;
@@ -604,5 +648,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
+window.SILETAXQ={enhance,_cards:{FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
 })();
