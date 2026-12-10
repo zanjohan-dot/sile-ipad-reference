@@ -2409,6 +2409,7 @@
     document.getElementById("simulationBack").onclick = back;
     document.getElementById("simulationBack").focus();
     bindPractice(topic);
+    window.SILETAXQ?.enhance(id,question);
   }
 
   function bind(root, back) {
