@@ -330,7 +330,50 @@ const DEAL={
  initialFor(){return this.example;}
 };
 
-const BY_TOOL={taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
+const SRC_MGO="SILE M&A Lecture 3 (public take-overs) slide 18: a mandatory offer is triggered when the offeror acquires shares which, with shares held or acquired by concert parties, amount to 30% or more of the voting shares; and also when the offeror and concert parties hold between 30% and 50% and acquire in aggregate more than 1% in any rolling 6-month period (transcript 00:10:40–00:10:45). Concert parties: slides 48–51.";
+const pc=n=>(Math.round(n*10000)/10000).toString()+"%";
+const MGO={
+ decision:true,clearable:true,key:"mgo",
+ title:"Mandatory general offer calculator",
+ lead:"Enter the percentages the question gives. The calculator adds the concert parties, applies both triggers and shows the result.",
+ example:{own:"35",conc:"0",prev:"0.7",add:"0.5"},
+ groups:[
+  {title:"Step 1 — Current voting rights",fields:[
+   ["own","Current personal voting rights of the offeror","Before the proposed acquisition",{plain:true,suffix:"%"}],
+   ["conc","Current voting rights held by concert parties","Add every concert party together (parent, subsidiaries, directors, etc.)",{plain:true,suffix:"%"}]]},
+  {title:"Step 2 — Acquisition history",fields:[
+   ["prev","Relevant previous acquisitions within the last six months","Already included in the current holding above. Offeror and concert parties together.",{plain:true,suffix:"%"}],
+   ["add","Proposed additional acquisition","By the offeror or any concert party",{plain:true,suffix:"%"}]]}],
+ compute(v){
+  if(v.own==null&&v.conc==null)return {verdict:null,points:[]};
+  const cur=(v.own??0)+(v.conc??0),add=v.add??0,prev=v.prev??0,after=cur+add,cum=prev+add;
+  if(after>100)throw new Error("The holdings add up to more than 100%.");
+  if(prev>cur)throw new Error("Previous acquisitions are part of the current holding, so they cannot exceed it.");
+  const tables=[{title:"Shareholding calculation",rows:[["Offeror",pc(v.own??0)],["Concert parties","+ "+pc(v.conc??0)],["Current combined holding",pc(cur),1],["Proposed acquisition","+ "+pc(add)],["Resulting holding",pc(after),2]]}];
+  const band=cur>=30&&cur<=50;
+  if(band)tables.push({title:"Six-month acquisition calculation",rows:[["Previous acquisitions",pc(prev)],["Proposed acquisition","+ "+pc(add)],["Cumulative acquisitions",pc(cum),2],[cum>1?"Amount exceeding 1%":"Headroom left before exceeding 1%",pc(Math.abs(cum-1))]]});
+  let verdict,points=[];
+  if(cur<30){
+   if(after>=30)verdict={tone:"no",title:"Mandatory general offer triggered",text:"The combined holding goes from "+pc(cur)+" to "+pc(after)+": 30% or more of the voting rights (Rule 14, first trigger). Exactly 30% is enough."};
+   else verdict={tone:"yes",title:"No mandatory general offer",text:"The combined holding stays below 30% ("+pc(after)+"). It can acquire less than "+pc(30-cur)+" more in total before reaching 30%."};
+   points.push("The 1%-in-six-months rule does not apply: the group holds less than 30%.");
+  }else if(band){
+   if(cum>1)verdict={tone:"no",title:"Mandatory general offer triggered",text:"Rule 14, second trigger: the group holds between 30% and 50% ("+pc(cur)+") and acquires "+pc(cum)+" in a rolling six-month period — more than 1%."};
+   else verdict={tone:"yes",title:"No mandatory general offer",text:"The group holds between 30% and 50%, but acquires only "+pc(cum)+" in six months — not more than 1%. It can acquire up to "+pc(1-cum)+" more in this window without triggering an offer."};
+   points.push("Exactly 1% does not trigger — the rule is “more than 1%”.","The window is any rolling six months, not a calendar half-year. For dated purchases use the full checker below.");
+  }else{
+   verdict={tone:"yes",title:"No mandatory general offer",text:"The group already holds more than 50% ("+pc(cur)+"). Neither trigger applies to further acquisitions."};
+  }
+  points.unshift("Concert parties count together with the offeror — a classic trap is to look at the offeror alone.");
+  return {verdict,tables,points,notes:[SRC_MGO,"Assumes unchanged voting capital, a correctly identified acquisition history, and no waiver or exemption. Whether someone is a concert party, and the offer price and conditions, are separate questions (see the concert party and offer price tools)."]};
+ },
+ prefill(p){if(!p||p.mode!=="percent"||String(p.recent||"").trim()||String(p.before||p.after||"").trim())return null;
+  const conc=String(p.concertHeld||"").split(/;/).map(x=>Number(x.trim())).filter(x=>!isNaN(x));
+  return {own:String(p.offeror||0),conc:String(conc.reduce((a,b)=>a+b,0)),prev:"0",add:String(p.acquire||0)};},
+ initialFor(){return this.example;}
+};
+
+const BY_TOOL={mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
 
 /* ---------- rendering ---------- */
 function fieldHTML(card,f){const [k,label,hint,opt={}]=f,id="qc_"+card.key+"_"+k;
@@ -348,7 +391,7 @@ function cardHTML(card,question){
  return '<section class="readSection quickCalc" data-qc-card="'+card.key+'"><h2>'+esc(card.title)+'</h2><p class="qcLead">'+esc(card.lead)+'</p>'+
   (question?'<p class="prefillNote qcFacts">Figures from '+esc(question.id)+' are filled in. Change any figure to practise.</p>':'')+
   '<form class="qcForm" autocomplete="off" onsubmit="return false">'+body+'</form>'+
-  '<div class="dataActions qcActions"><button type="button" class="secondaryButton" data-qc-reset>'+(card.decision?'Reset to example scenario':question?'Reset to question figures':'Reset to example')+'</button>'+(card.decision?'':'<button type="button" class="secondaryButton" data-qc-clear>Clear all</button>')+'</div>'+
+  '<div class="dataActions qcActions"><button type="button" class="secondaryButton" data-qc-reset>'+(card.decision?(question?'Reset to question facts':'Reset to example scenario'):question?'Reset to question figures':'Reset to example')+'</button>'+(card.decision&&!card.clearable?'':'<button type="button" class="secondaryButton" data-qc-clear>Clear all</button>')+'</div>'+
   '<div class="qcResult" aria-live="polite"></div>'+(card.extra||"")+'</section>';
 }
 function optionMatch(question,values){
@@ -372,7 +415,7 @@ function bindCard(root,card,id,question,initial){
   if(bad.length){res.innerHTML='<p class="qcWarn">Check the highlighted box: enter a number (commas are fine'+(bad.some(b=>!b.dataset.signed)?"; amounts cannot be negative":"")+').</p>';return;}
   let r;try{r=card.compute(v,id);}catch(e){res.innerHTML='<p class="qcWarn">'+esc(e.message)+'</p>';return;}
   if(card.decision){if(!r.verdict){res.innerHTML='<p class="hint">Enter the facts from the question — the verdict appears here.</p>';return;}
-   res.innerHTML='<div class="qcVerdict qcTone-'+r.verdict.tone+'" role="status"><div class="qcVerdictTitle">'+esc(r.verdict.title)+'</div><p>'+esc(r.verdict.text)+'</p></div>'+(r.figures?r.figures.map(([l,x,t])=>'<div class="qcFigure"><div class="qcFigLabel">'+esc(l)+'</div><div class="qcFigValue">'+esc(x)+'</div>'+(t?'<p>'+esc(t)+'</p>':'')+'</div>').join(''):'')+(r.points.length?'<h3 class="qcStepsTitle">'+(r.figures?'Other tax considerations':'Why')+'</h3><ul class="qcPoints">'+r.points.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(r.notes?'<details class="qcNotes"><summary>Legal basis and limits</summary>'+r.notes.map(n=>'<p class="sourceMeta">'+esc(n)+'</p>').join('')+'</details>':'');return;}
+   res.innerHTML='<div class="qcVerdict qcTone-'+r.verdict.tone+'" role="status"><div class="qcVerdictTitle">'+esc(r.verdict.title)+'</div><p>'+esc(r.verdict.text)+'</p></div>'+(r.tables?r.tables.map(t=>'<div class="qcTable"><div class="qcFigLabel">'+esc(t.title)+'</div>'+t.rows.map(([l,x,b])=>'<div class="qcTRow'+(b===2?' qcTTotal':b===1?' qcTSub':'')+'"><span>'+esc(l)+'</span><span>'+esc(x)+'</span></div>').join('')+'</div>').join(''):'')+(r.figures?r.figures.map(([l,x,t])=>'<div class="qcFigure"><div class="qcFigLabel">'+esc(l)+'</div><div class="qcFigValue">'+esc(x)+'</div>'+(t?'<p>'+esc(t)+'</p>':'')+'</div>').join(''):'')+(r.points.length?'<h3 class="qcStepsTitle">'+(r.figures?'Other tax considerations':'Why')+'</h3><ul class="qcPoints">'+r.points.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(r.notes?'<details class="qcNotes"><summary>Legal basis and limits</summary>'+r.notes.map(n=>'<p class="sourceMeta">'+esc(n)+'</p>').join('')+'</details>':'');return;}
   if(!r.finals.length){res.innerHTML='<p class="hint">Enter the figures from the question — the answer appears here as you type.</p>';return;}
   const [main,...rest]=r.finals;
   res.innerHTML='<div class="qcAnswer"><div class="qcAnswerLabel">'+esc(main[0])+'</div><div class="qcAnswerValue">'+esc(main[1])+'</div></div>'+
@@ -413,5 +456,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL},fmt,num};
+window.SILETAXQ={enhance,_cards:{GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
 })();

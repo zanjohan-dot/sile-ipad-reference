@@ -61,3 +61,8 @@
 .qcFigLabel{font-size:.9rem;color:#4a5a6a}
 .qcFigValue{font-size:1.55rem;font-weight:700;color:#14273a;margin:.15rem 0}
 .qcFigure p{margin:.2rem 0 0;line-height:1.45}
+.qcTable{border-top:1px solid #d5dde6;padding:.6rem 0}
+.qcTRow{display:flex;justify-content:space-between;gap:1rem;padding:.3rem 0;font-size:1.02rem}
+.qcTRow span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.qcTSub{font-weight:600}
+.qcTTotal{font-weight:700;font-size:1.2rem}
