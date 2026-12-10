@@ -715,7 +715,54 @@ const PAT={
  initialFor(){return this.example;}
 };
 
-const BY_TOOL={ipPatentability:[PAT],compTriage:[XBM],taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
+const SRC_SWOT="SILE IP in Business lecture transcript 00:01:15–00:08:18: SWOT is a management tool for an industry, a company, a product line, a company’s IP position or an individual; strengths and weaknesses are internal, opportunities and threats are external to the subject of the study; ask two things — internal or external, positive or negative; examples: strengths — strong balance sheet, motivated employees, unique patented technology serving market demand, strong branding commanding a premium; weaknesses — poor cash flow, unstable supply chain, leaks of confidential information, failure to protect key IP; opportunities — impending tariff cuts in a target export market, government subsidies for a technology area, new consumer trends, international filing schemes such as the Madrid Protocol; threats — rising material costs, scarcity of skilled labour, increasing competition, a sunset industry, a change in IP posture in some countries; then SO/ST/WO/WT strategy questions.";
+const SWOT_NAME={S:"Strength",W:"Weakness",O:"Opportunity",T:"Threat"};
+const swotOf=(o,e)=>o==="internal"?(e==="positive"?"S":"W"):(e==="positive"?"O":"T");
+const SWOT={
+ decision:true,key:"swot",
+ title:"SWOT answer finder",
+ lead:"Ask two things about the factor: does it arise inside the company or outside it, and does it help or hurt? To check an exam statement, also tap the label the statement gives it.",
+ example:{origin:"external",effect:"positive",claimed:"none",pair:"no"},
+ groups:[
+  {title:"The factor",fields:[
+   ["origin","1. Where does the factor originate?","",{radio:[["internal","Within the company — internal factor"],["external","Outside the company — external factor"]],def:"external",stack:true}],
+   ["effect","2. How does it affect the company’s position?","",{radio:[["positive","Positive — beneficial"],["negative","Negative — detrimental"]],def:"positive",stack:true}],
+   ["claimed","Label the statement gives it (optional)","",{radio:[["none","No label to check"],["S","Strength"],["W","Weakness"],["O","Opportunity"],["T","Threat"]],def:"none",pills:true}],
+   ["pair","Does the statement have a second half (a ‘pair of statements’ question)?","",{radio:[["no","No"],["yes","Yes"]],def:"no",pills:true}],
+   ["origin2","Second factor: where does it originate?","",{radio:[["internal","Within the company"],["external","Outside the company"]],def:"external",pills:true,when:v=>v.pair==="yes"}],
+   ["effect2","Second factor: effect","",{radio:[["positive","Positive"],["negative","Negative"]],def:"negative",pills:true,when:v=>v.pair==="yes"}],
+   ["claimed2","Label the statement gives the second factor","",{radio:[["S","Strength"],["W","Weakness"],["O","Opportunity"],["T","Threat"]],def:"T",pills:true,when:v=>v.pair==="yes"}]]}],
+ compute(v){
+  const notes=[SRC_SWOT,"The classification depends on the subject of the study — here, the company (or its IP position)."];
+  const c=swotOf(v.origin,v.effect);
+  const grid=[["S","Internal + Positive"],["W","Internal + Negative"],["O","External + Positive"],["T","External + Negative"]];
+  const tables=[{title:"SWOT grid",rows:grid.map(([k,d])=>[SWOT_NAME[k]+" — "+d,k===c?"✓ This factor":""])}];
+  const figures=[["Correct classification",SWOT_NAME[c],(v.origin==="internal"?"Internal":"External")+" + "+(v.effect==="positive"?"Positive":"Negative")+" = "+SWOT_NAME[c]]];
+  const points=["Strengths and weaknesses are internal; opportunities and threats are external. The classic trap: calling an internal problem (e.g. confidential documents left lying around, key IP not protected) a ‘threat’ — it is a weakness. Calling an internal advantage (e.g. expert staff) an ‘opportunity’ — it is a strength.",
+   "Lecture examples — S: strong balance sheet, motivated employees, unique patented technology, strong branding. W: poor cash flow, unstable supply chain, leaks of confidential information, key IP not protected. O: tariff cuts in a target market, government subsidies, new consumer trends, international filing schemes (Madrid Protocol). T: rising material costs, scarce skilled labour, increasing competition, a sunset industry, a change in IP posture abroad.",
+   "After the grid: strategy questions — use strengths to maximise opportunities and mitigate threats; use opportunities to minimise weaknesses; minimise weaknesses to avoid threats."];
+  let verdict;
+  const chk=(claim,actual)=>claim===actual;
+  if(v.claimed==="none"&&v.pair!=="yes")verdict={tone:"yes",title:SWOT_NAME[c],text:figures[0][2]+"."};
+  else{
+   const ok1=v.claimed==="none"?null:chk(v.claimed,c);
+   const parts=[];if(ok1!==null)parts.push("First: labelled "+SWOT_NAME[v.claimed]+", actually "+SWOT_NAME[c]+(ok1?" ✓":" ✗"));
+   let ok2=null;
+   if(v.pair==="yes"){const c2=swotOf(v.origin2,v.effect2);ok2=chk(v.claimed2,c2);parts.push("Second: labelled "+SWOT_NAME[v.claimed2]+", actually "+SWOT_NAME[c2]+(ok2?" ✓":" ✗"));
+    tables.push({title:"Pair of statements",rows:[["First half",ok1===null?SWOT_NAME[c]:(ok1?"✓ Correct":"✗ Wrong — it is "+SWOT_NAME[c])],["Second half",ok2?"✓ Correct":"✗ Wrong — it is "+SWOT_NAME[c2]]]});}
+   const all=[ok1,ok2].filter(x=>x!==null),good=all.every(Boolean);
+   verdict={tone:good?"yes":"no",title:good?"The statement’s label is correct":"The statement’s label is wrong",text:parts.join(". ")+"."+(v.pair==="yes"?" A pair is correct only if both halves are correctly labelled.":"")};
+  }
+  return {verdict,figures,tables,points,notes};
+ },
+ prefill(p){if(!p||!p.origin||!p.effect)return null;
+  const o={origin:p.origin,effect:p.effect,claimed:SWOT_NAME[p.claimed]?p.claimed:"none",pair:p.pair==="yes"?"yes":"no"};
+  if(o.pair==="yes"){o.origin2=p.origin2||"external";o.effect2=p.effect2||"negative";o.claimed2=SWOT_NAME[p.claimed2]?p.claimed2:"T";}
+  return o;},
+ initialFor(){return this.example;}
+};
+
+const BY_TOOL={ipSWOT:[SWOT],ipPatentability:[PAT],compTriage:[XBM],taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
 
 /* ---------- rendering ---------- */
 function fieldHTML(card,f){const [k,label,hint,opt={}]=f,id="qc_"+card.key+"_"+k;
@@ -826,5 +873,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{PAT,XBM,SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
+window.SILETAXQ={enhance,_cards:{SWOT,PAT,XBM,SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
 })();
