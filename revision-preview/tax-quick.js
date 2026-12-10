@@ -625,7 +625,42 @@ const SST={
  initialFor(){return this.example;}
 };
 
-const BY_TOOL={taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
+const SRC_XBM="SILE Competition Law Lecture 1 slide 8 and transcript 00:04:03–00:04:13, 00:08:34–00:09:03 (the Act applies to undertakings whether foreign- or Singapore-owned; CCS intervenes in foreign-to-foreign mergers and global cartel or monopoly cases so long as there is an appreciable effect in Singapore); Lecture 4 slide 4 (s 54: mergers that have resulted, or may be expected to result, in a substantial lessening of competition within any market in Singapore) and transcript 00:23:54–00:30:20 (voluntary regime: parties self-assess; CCCS may investigate unnotified mergers after 4 months or 6 years — no limitation period; it can injunct closing or look at unwinding; no suspensory effect, but notification before completion is strongly encouraged; CCCS has been the last agency to clear global deals approved elsewhere; Grab/Uber: failure to notify pre-completion → penalties of more than S$3 million); Competition Contact Session 2 transcript 00:19:39–00:20:09 (clearances elsewhere are not binding on a regulator, at most persuasive).";
+const XBM={
+ decision:true,key:"xbm",
+ title:"Cross-border merger — can CCCS look at it?",
+ lead:"Tap the facts in the question. Foreign incorporation, no Singapore office and clearance elsewhere do not stop CCCS — the question is the effect on competition in Singapore.",
+ example:{inc:"no",office:"no",effect:"yes",overseas:"approved",stage:"post"},
+ groups:[
+  {title:"The merging parties",fields:[
+   ["inc","Are the merging companies incorporated in Singapore?","",{radio:[["yes","Yes"],["no","No"]],def:"no",pills:true}],
+   ["office","Do they have physical offices or operations in Singapore?","",{radio:[["yes","Yes"],["no","No"]],def:"no",pills:true}],
+   ["effect","Could the merger affect competition in a Singapore market?","e.g. revenue from customers in Singapore",{radio:[["yes","Yes — e.g. they supply customers in Singapore"],["no","No apparent effect in Singapore"],["ns","Insufficient information"]],def:"yes",stack:true}]]},
+  {title:"Process",fields:[
+   ["overseas","Status overseas","",{radio:[["approved","Approved by overseas authorities"],["review","Under review overseas"],["none","No overseas review"]],def:"approved",stack:true}],
+   ["stage","Status in Singapore","",{radio:[["pre","Not yet completed"],["post","Completed without notifying CCCS"],["notified","Notified to CCCS"]],def:"post",stack:true}]]}],
+ compute(v){
+  const notes=[SRC_XBM,"Jurisdiction screening tool. It does not decide whether a substantial lessening of competition exists — use the merger market-share and theory-of-harm tools for that."];
+  const rows=[["Foreign incorporation",v.inc==="no"?"Not a bar":"—"],["Physical office in Singapore",v.office==="no"?"Not required":"Not decisive"],
+   ["Overseas clearance",v.overseas==="approved"?"Not binding":v.overseas==="review"?"CCCS does not defer":"—"],
+   ["Effect on a Singapore market",v.effect==="yes"?"✓ Appreciable effect possible":v.effect==="no"?"✗ None shown":"? Check"],
+   ["Time limit for CCCS review",v.stage==="post"?"None — no limitation period":"None"]];
+  const tables=[{title:"Jurisdiction points",rows}];
+  const points=["The Act applies to undertakings whether foreign- or Singapore-owned; incorporation or a physical presence in Singapore is not required.","CCCS makes its own assessment of the effect on competition in Singapore. Clearance by the UK, EU or US is not binding on it, and it does not simply defer — it has been the last agency to clear global deals approved elsewhere.","Singapore’s regime is voluntary and non-suspensory: CCCS approval is not needed before completion, but notifying before completion is strongly encouraged."];
+  if(v.stage==="post")points.push("Unnotified, completed merger: CCCS can still investigate — after 4 months or 6 years; there is no limitation period. It may look at unwinding, and a failure to notify can lead to penalties (Grab/Uber: more than S$3 million).");
+  if(v.stage==="pre")points.push("Not yet completed: the parties self-assess. If a filing looks necessary, notifying before completion gives deal certainty and more scope to offer remedies; CCCS can injunct closing.");
+  if(v.stage==="notified")points.push("Once notified, the review follows the filing timetable — unlike a CCCS-initiated investigation, which has no timeline.");
+  let verdict;
+  if(v.effect==="no")verdict={tone:"no",title:"No apparent basis for CCCS action on these facts",text:"CCCS intervenes in foreign-to-foreign mergers only where there is an appreciable effect in Singapore. Check again whether the parties supply customers in Singapore."};
+  else if(v.effect==="ns")verdict={tone:"mixed",title:"Check the effect in Singapore",text:"Jurisdiction turns on an appreciable effect on competition in Singapore — not on where the companies are incorporated or have offices, or on clearance elsewhere."};
+  else verdict={tone:"mixed",title:"Independent Singapore assessment may be required",text:"CCCS can review the merger and will make its own assessment: does it substantially lessen competition within a market in Singapore (s 54)?"+(v.stage==="post"?" It can do so even though the deal closed without notification.":"")};
+  return {verdict,tables,points,notes};
+ },
+ prefill(){return null;},
+ initialFor(){return this.example;}
+};
+
+const BY_TOOL={compTriage:[XBM],taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
 
 /* ---------- rendering ---------- */
 function fieldHTML(card,f){const [k,label,hint,opt={}]=f,id="qc_"+card.key+"_"+k;
@@ -736,5 +771,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
+window.SILETAXQ={enhance,_cards:{XBM,SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
 })();
