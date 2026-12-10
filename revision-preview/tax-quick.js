@@ -211,24 +211,37 @@ const CA={
 };
 
 const STAMP={
- example:{kind:'transfer',price:2400000,value:3000000,where:'sg'},
- key:"sd",title:"Share transfer stamp duty",
- lead:"Enter the price and the market value from the question. Duty is 0.2% of whichever is higher.",
- groups:[{title:"Share transfer values",fields:[
-  ["kind","What happens to the shares?","",{choice:[["transfer","Existing shares are transferred (sold)"],["issue","New shares are issued (allotted)"]]}],
-  ["price","Purchase consideration (price paid)",""],
-  ["value","Market value of the shares","If there is no market value, use net asset value (NAV)"],
+ example:{kind:'transfer',price:5000000,nav:25000000,share:25,where:'sg'},
+ key:"sd",title:"Share stamp duty — new share allotment vs existing share transfer",
+ lead:"Choose what happens to the shares, then enter the price and either the market value or the company’s NAV and the percentage of shares concerned. A transfer pays 0.2% of whichever is higher.",
+ groups:[{title:"Share values",fields:[
+  ["kind","What happens to the shares?","",{choice:[["transfer","Existing shareholder transfers shares to a buyer"],["issue","Company issues (allots) new shares to an investor"]]}],
+  ["price","Consideration (price paid)",""],
+  ["value","Market value of the shares concerned (if given)","Leave blank if the question gives only the company’s NAV"],
+  ["nav","Company’s net asset value (NAV) — only if no market value","Used as a proxy when there is no market value (IRAS administrative practice)",{when:v=>v.value==null}],
+  ["share","Percentage of shares concerned (%)","Proportionate NAV = NAV × this percentage",{pct:true,when:v=>v.value==null}],
   ["where","Where is the transfer document signed? (optional)","",{choice:[["","Not stated"],["sg","In Singapore"],["abroad","Outside Singapore"]]}]]}],
  compute(v){
-  if(v.kind==="issue")return {steps:[["Issue of new shares","An allotment of new shares is not a transfer, so no share stamp duty is payable (L2 slides 9–10; D25 Q56)","S$0"]],finals:[["Stamp duty","S$0 — an allotment of new shares is not a transfer"]],primary:0,matchValues:[0]};
-  if(v.price==null&&v.value==null)return {steps:[],finals:[]};
-  const base=Math.max(v.price??0,v.value??0),duty=base*0.002,steps=[];
-  steps.push(["Higher of price and market value","max("+fmt(v.price)+", "+fmt(v.value)+")",fmt(base)]);
+  const pnav=v.value==null&&v.nav!=null?v.nav*(v.share!=null?v.share:100)/100:null;
+  const mv=v.value!=null?v.value:pnav;
+  const navStep=pnav!=null?["Proportionate NAV",fmt(v.nav)+" × "+(v.share!=null?v.share:100)+"%"+(v.share==null?" (no percentage entered — 100% assumed)":""),fmt(pnav)]:null;
+  const note="SILE (Tax L2 slides 9–10; transcript 00:06:18–00:07:30): stamp duty is a tax on instruments transferring shares; a share transfer is charged at 0.2% on the higher of the consideration and the market value of the shares transferred; if there is no market value, NAV can be used as a proxy (administrative practice). Deadlines: 14 days after signing in Singapore, or 30 days after receipt in Singapore if signed abroad. Assumes ordinary share-transfer duty with no ACD (residential property-holding entity) and no s 15 relief — check those in the full checker below.";
+  if(v.kind==="issue"){
+   const steps=[];if(navStep)steps.push(navStep);
+   steps.push(["Issue of new shares","An allotment of new shares is not a transfer of existing shares, so there is no instrument chargeable with share-transfer duty (L2 slides 9–10; D25 Q56)","S$0"]);
+   if(v.price!=null||mv!=null){const t=Math.max(v.price??0,mv??0)*0.002;steps.push(["Trap — do not use","0.2% × higher of consideration and value would be "+fmt(t)+" only if existing shares were transferred","—"]);}
+   return {steps,finals:[["Stamp duty","S$0 — an allotment of new shares is not a transfer"]],primary:0,matchValues:[0],notes:[note]};}
+  if(v.price==null&&mv==null)return {steps:[],finals:[]};
+  const base=Math.max(v.price??0,mv??0),duty=base*0.002,steps=[];
+  if(navStep)steps.push(navStep);
+  steps.push(["Consideration",v.price!=null?"price paid":"not given",fmt(v.price??0)]);
+  steps.push([pnav!=null?"Value of shares (proportionate NAV)":"Market value of shares",v.value!=null?"given in the question":pnav!=null?"NAV proxy — no market value given":"not given",fmt(mv??0)]);
+  steps.push(["Higher amount","max("+fmt(v.price??0)+", "+fmt(mv??0)+")",fmt(base)]);
   steps.push(["Stamp duty at 0.2%",fmt(base)+" × 0.2%",fmt(duty)]);
-  const finals=[["Stamp duty payable",fmt(duty)]];
+  const finals=[["Ordinary stamp duty payable",fmt(duty)]];
   if(v.where==="sg")finals.push(["Deadline","Stamp within 14 days after the document is signed"]);
   if(v.where==="abroad")finals.push(["Deadline","Stamp within 30 days after the document is first received in Singapore"]);
-  return {steps,finals,primary:duty,matchValues:[duty,base],notes:["SILE: 0.2% on the higher of consideration and market value; NAV if no market value (Tax L2 slide 10); deadlines 14 days (signed in Singapore) or 30 days after receipt in Singapore (L2 slide 9). Not covered here: additional conveyance duty for companies holding Singapore residential property, and s 15 relief — use the full checker below."]};
+  return {steps,finals,primary:duty,matchValues:[duty,base].concat(pnav!=null?[pnav]:[]),notes:[note]};
  },
  prefill(p){const v={};let ok=true;for(const [k,val] of Object.entries(p||{})){if(val===""||val==null)continue;
   if(k==="kind"){if(val==="transfer"||val==="issue")v.kind=val;else ok=false;}
