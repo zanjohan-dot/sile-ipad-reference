@@ -667,7 +667,55 @@ const XBM={
  initialFor(){return this.example;}
 };
 
-const BY_TOOL={compTriage:[XBM],taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
+const SRC_PAT="SILE IP Patents Part 1 transcript 00:05:00–00:05:18 (three positive criteria: novelty, inventive step, industrial applicability, plus sufficient disclosure), 00:06:27–00:16:29 (novelty: state of the art before the priority date; person skilled in the art; making available to the public; no mosaicing; enabling disclosure — a mere signpost does not anticipate; s 14(4) exceptions and the 12-month grace period), 00:17:45–00:26:16 (inventive step: not obvious to the person skilled in the art having regard to the state of the art; mosaicing allowed where obvious to the skilled person; common general knowledge is not the same as public knowledge; no hindsight; Windsurfing four-step test applied in Singapore; Vickers v Siddell and First Currency Choice; secondary indicators such as commercial success are not conclusive; simplicity does not prevent inventiveness); Patents Part 2 transcript 00:00:10–00:03:31 (industrial application — inventions, not mere discoveries; methods of treatment or diagnosis on the human or animal body excluded; drugs for use in such methods can still be capable of industrial application; second medical use; sufficiency two-step test; negative criterion: publication or exploitation generally expected to encourage offensive, immoral or antisocial behaviour — illegality alone is not enough). Section numbers in the transcript are garbled in places (e.g. ‘section 161’ for s 16(1)).";
+const PAT={
+ decision:true,clearable:true,key:"pat",
+ title:"Patentability — three requirements",
+ lead:"Tap what the question says about the claimed invention. All three positive requirements must be established; a ‘No’ on any one is fatal.",
+ example:{subject:"process",novel:"yes",inventive:"unknown",industrial:"yes",suff:"ns",moral:"no"},
+ groups:[
+  {title:"What is claimed?",fields:[
+   ["subject","What does the claim describe?","",{radio:[["process","A concrete product or process (e.g. a new method of disposing of e-waste)"],["discovery","A mere discovery (e.g. finding minerals at a location)"],["medical","A method of treatment or diagnosis practised on the human or animal body (e.g. surgery on animals)"],["drug","A substance or drug for use in such a method"],["other","Other or unclear"]],def:"process",stack:true}]]},
+  {title:"The three requirements",fields:[
+   ["novel","1. Is the invention novel?","Not part of the state of the art before the priority date — compare each prior art item individually (no mosaicing); only an enabling disclosure anticipates",{radio:[["yes","Yes"],["no","No"],["unknown","Unknown"]],def:"unknown",pills:true,when:v=>v.subject!=="discovery"}],
+   ["inventive","2. Does it involve an inventive step?","Not obvious to the person skilled in the art — prior art may be read together if obvious to that person (Windsurfing)",{radio:[["yes","Yes"],["no","No"],["unknown","Unknown"]],def:"unknown",pills:true,when:v=>v.subject!=="discovery"}],
+   ["industrial","3. Is it capable of industrial application?","",{radio:[["yes","Yes"],["no","No"],["unknown","Unknown"]],def:"unknown",pills:true,when:v=>!["discovery","medical"].includes(v.subject)}]]},
+  {title:"Other points (optional)",fields:[
+   ["suff","Is the invention disclosed in sufficient detail for a skilled person to perform it?","",{radio:[["yes","Yes"],["no","No"],["ns","Not stated"]],def:"ns",pills:true,when:v=>v.subject!=="discovery"}],
+   ["moral","Would publication or exploitation be generally expected to encourage offensive, immoral or antisocial behaviour?","Being prohibited by law in Singapore is not enough on its own",{radio:[["yes","Yes"],["no","No"],["ns","Not stated"]],def:"ns",pills:true,when:v=>v.subject!=="discovery"}]]}],
+ compute(v){
+  const notes=[SRC_PAT,"Screening tool: it records your findings on each requirement; it does not decide novelty or obviousness for you."];
+  const points=["Novelty: compare the claim with each item of prior art individually — no mosaicing. A vague disclosure or near miss does not anticipate; the prior art must be an enabling disclosure (a flag marking the invention, not a signpost).","Inventive step: judged by the person skilled in the art (not the inventor or an expert); mosaicing is allowed if obvious to that person; avoid hindsight; commercial success helps but is not conclusive; a simple invention can still be inventive.","Grace period: certain disclosures within the statutory exceptions are disregarded for novelty for 12 months."];
+  if(v.subject==="discovery")return {verdict:{tone:"no",title:"Not patentable — a mere discovery is not an invention",text:"Patent protection is for inventions, not mere discoveries. A concrete process applying the discovery would need its own assessment."},tables:[],points,notes};
+  const T=x=>x==="yes"?"✓ Established":x==="no"?"✗ Not met":"? Unknown";
+  const med=v.subject==="medical";
+  const ind=med?"no":v.industrial;
+  const rows=[["Novelty",T(v.novel)],["Inventive step",T(v.inventive)],["Industrial application",med?"✗ Excluded (method of treatment or diagnosis)":T(ind)]];
+  const tables=[{title:"Requirements",rows}];
+  const req=[v.novel,v.inventive,ind],yes=req.filter(x=>x==="yes").length;
+  const figures=[["Requirements confirmed",yes+"/3",""]];
+  if(v.suff!=="ns")rows.push(["Sufficient disclosure",v.suff==="yes"?"✓ Yes":"✗ No"]);
+  if(v.moral!=="ns")rows.push(["Offensive, immoral or antisocial (negative criterion)",v.moral==="yes"?"✗ Excluded":"✓ Not engaged"]);
+  if(v.subject==="drug")points.unshift("A drug or substance for use in a method of treatment or diagnosis can still be capable of industrial application; a new second medical use of a known substance may also be patentable.");
+  if(med)points.unshift("Methods of treatment or diagnosis practised on the human or animal body are excluded from industrial application (public policy) — but a drug for use in such a method can still qualify.");
+  let verdict;
+  const fail=[];if(v.novel==="no")fail.push("novelty");if(v.inventive==="no")fail.push("inventive step");if(ind==="no")fail.push(med?"industrial application (excluded method of treatment or diagnosis)":"industrial application");
+  if(v.moral==="yes")fail.push("the negative criterion (offensive, immoral or antisocial)");
+  if(fail.length)verdict={tone:"no",title:"Not patentable",text:"Fails: "+fail.join("; ")+". All three positive requirements must be met."};
+  else if(yes<3)verdict={tone:"mixed",title:"Insufficient information",text:"All three requirements must be established. Still unknown: "+["novelty","inventive step","industrial application"].filter((_,i)=>req[i]!=="yes").join(", ")+"."};
+  else verdict={tone:"yes",title:"Potentially patentable",text:"Novelty, inventive step and industrial application are all established."+(v.suff==="no"?" But the disclosure is not sufficient — the patent bargain requires enough detail for a skilled person to perform the invention.":v.suff==="ns"?" Also check sufficient disclosure.":"")};
+  if(verdict.tone==="yes"&&v.suff==="no")verdict.tone="mixed";
+  return {verdict,figures,tables,points,notes};
+ },
+ prefill(p){if(!p)return null;const o={};
+  o.subject={process:"process",discovery:"discovery",medical:"medical",recipe:"other",unknown:"other"}[p.subject]||"process";
+  for(const k of ["novel","inventive","industrial"])o[k]=p[k]==="yes"?"yes":p[k]==="no"?"no":"unknown";
+  o.suff="ns";o.moral="ns";return o;},
+ clear(){return {subject:"process",novel:"unknown",inventive:"unknown",industrial:"unknown",suff:"ns",moral:"ns"};},
+ initialFor(){return this.example;}
+};
+
+const BY_TOOL={ipPatentability:[PAT],compTriage:[XBM],taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
 
 /* ---------- rendering ---------- */
 function fieldHTML(card,f){const [k,label,hint,opt={}]=f,id="qc_"+card.key+"_"+k;
@@ -778,5 +826,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{XBM,SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
+window.SILETAXQ={enhance,_cards:{PAT,XBM,SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
 })();
