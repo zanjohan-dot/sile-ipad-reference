@@ -149,7 +149,7 @@ const CIT={
   const ci=Math.max(0,rawCI);
   if(rawCI<0)steps.push(["Negative balance","not taxed this year — unabsorbed capital allowances or losses carried forward (check the 50% shareholding and same business tests)",fmt(rawCI)]);
   const tax=ci*0.17;
-  steps.push(["Tax at 17% (illustrative)","chargeable income × 17%, before partial exemption and rebates",fmt(tax)]);
+  steps.push(["Tax at 17% (illustrative)","chargeable income × 17%, before exemptions and rebates — use the exemption calculator below",fmt(tax)]);
   return {steps,finals:[["Chargeable income (before exemptions)",fmt(ci)],["Adjusted trade profit",fmt(adj)],["Tax at 17% (illustrative, before exemptions and rebates)",fmt(tax)]],primary:ci,matchValues:[ci,adj,tax,v.rev!=null&&v.profit==null?profit:null].filter(x=>x!=null),
    notes:["SILE: corporate tax 17% of chargeable income (Tax L1 slide 3); capital is not deductible (s 15(1)(c), L1 slide 10); capital allowances under s 19 or s 19A (L1 slide 11); tax depreciation differs from accounting depreciation (CS1 00:08:30–00:09:30). Fines being non-deductible is an assumption the question states — it is not in the SILE slides."]};
  },
@@ -373,7 +373,32 @@ const MGO={
  initialFor(){return this.example;}
 };
 
-const BY_TOOL={mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
+const BANDS={pte:[[10000,0.75],[190000,0.5]],sute:[[100000,0.75],[100000,0.5]],none:[]};
+const CITX={
+ key:"citx",
+ title:"Corporate income tax payable (with tax exemption)",
+ lead:"Enter the chargeable income and choose the exemption scheme. The exemption bands, taxable amount and tax at 17% update at once.",
+ example:{ci:"300000",scheme:"pte"},
+ groups:[
+  {title:"Step 1 — Chargeable income",fields:[["ci","Chargeable income before tax exemptions","Use the chargeable income calculator above to get it from accounting profit"]]},
+  {title:"Step 2 — Which exemption scheme applies?",fields:[["scheme","","",{radio:[["pte","Partial Tax Exemption (ordinary company)"],["sute","Start-up Tax Exemption (qualifying new company, first 3 YAs)"],["none","No tax exemption"]],def:"pte",stack:true}]]}
+ ],
+ compute(v){
+  if(v.ci==null)return {steps:[],finals:[]};
+  const ci=v.ci,b=BANDS[v.scheme||"pte"];let left=ci,exempt=0;const steps=[];
+  b.forEach(([size,rate],i)=>{const part=Math.min(left,size);left-=part;const ex=part*rate;exempt+=ex;
+   steps.push([(i?"Next ":"First ")+fmt(size)+" × "+rate*100+"%",part<size?"only "+fmt(part)+" of chargeable income falls in this band: "+fmt(part)+" × "+rate*100+"%":"whole band used",fmt(ex)]);});
+  if(b.length)steps.push(["Income above the exemption bands","fully taxable",fmt(left)],["Total exempt income","sum of the bands",fmt(exempt)]);
+  else steps.push(["Total exempt income","no exemption scheme",fmt(0)]);
+  const taxable=ci-exempt,tax=taxable*0.17,full=ci*0.17;
+  steps.push(["Remaining taxable amount","chargeable income − exempt income = "+fmt(ci)+" − "+fmt(exempt),fmt(taxable)],["Corporate income tax at 17%",fmt(taxable)+" × 17%",fmt(tax)]);
+  return {steps,finals:[["Corporate income tax payable (before rebates)",fmt(tax)],["Total exempt income",fmt(exempt)],["Remaining taxable amount",fmt(taxable)],["Tax saving from the exemption",fmt(full-tax)],["Effective tax rate",ci?(tax/ci*100).toFixed(2)+"%":"—"]],primary:tax,
+   notes:["17% corporate income tax rate on chargeable income: SILE Tax Lecture 1 slide 2 (transcript 00:04:58).","NOT IN THE SILE MATERIALS: the Partial Tax Exemption (75% of the first S$10,000, 50% of the next S$190,000) and the Start-up Tax Exemption (75% of the first S$100,000, 50% of the next S$100,000, for a qualifying new company's first three YAs) come from the Income Tax Act, YA 2020 onwards. The SILE Taxation slides do not teach them — use only if the question gives or asks for them.","Assumes eligibility for the selected scheme. Corporate income tax rebates, credits and special tax incentives are excluded."]};
+ },
+ prefill(){return null;}
+};
+
+const BY_TOOL={mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
 
 /* ---------- rendering ---------- */
 function fieldHTML(card,f){const [k,label,hint,opt={}]=f,id="qc_"+card.key+"_"+k;
@@ -484,5 +509,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
+window.SILETAXQ={enhance,_cards:{CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
 })();
