@@ -236,14 +236,67 @@ const STAMP={
   else if(k==="target"&&val==="sg"||k==="residential"&&val==="no"||k==="relief"&&val==="no")continue;else ok=false;}return ok?v:null;}
 };
 
-const BY_TOOL={taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
+
+/* ---------- decision cards (non-numeric): tap the facts, get the verdict ---------- */
+const SRC_JV="SILE M&A Lecture 4 (Joint Ventures), slide ‘Relationship between shareholders’ agreement and constitution’; transcript 00:04:07–00:04:27: the constitution is regulated by the Companies Act and binds all shareholders, including future shareholders, and can be amended by shareholders with at least 75% of the voting rights (special resolution); shareholders’ agreements are governed solely by contract law and only bind the parties to them.";
+const ACC={
+ decision:true,key:"acc",
+ title:"Is the shareholder bound?",
+ lead:"Tap the facts the question gives. The verdict updates at once.",
+ example:{doc:"sha",who:"incoming",adhered:"no"},
+ groups:[{title:"The facts",fields:[
+  ["doc","Which document contains the restriction?","",{radio:[["constitution","Company constitution"],["sha","Shareholders’ agreement only"],["both","Both documents"]],def:"sha",stack:true}],
+  ["who","Who is the shareholder?","",{radio:[["signed","Existing shareholder who signed the shareholders’ agreement"],["incoming","Incoming (new) shareholder"],["nonparty","Existing shareholder who never signed the shareholders’ agreement"]],def:"incoming",stack:true}],
+  ["adhered","Has the incoming shareholder validly signed a deed of adherence (accession) or otherwise agreed to be bound by the shareholders’ agreement?","",{radio:[["yes","Yes"],["no","No"]],def:"no",pills:true,when:v=>v.who==="incoming"&&v.doc!=="constitution"}]]}],
+ compute(v){
+  const party=v.who==="signed"||v.who==="incoming"&&v.adhered==="yes";
+  const conLine="Constitution: bound — the constitution binds all shareholders, including future shareholders, simply because they are members.";
+  const shaLine=party?(v.who==="signed"?"Shareholders’ agreement: bound — it signed the agreement, so it is a party.":"Shareholders’ agreement: bound on the terms of its accession — by signing the deed of adherence it became a party."):
+   (v.who==="incoming"?"Shareholders’ agreement: not bound — becoming a member does not make it a party to the contract.":"Shareholders’ agreement: not bound — it is not a party to the contract, even though it is a member.");
+  let verdict;
+  if(v.doc==="constitution")verdict={tone:"yes",title:"Bound by the constitution",text:"The constitution binds every shareholder, including future shareholders. Whether it signed anything does not matter."};
+  else if(v.doc==="sha")verdict=party?{tone:"yes",title:"Bound by the shareholders’ agreement",text:v.who==="signed"?"It signed the agreement, so it is a party and bound by its terms.":"It has acceded to the agreement, so it is bound on the terms of the deed of adherence."}
+   :{tone:"no",title:"Not automatically bound by the shareholders’ agreement",text:"A shareholders’ agreement binds only its parties. Membership alone does not make a shareholder a party. "+(v.who==="incoming"?"Consider a deed of adherence (accession).":"It would have to sign or accede to the agreement.")};
+  else verdict=party?{tone:"yes",title:"Bound by both documents",text:"The constitution binds it as a member, and the shareholders’ agreement binds it as a party."}
+   :{tone:"mixed",title:"Bound by the constitution only",text:"The restriction in the constitution binds it as a member. The same restriction in the shareholders’ agreement does not bind it, because it is not a party. "+(v.who==="incoming"?"A deed of adherence would bind it to the agreement as well.":"")};
+  const points=v.doc==="constitution"?[conLine]:v.doc==="sha"?[shaLine]:[conLine,shaLine];
+  return {verdict,points,notes:[SRC_JV,"‘Deed of adherence’ / ‘deed of accession’ is the drafting name for the way a new shareholder becomes a party; the SILE slide states only that the agreement binds its parties. Assumes valid provisions and completed membership. Enforceability, remedies and other statutory requirements must be assessed separately."]};
+ },
+ prefill(){return null;},
+ initialFor(){return this.example;}
+};
+const AMD={
+ decision:true,key:"amd",
+ title:"Can the document be changed, and who is bound?",
+ lead:"Tap which document is being changed and enter the votes or consents in the question.",
+ example:{doc:"constitution",votes:"70"},
+ groups:[{title:"The facts",fields:[
+  ["doc","Which document is being changed?","",{radio:[["constitution","Company constitution"],["sha","Shareholders’ agreement"]],def:"constitution",stack:true}],
+  ["votes","Voting rights in favour of the change","Percentage of the voting rights (special resolution threshold: at least 75%)",{plain:true,suffix:"%",when:v=>v.doc==="constitution"}],
+  ["consent","Have all parties to the shareholders’ agreement consented?","",{radio:[["yes","Yes"],["no","No — one or more parties object"]],def:"no",pills:true,when:v=>v.doc==="sha"}]]}],
+ compute(v){
+  if(v.doc==="sha"){const ok=v.consent==="yes";
+   return {verdict:ok?{tone:"yes",title:"Can be amended",text:"All parties consent. The amended agreement binds its parties only — a later shareholder is bound only if it accedes."}:{tone:"no",title:"Cannot be amended",text:"A shareholders’ agreement is a contract: it can be changed only with the consent of its parties. A shareholder majority or a special resolution is not enough."},
+    points:["Shareholders’ agreement: governed solely by contract law, binds only its parties, changed only with their consent (check the agreement’s own amendment clause)."],notes:[SRC_JV]};}
+  if(v.votes==null)return {verdict:null,points:[]};
+  if(v.votes>100)throw new Error("A percentage of voting rights cannot exceed 100%.");
+  const ok=v.votes>=75;
+  return {verdict:ok?{tone:"yes",title:"Special resolution passes — the constitution can be amended",text:v.votes+"% is at least 75% of the voting rights. The amended constitution binds all shareholders, including future shareholders."}
+   :{tone:"no",title:"Special resolution fails — the constitution cannot be amended",text:v.votes+"% is below the 75% needed. "+(v.votes>50?"A simple majority (ordinary resolution) is not enough. ":"")+"Another "+round2(75-v.votes)+"% of the voting rights must vote in favour."},
+   points:["Constitution: amended by shareholders with at least 75% of the voting rights, i.e. a special resolution.","Who is bound afterwards: all shareholders, including future shareholders."],notes:[SRC_JV,"Check notice and procedure, and any entrenched provisions, separately."]};
+ },
+ prefill(){return null;},
+ initialFor(){return this.example;}
+};
+
+const BY_TOOL={accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
 
 /* ---------- rendering ---------- */
 function fieldHTML(card,f){const [k,label,hint,opt={}]=f,id="qc_"+card.key+"_"+k;
- if(opt.radio)return '<div class="qcField qcRadio'+(opt.tabs?' qcTabs':'')+'" role="radiogroup"'+(label?' aria-label="'+esc(label)+'"':'')+' data-def="'+esc(opt.def||opt.radio[0][0])+'">'+(label?'<span class="qcLabel">'+esc(label)+'</span>':'')+'<div class="qcRadioOpts">'+
+ if(opt.radio)return '<div data-field="'+k+'" class="qcField qcRadio'+(opt.tabs||opt.pills?' qcTabs':'')+(opt.pills?' qcPills':'')+(opt.stack?' qcStack':'')+'" role="radiogroup"'+(label?' aria-label="'+esc(label)+'"':'')+' data-def="'+esc(opt.def||opt.radio[0][0])+'">'+(label?'<span class="qcLabel">'+esc(label)+'</span>':'')+'<div class="qcRadioOpts">'+
   opt.radio.map(([v,l],i)=>'<label class="qcRadioOpt"><input type="radio" name="'+id+'" data-qc="'+k+'" value="'+esc(v)+'"><span>'+esc(l)+'</span></label>').join("")+'</div>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</div>';
  if(opt.choice)return '<label class="qcField" for="'+id+'"><span class="qcLabel">'+esc(label)+'</span><select id="'+id+'" data-qc="'+k+'">'+opt.choice.map(([v,l])=>'<option value="'+esc(v)+'">'+esc(l)+'</option>').join("")+'</select>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</label>';
- return '<label class="qcField" for="'+id+'"><span class="qcLabel"'+(opt.labelBy?' data-label-by="'+esc(opt.labelBy[0])+'" data-labels="'+esc(JSON.stringify(opt.labelBy[1]))+'"':'')+'>'+esc(label)+'</span><span class="qcInputWrap">'+(opt.pct||opt.plain?'':'<span class="qcPrefix">S$</span>')+'<input id="'+id+'" data-qc="'+k+'" type="text" inputmode="decimal" autocomplete="off" placeholder="'+(opt.pct?"9":"0")+'"'+(opt.pct||opt.plain?' data-plain="1"':'')+(opt.signed?' data-signed="1"':'')+'>'+(opt.pct?'<span class="qcSuffix">%</span>':'')+'</span>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</label>';}
+ return '<label data-field="'+k+'" class="qcField" for="'+id+'"><span class="qcLabel"'+(opt.labelBy?' data-label-by="'+esc(opt.labelBy[0])+'" data-labels="'+esc(JSON.stringify(opt.labelBy[1]))+'"':'')+'>'+esc(label)+'</span><span class="qcInputWrap">'+(opt.pct||opt.plain?'':'<span class="qcPrefix">S$</span>')+'<input id="'+id+'" data-qc="'+k+'" type="text" inputmode="decimal" autocomplete="off" placeholder="'+(opt.pct?"9":"0")+'"'+(opt.pct||opt.plain?' data-plain="1"':'')+(opt.signed?' data-signed="1"':'')+'>'+(opt.pct||opt.suffix?'<span class="qcSuffix">'+(opt.suffix||'%')+'</span>':'')+'</span>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</label>';}
 function cardHTML(card,question){
  let body="";
  if(card.rows){body+='<fieldset class="qcGroup"><legend>Starting amount (optional)</legend>'+fieldHTML(card,["profit","Accounting profit before tax","Enter it to get chargeable income as well",{signed:true}])+'</fieldset><fieldset class="qcGroup"><legend>Expenses in the question</legend>';
@@ -254,7 +307,7 @@ function cardHTML(card,question){
  return '<section class="readSection quickCalc" data-qc-card="'+card.key+'"><h2>'+esc(card.title)+'</h2><p class="qcLead">'+esc(card.lead)+'</p>'+
   (question?'<p class="prefillNote qcFacts">Figures from '+esc(question.id)+' are filled in. Change any figure to practise.</p>':'')+
   '<form class="qcForm" autocomplete="off" onsubmit="return false">'+body+'</form>'+
-  '<div class="dataActions qcActions"><button type="button" class="secondaryButton" data-qc-reset>'+(question?'Reset to question figures':'Reset to example')+'</button><button type="button" class="secondaryButton" data-qc-clear>Clear all</button></div>'+
+  '<div class="dataActions qcActions"><button type="button" class="secondaryButton" data-qc-reset>'+(card.decision?'Reset to example scenario':question?'Reset to question figures':'Reset to example')+'</button>'+(card.decision?'':'<button type="button" class="secondaryButton" data-qc-clear>Clear all</button>')+'</div>'+
   '<div class="qcResult" aria-live="polite"></div>'+(card.extra||"")+'</section>';
 }
 function optionMatch(question,values){
@@ -266,15 +319,19 @@ function optionMatch(question,values){
 }
 function bindCard(root,card,id,question,initial){
  const inputs=[...root.querySelectorAll("[data-qc]")],res=root.querySelector(".qcResult");
- const read=()=>{const v={},bad=[];for(const el of inputs){const k=el.dataset.qc;if(el.type==="radio"){if(el.checked)v[k]=el.value;continue;}if(el.tagName==="SELECT"){v[k]=el.value;continue;}const n=num(el.value);
+ const read=()=>{const v={},bad=[];for(const el of inputs){const k=el.dataset.qc;if(el.closest("[hidden]"))continue;if(el.type==="radio"){if(el.checked)v[k]=el.value;continue;}if(el.tagName==="SELECT"){v[k]=el.value;continue;}const n=num(el.value);
   if(n===null)continue;if(Number.isNaN(n)||(!el.dataset.signed&&n<0)){bad.push(el);continue;}v[k]=n;}
   inputs.forEach(el=>el.classList.toggle("qcBad",bad.includes(el)));return {v,bad};};
- const sync=v=>{root.querySelectorAll("[data-mode]").forEach(g=>{g.hidden=!!v.mode&&g.dataset.mode!==v.mode;});
+ const sync=v=>{for(const f of allFields)if(f[3]?.when){const w=root.querySelector('[data-field="'+f[0]+'"]');if(w)w.hidden=!f[3].when(v);}
+  root.querySelectorAll("[data-mode]").forEach(g=>{g.hidden=!!v.mode&&g.dataset.mode!==v.mode;});
   root.querySelectorAll("[data-label-by]").forEach(l=>{const m=JSON.parse(l.dataset.labels);const t=m[v[l.dataset.labelBy]];if(t)l.textContent=t;});
   root.querySelectorAll(".qcRadioOpt").forEach(o=>o.classList.toggle("qcOn",o.querySelector("input").checked));};
- const run=()=>{const {v,bad}=read();sync(v);
+ const allFields=(card.groups||[]).flatMap(g=>g.fields.concat(g.more?.fields||[]));
+ const run=()=>{let {v,bad}=read();sync(v);({v,bad}=read());sync(v);
   if(bad.length){res.innerHTML='<p class="qcWarn">Check the highlighted box: enter a number (commas are fine'+(bad.some(b=>!b.dataset.signed)?"; amounts cannot be negative":"")+').</p>';return;}
   let r;try{r=card.compute(v,id);}catch(e){res.innerHTML='<p class="qcWarn">'+esc(e.message)+'</p>';return;}
+  if(card.decision){if(!r.verdict){res.innerHTML='<p class="hint">Enter the facts from the question — the verdict appears here.</p>';return;}
+   res.innerHTML='<div class="qcVerdict qcTone-'+r.verdict.tone+'" role="status"><div class="qcVerdictTitle">'+esc(r.verdict.title)+'</div><p>'+esc(r.verdict.text)+'</p></div>'+(r.points.length?'<h3 class="qcStepsTitle">Why</h3><ul class="qcPoints">'+r.points.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(r.notes?'<details class="qcNotes"><summary>Legal basis and limits</summary>'+r.notes.map(n=>'<p class="sourceMeta">'+esc(n)+'</p>').join('')+'</details>':'');return;}
   if(!r.finals.length){res.innerHTML='<p class="hint">Enter the figures from the question — the answer appears here as you type.</p>';return;}
   const [main,...rest]=r.finals;
   res.innerHTML='<div class="qcAnswer"><div class="qcAnswerLabel">'+esc(main[0])+'</div><div class="qcAnswerValue">'+esc(main[1])+'</div></div>'+
@@ -291,7 +348,7 @@ function bindCard(root,card,id,question,initial){
   el.addEventListener("input",()=>{const t=raw(el.value);if(!el.dataset.plain&&/^-?\d*\.?\d*$/.test(t)&&t!==""&&t!=="-"){const atEnd=el.selectionStart===el.value.length;const f=groupDigits(t);if(f!==el.value){el.value=f;if(atEnd)el.setSelectionRange(f.length,f.length);}}run();});}});
  const hasFigures=o=>Object.entries(o||{}).some(([k,x])=>typeof x==="number"||k!=="mode"&&/^\d/.test(String(x)));
  root.querySelector("[data-qc-reset]").onclick=()=>setAll(hasFigures(initial)?initial:card.resetExample?card.resetExample(read().v):card.example);
- root.querySelector("[data-qc-clear]").onclick=()=>setAll(card.clear?card.clear(read().v):{});
+ const clr=root.querySelector("[data-qc-clear]");if(clr)clr.onclick=()=>setAll(card.clear?card.clear(read().v):{});
  setAll(initial);
 }
 
@@ -303,7 +360,7 @@ function enhance(id,question){
  const unmappable=!!pre&&mapped.every(m=>m===null);
  const anchor=reader.querySelector(".toolLegalName")||reader.querySelector("h1");
  const wrap=document.createElement("div");wrap.className="quickCalcs";
- wrap.innerHTML=(unmappable?'<p class="prefillNote">This question needs options the quick calculator does not cover — its facts are loaded in the full checker below.</p>':'')+
+ wrap.innerHTML=(unmappable?'<p class="prefillNote">'+(cards.every(c=>c.decision)?'This question asks which statements are correct — its statements are loaded in the full checker below. Use the decision tool here to test each fact pattern.':'This question needs options the quick calculator does not cover — its facts are loaded in the full checker below.')+'</p>':'')+
   cards.map((c,i)=>cardHTML(c,pre&&mapped[i]?question:null)).join("");
  anchor.after(wrap);
  // Everything else on the tool screen goes into a collapsible "full checker" section.
@@ -315,5 +372,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{GST,SINGLE,CIT,EXP,CA,STAMP},fmt,num};
+window.SILETAXQ={enhance,_cards:{GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD},fmt,num};
 })();

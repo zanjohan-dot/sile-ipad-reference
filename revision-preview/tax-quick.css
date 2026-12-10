@@ -44,3 +44,16 @@
 .quickCalc .qcTabs .qcRadioOpt.qcOn{background:#1f4e79;color:#fff}
 .quickCalc .qcTabs .qcRadioOpt:focus-within{outline:3px solid #f0b429;outline-offset:-3px}
 .quickCalc fieldset[hidden]{display:none}
+/* decision cards */
+.quickCalc .qcStack .qcRadioOpts{flex-direction:column}
+.quickCalc .qcStack .qcRadioOpt{flex:1 1 auto}
+.quickCalc .qcPills .qcRadioOpts{display:inline-flex;width:auto;border-radius:999px}
+.quickCalc .qcPills .qcRadioOpt{flex:0 0 auto;min-width:6rem;padding:.5rem 1.4rem}
+.quickCalc .qcField[hidden]{display:none}
+.qcVerdict{border-radius:10px;padding:1rem 1.1rem;margin:.6rem 0;border:2px solid}
+.qcVerdict p{margin:.35rem 0 0;font-size:1.05rem;line-height:1.45}
+.qcVerdictTitle{font-size:1.45rem;font-weight:700;line-height:1.25}
+.qcTone-yes{border-color:#1e7a3c;background:#edf7f0}.qcTone-yes .qcVerdictTitle{color:#16632f}
+.qcTone-no{border-color:#9b2c2c;background:#fbeeee}.qcTone-no .qcVerdictTitle{color:#8a2424}
+.qcTone-mixed{border-color:#b7791f;background:#fdf6e8}.qcTone-mixed .qcVerdictTitle{color:#8a5a12}
+.qcPoints{margin:.3rem 0 .6rem 1.1rem;line-height:1.5}
