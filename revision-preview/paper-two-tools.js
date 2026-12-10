@@ -1535,7 +1535,7 @@
       t.fields=t.fields.map(f=>f.name==="past"||f.name==="next"?{...f,optional:true}:f).concat([
         {...amountField("standardSup","Standard-rated supplies made in Singapore (S$) — e.g. local sales",""),optional:true,when:local,section:sec},
         {...amountField("zeroSup","Zero-rated supplies (S$) — e.g. qualifying exports",""),optional:true,when:local,section:sec},
-        {...amountField("exemptSup","Exempt supplies (S$) — e.g. financial services, share transfers",""),optional:true,when:local,section:sec},
+        {...amountField("exemptSup","Exempt supplies (S$) — e.g. share transfers, or what the question calls exempt",""),optional:true,when:local,section:sec},
         {...amountField("outSup","Out-of-scope amounts (S$) — not supplies made in Singapore",""),optional:true,when:local,section:sec}]);
       t.calculate=function(v){
         const pre=[];let vv={...v};
@@ -1562,7 +1562,7 @@
         const i=rows.findIndex(x=>x[2]==="final");
         return rows.slice(0,i+1).concat(pre,rows.slice(i+1));
       };
-      Object.assign(t.guide.inputs,{standardSup:"Local sales of goods and services and other supplies charged at 9%.",zeroSup:"Qualifying exports and other supplies charged at 0%. They still count towards S$1m.",exemptSup:"Supplies the law exempts (e.g. financial services, transfers of shares). They do not count.",outSup:"Amounts outside GST altogether (e.g. goods bought and sold overseas). They do not count."});
+      Object.assign(t.guide.inputs,{standardSup:"Local sales of goods and services and other supplies charged at 9%.",zeroSup:"Qualifying exports and other supplies charged at 0%. They still count towards S$1m.",exemptSup:"Exempt supplies (e.g. transfers of shares, or anything the question says is exempt). They do not count.",outSup:"Amounts outside GST altogether (e.g. goods bought and sold overseas). They do not count."});
       t.guide.formula=t.guide.formula.concat(["Taxable supplies = standard-rated + zero-rated; exempt and out-of-scope amounts are left out (s 8(2A); L1 slide 14; L1 transcript 00:18:41–00:20:20).","Output GST (if registered) = standard-rated supplies × 9%; it is not the registration figure."]);
     }
     { // GST on several sales: output tax and taxable supplies (rate: L1 slide 12). Input tax / net GST are not taught in SILE.

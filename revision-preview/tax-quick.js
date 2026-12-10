@@ -32,7 +32,7 @@ const GST={
    ["sfc","Sales amounts in the question are…","",{radio:[["exclusive","Excluding GST"],["inclusive","Including GST"]],def:"exclusive"}],
    ["sr","Local standard-rated sales","Ordinary sales of goods or services in Singapore — 9%"],
    ["zr","Qualifying zero-rated exports","Exports of goods, international services — 0%"],
-   ["ex","Exempt supplies","Financial services, sale of shares — no GST"],
+   ["ex","Exempt supplies","Sale of shares, or what the question calls exempt — no GST"],
    ["out","Out-of-scope supplies (optional)","Not supplies made in Singapore"]]},
   {mode:"classified",title:"Step 2 — Registration test",fields:[
    ["test","Which test does the question ask about?","",{radio:[["retro","Retrospective: past calendar year"],["pro","Prospective: next 12 months (reasonable grounds)"]],def:"retro"}]]},
@@ -67,7 +67,7 @@ const GST={
   return {steps,finals,primary:id==="gstNet"?out:taxable,notes:[SRC_GST]};
  },
  extra:'<details class="qcHelp"><summary>Not sure which box? Common items</summary><div class="coachingTable"><table><thead><tr><th>Item in the question</th><th>Box</th><th>GST</th><th>Counts for S$1m?</th></tr></thead><tbody>'+
-  [["Ordinary local sale","Local standard-rated sales","9%","Yes"],["Qualifying export of goods","Zero-rated exports","0%","Yes"],["Qualifying international service","Zero-rated exports","0%","Yes"],["Sale or transfer of shares; financial services","Exempt supplies","None","No"],["Not a supply made in Singapore","Out-of-scope","None","No"],["Transfer of a business as a going concern (TOGC)","Excluded transaction — leave out","None","No"]]
+  [["Ordinary local sale","Local standard-rated sales","9%","Yes"],["Qualifying export of goods","Zero-rated exports","0%","Yes"],["Qualifying international service","Zero-rated exports","0%","Yes"],["Sale or transfer of shares; anything the question calls exempt","Exempt supplies","None","No"],["Not a supply made in Singapore","Out-of-scope","None","No"],["Transfer of a business as a going concern (TOGC)","Excluded transaction — leave out","None","No"]]
   .map(r=>"<tr>"+r.map(c=>"<td>"+esc(c)+"</td>").join("")+"</tr>").join("")+'</tbody></table></div><p class="sourceMeta">SILE: share transfers exempt and TOGC excluded (Tax L1 slides 14–16; L2 slide 16); exports zero-rated and counted (L1 transcript 00:19:55–00:20:20); out-of-scope amounts not caught (L1 transcript 00:18:41–00:18:58).</p></details>',
  initialFor(id){return {mode:id==="taxGstReg"?"classified":"quick"};},
  prefill(p){const m={standardSup:"sr",srSales:"sr",zeroSup:"zr",zrSales:"zr",exemptSup:"ex",exSales:"ex",outSup:"out"};
