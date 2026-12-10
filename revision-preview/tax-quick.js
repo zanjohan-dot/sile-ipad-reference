@@ -446,7 +446,54 @@ const TAG={
  initialFor(){return this.example;}
 };
 
-const BY_TOOL={tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
+const SRC_TENL="SILE Taxation Lecture 4 transcript 00:02:00–00:08:34: s 10L taxes a gain from disposing of a foreign asset on or after 1 January 2024 where the gain is received in Singapore, even if capital; receipt follows the s 10(25) routes (s 10L(9)); IRAS e-Tax Guide: a foreign business with no nexus to Singapore is outside s 10L (administrative guidance, not law); exceptions for entities with certain Singapore tax incentives and for an ‘excluded entity’ with adequate economic substance in Singapore; foreign asset = movable or immovable property situated outside Singapore at disposal; IP is situated where its owner is tax resident (s 10L(15)). Lecture 1 slides 5 and 7 (no capital gains tax; s 10(25) receipt). Contact Session 1 transcript 00:17:44–00:18:23 and Contact Session 2 transcript 00:10:27–00:10:58 (10L catches internal restructurings; check the statutory safe harbours, then the e-Tax Guide).";
+const TENL={
+ decision:true,clearable:true,key:"tenl",
+ title:"Section 10L — does it apply to this gain?",
+ lead:"Tap the facts in the question. Every core requirement must be met, and no exception may apply.",
+ example:{date:"after",asset:"shares",nexus:"yes",receipt:"bank",nature:"capital",exc:"none"},
+ groups:[
+  {title:"The disposal",fields:[
+   ["date","When was the asset sold or disposed of?","",{radio:[["after","On or after 1 January 2024"],["before","Before 1 January 2024"]],def:"after",pills:true}],
+   ["asset","What was disposed of?","",{radio:[["foreign","Movable or immovable property situated outside Singapore"],["shares","Shares in a foreign company (e.g. a foreign subsidiary)"],["ipForeign","IP owned by an owner tax resident outside Singapore"],["ipSg","IP owned by a Singapore tax-resident owner"],["sg","An asset situated in Singapore"]],def:"shares",stack:true}],
+   ["nature","Leaving s 10L aside, is the gain capital or revenue?","",{radio:[["capital","Capital — otherwise not taxable"],["revenue","Revenue — e.g. a trading gain"],["unsure","Unclear"]],def:"capital",pills:true}]]},
+  {title:"The seller and the money",fields:[
+   ["nexus","Does the seller have a Singapore nexus?","e.g. incorporated, registered or operating in Singapore",{radio:[["yes","Yes"],["no","No — a foreign business with no Singapore nexus"],["unsure","Not stated"]],def:"yes",pills:true}],
+   ["receipt","Is the gain received in Singapore?","",{radio:[["bank","Yes — remitted to, transmitted or brought into Singapore (e.g. a Singapore bank account)"],["debt","Yes — used to pay a debt of a trade or business carried on in Singapore"],["movable","Yes — used to buy movable property brought into Singapore"],["offshore","No — kept in a bank account outside Singapore"],["unsure","Not stated"]],def:"bank",stack:true}],
+   ["exc","Has an exception been established?","",{radio:[["none","No"],["incentive","Yes — the seller has a Singapore tax incentive"],["substance","Yes — excluded entity with adequate economic substance in Singapore"],["unsure","Not established / not stated"]],def:"none",stack:true}]]}],
+ compute(v){
+  const notes=[SRC_TENL,"Core-rule screening tool only. The detailed definitions (who is caught, the excluded-entity and economic-substance tests) are in s 10L and the IRAS e-Tax Guide; the SILE materials give only the outline above. The statutory term ‘relevant group’ is not explained in the SILE materials, so this tool uses the lecture’s Singapore-nexus test."];
+  const recv={bank:true,debt:true,movable:true,offshore:false,unsure:null}[v.receipt];
+  const sgAsset=v.asset==="sg"||v.asset==="ipSg";
+  const T=(ok)=>ok===true?"✓ Met":ok===false?"✗ Not met":"? Check";
+  const assetOk=!sgAsset, dateOk=v.date!=="before", nexusOk=v.nexus==="yes"?true:v.nexus==="no"?false:null, excOk=v.exc==="none"?true:v.exc==="unsure"?null:false;
+  const rows=[["Foreign asset",T(assetOk)],["Disposal on or after 1 January 2024",T(dateOk)],["Received in Singapore (s 10L(9) — same routes as s 10(25))",T(recv)],["Seller has a Singapore nexus",T(nexusOk)],["No exception (incentive / excluded entity with substance)",T(excOk)]];
+  const tables=[{title:"Core requirements",rows}];
+  const points=["Irrelevant under the lecture’s test: who the buyer is, and that the sale took place outside Singapore.","A capital gain is no longer automatically safe: s 10L taxes a foreign-asset gain received in Singapore even though it is capital.","Watch intragroup restructurings — transferring a foreign asset within a group can trigger s 10L.","Dates not to mix up: s 10L — disposals on or after 1 January 2024; Pillar 2 — financial years beginning on or after 1 January 2025."];
+  const receiptWhy={bank:"remitted to or brought into Singapore (s 10(25)(a)-type route)",debt:"applied to a Singapore trade debt — counts even though no cash enters Singapore",movable:"used to buy movable property brought into Singapore"}[v.receipt];
+  if(sgAsset)return {verdict:{tone:"no",title:"Outside section 10L — not a foreign asset",text:v.asset==="ipSg"?"IP is situated where its owner is tax resident (s 10L(15)). A Singapore tax-resident owner’s IP is a Singapore asset, so s 10L does not apply. As a capital gain it is not taxable: Singapore has no capital gains tax.":"Section 10L covers only foreign assets. A capital gain on a Singapore asset is not taxable: Singapore has no capital gains tax."},tables,points,notes};
+  if(!dateOk)return {verdict:{tone:"no",title:"Outside section 10L — disposal before 1 January 2024",text:"Section 10L applies only to disposals on or after 1 January 2024. Before then, a foreign capital gain was not taxable even if received in Singapore."},tables,points,notes};
+  if(v.nature==="revenue")return {verdict:{tone:"mixed",title:"Not a section 10L question — taxed under the general rules",text:"A revenue gain is income under s 10(1) (trading gains: s 10(1)(a)). If foreign-sourced, it is taxable when received in Singapore under s 10(25)"+(recv===true?" — on these facts it is received, so it is taxable.":recv===false?" — on these facts it is not received, so it is not taxable.":" — check receipt.")+" Section 10L reaches gains that would not otherwise be taxable."},tables,points,notes};
+  if(recv===false)return {verdict:{tone:"no",title:"Outside section 10L — not received in Singapore",text:"A gain kept in a bank account outside Singapore is not received in Singapore under the s 10(25) routes, so s 10L does not apply. As a capital gain it is not otherwise taxable."},tables,points,notes};
+  if(nexusOk===false)return {verdict:{tone:"no",title:"Outside section 10L — no Singapore nexus (e-Tax Guide)",text:"IRAS’s e-Tax Guide says a foreign business with no nexus to Singapore is outside s 10L. This is the tax authority’s view, not law."},tables,points,notes};
+  if(excOk===false)return {verdict:{tone:"no",title:"Outside section 10L — exception applies",text:v.exc==="incentive"?"Section 10L does not apply to entities with certain Singapore tax incentives, which require real economic activity (headcount, business spending).":"Section 10L does not apply to an ‘excluded entity’ with adequate economic substance in Singapore."},tables,points,notes};
+  const open=[];if(recv===null)open.push("receipt in Singapore");if(nexusOk===null)open.push("the seller’s Singapore nexus");if(excOk===null)open.push("whether an exception applies");if(v.nature==="unsure")open.push("capital or revenue (badges of trade)");
+  if(open.length)return {verdict:{tone:"mixed",title:"Potentially within section 10L",text:"The facts given point to s 10L. Still to confirm: "+open.join("; ")+"."},tables,points,notes};
+  return {verdict:{tone:"yes",title:"Section 10L applies — the gain is taxable",text:"A foreign asset was disposed of on or after 1 January 2024 and the gain was "+receiptWhy+". With a Singapore nexus and no exception, s 10L taxes the gain as income even though it is capital in nature."},tables,points,notes};
+ },
+ prefill(p){if(!p||p.kind!=="gain")return null;
+  const o={};o.nature=p.nature==="revenue"?"revenue":p.nature==="unclear"?"unsure":"capital";
+  o.asset=p.asset==="sgAsset"?"sg":p.asset==="ip"?(p.ipOwner==="foreign"?"ipForeign":"ipSg"):p.asset==="foreignAsset"?"foreign":"shares";
+  o.date=p.disposal&&p.disposal<"2024-01-01"?"before":"after";
+  o.receipt={remit:"bank",debt:"debt",movable:"movable",overseas:"offshore",unknown:"unsure"}[p.receipt]||"unsure";
+  o.nexus=p.nexus==="sg"?"yes":p.nexus==="none"?"no":"unsure";
+  o.exc=p.exception==="none"?"none":p.exception==="incentive"?"incentive":p.exception==="substance"?"substance":"unsure";
+  return o;},
+ clear(){return {nature:"unsure",nexus:"unsure",receipt:"unsure",exc:"unsure"};},
+initialFor(){return this.example;}
+};
+
+const BY_TOOL={taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
 
 /* ---------- rendering ---------- */
 function fieldHTML(card,f){const [k,label,hint,opt={}]=f,id="qc_"+card.key+"_"+k;
@@ -557,5 +604,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
+window.SILETAXQ={enhance,_cards:{TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
 })();
