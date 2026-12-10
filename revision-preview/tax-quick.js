@@ -398,7 +398,55 @@ const CITX={
  prefill(){return null;}
 };
 
-const BY_TOOL={mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
+const SRC_TAG="SILE M&A Lecture 4 (Joint Ventures), slides ‘Tag-along right’ and ‘Drag-along right’; transcript 00:23:07–00:25:21: tag-along (piggy-back) — the selling party must ensure the third-party purchaser extends its offer to the other parties’ shares on the same terms; a sensible precaution for a minority so it gets equivalent proceeds and is not locked in with a new unknown majority. Drag-along — the selling party, selling to a third party, may oblige each other shareholder to sell to that third party at the same price per share; lets the majority avoid a minority block and deliver the entire interest; typically exercisable only if the sale covers all or a majority of the shares; dragged shareholders usually give only limited warranties (title, authority, capacity).";
+const TAG={
+ decision:true,clearable:true,key:"tag",
+ title:"Tag-along and drag-along",
+ lead:"Tap the right and the facts in the question. Enter share numbers and the price if the question gives them.",
+ example:{right:"tag",third:"yes",offer:"no",sell:"600",other:"400",price:"5"},
+ groups:[
+  {title:"The right",fields:[
+   ["right","What is the question about?","",{radio:[["tag","Tag-along — the other party wants to join the sale"],["drag","Drag-along — the seller wants to force the others to sell"],["advise","Which right should my client negotiate?"]],def:"tag",stack:true}],
+   ["client","Who is the client?","",{radio:[["minority","Minority shareholder"],["majority","Majority shareholder"]],def:"minority",pills:true,when:v=>v.right==="advise"}]]},
+  {title:"The sale",fields:[
+   ["third","Is the selling party selling to a third-party purchaser?","",{radio:[["yes","Yes"],["no","No — e.g. to an existing party"]],def:"yes",pills:true,when:v=>v.right!=="advise"}],
+   ["offer","Has the purchaser offered to buy the other parties’ shares on the same terms?","",{radio:[["yes","Yes"],["no","No"]],def:"no",pills:true,when:v=>v.right==="tag"&&v.third==="yes"}],
+   ["scope","Does the sale cover all, or a majority, of the shares in the company?","Drag rights are typically exercisable only then — check the clause",{radio:[["yes","Yes"],["no","No"]],def:"yes",pills:true,when:v=>v.right==="drag"&&v.third==="yes"}],
+   ["same","Will the dragged shareholders get the same price per share as the seller negotiated?","",{radio:[["yes","Yes"],["no","No — a lower price or different terms"]],def:"yes",pills:true,when:v=>v.right==="drag"&&v.third==="yes"}]]},
+  {title:"Figures (optional)",fields:[
+   ["sell","Shares the selling party is selling","",{plain:true,when:v=>v.right!=="advise"}],
+   ["other","Shares held by the other party (tagging or dragged)","",{plain:true,when:v=>v.right!=="advise"}],
+   ["price","Price per share agreed with the purchaser","",{when:v=>v.right!=="advise"}]]}],
+ compute(v){
+  const notes=[SRC_TAG,"Assumes the agreement contains the right and its conditions are as entered. Check the clause itself: notice periods, thresholds and any minimum price."];
+  if(v.right==="advise"){
+   const min=v.client!=="majority";
+   return {verdict:{tone:"yes",title:min?"Negotiate a tag-along right":"Negotiate a drag-along right",text:min?"A tag-along right lets the minority join any sale by the majority on the same terms — it gets the same price and is not locked in with a new, unknown majority partner.":"A drag-along right lets the majority oblige the others to sell at the same price per share, so a minority cannot block the sale and the buyer gets 100% of the company."},
+    points:[min?"A drag-along right works against the minority: it can be forced to sell. If one is agreed, the minority should insist on the same price per share and limited warranties (title, authority, capacity).":"A tag-along right helps the minority, not the majority: it gives the others the right to join, but cannot force them to sell.","Both rights apply when a party sells to a third-party purchaser."],notes};
+  }
+  const tables=[];const n=v.other,p=v.price;
+  if(v.sell!=null||n!=null){const tot=(v.sell??0)+(n??0);const rows=[["Selling party’s shares",String(v.sell??0)],["Other party’s shares","+ "+String(n??0)],["Shares the purchaser would acquire",String(tot),2]];
+   if(tot)rows.push(["Selling party’s stake",(100*(v.sell??0)/tot).toFixed(2)+"%"]);
+   if(p!=null){rows.push(["Price per share",fmt(p)],["Other party’s proceeds at the same price",fmt((n??0)*p),2]);}
+   tables.push({title:"Shares and proceeds",rows});}
+  if(v.third==="no")return {verdict:{tone:"mixed",title:(v.right==="tag"?"Tag-along":"Drag-along")+" not engaged",text:"Both rights operate on a sale by a party to a third-party purchaser. Check instead the pre-emption (first offer / first refusal) provisions."},tables,points:[],notes};
+  const proceeds=n!=null&&p!=null?" — "+n+" shares × "+fmt(p)+" = "+fmt(n*p):"";
+  if(v.right==="tag"){
+   const ok=v.offer==="yes";
+   return {verdict:ok?{tone:"yes",title:"The other party can tag along",text:"It can sell its shares to the purchaser on the same terms"+proceeds+"."}
+    :{tone:"no",title:"Tag-along right breached if the sale goes ahead",text:"The selling party must ensure the purchaser extends its offer to the other party’s shares on the same terms. Until it does, the seller should not complete; the other party can insist on being included"+(proceeds?proceeds:"")+"."},
+    tables,points:["Protects the minority: equivalent sale proceeds, and no lock-in as a minority with a new, unknown majority partner.","A tag-along right gives the option to join — the other party is not obliged to sell."],notes};
+  }
+  if(v.scope==="no")return {verdict:{tone:"no",title:"Drag-along probably cannot be exercised",text:"Drag rights are typically exercisable only if the sale covers all, or a majority, of the shares. On these facts the threshold is not met — check the clause."},tables,points:[],notes};
+  if(v.same==="no")return {verdict:{tone:"no",title:"Cannot drag on different terms",text:"A drag-along obliges the others to sell at the same price per share as the selling party negotiated. A lower price or different terms is not within the right."},tables,points:[],notes};
+  return {verdict:{tone:"yes",title:"The selling party can drag the others along",text:"The other shareholders must sell to the purchaser at the same price per share"+proceeds+". The minority cannot block the sale."},
+   tables,points:["Lets the majority deliver the entire company to the purchaser.","Dragged shareholders usually give only limited warranties — title to shares, authority and capacity — not business warranties."],notes};
+ },
+ prefill(){return null;},
+ initialFor(){return this.example;}
+};
+
+const BY_TOOL={tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
 
 /* ---------- rendering ---------- */
 function fieldHTML(card,f){const [k,label,hint,opt={}]=f,id="qc_"+card.key+"_"+k;
@@ -509,5 +557,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
+window.SILETAXQ={enhance,_cards:{TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
 })();
