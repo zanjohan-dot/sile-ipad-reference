@@ -32,3 +32,15 @@
 .qcHelp summary,.qcNotes summary,.qcMore summary,.advancedTool>summary{cursor:pointer;font-weight:600;color:#1f4e79;padding:.3rem 0}
 .advancedTool{border-top:1px solid #d5dde6;margin-top:1rem;padding-top:.4rem}
 .advancedTool>summary{font-size:1.05rem}
+/* v2: format selectors and mode tabs */
+.quickCalc .qcRadio{border:0;padding:0;margin:.4rem 0 .7rem}
+.quickCalc .qcRadioOpts{display:flex;flex-wrap:wrap;gap:.4rem}
+.quickCalc .qcRadioOpt{display:flex;align-items:center;gap:.45rem;min-height:44px;padding:.45rem .8rem;border:1px solid #9fb3c8;border-radius:8px;background:#fff;cursor:pointer;font-size:.95rem;flex:1 1 12rem}
+.quickCalc .qcRadioOpt input{width:1.15rem;height:1.15rem;margin:0;flex:none}
+.quickCalc .qcRadioOpt.qcOn{border-color:#1f4e79;background:#e8f0f8;font-weight:600}
+.quickCalc .qcTabs .qcRadioOpts{gap:0;border:1px solid #1f4e79;border-radius:10px;overflow:hidden}
+.quickCalc .qcTabs .qcRadioOpt{border:0;border-radius:0;justify-content:center;flex:1 1 50%;background:#f4f7fa}
+.quickCalc .qcTabs .qcRadioOpt input{position:absolute;opacity:0;pointer-events:none}
+.quickCalc .qcTabs .qcRadioOpt.qcOn{background:#1f4e79;color:#fff}
+.quickCalc .qcTabs .qcRadioOpt:focus-within{outline:3px solid #f0b429;outline-offset:-3px}
+.quickCalc fieldset[hidden]{display:none}

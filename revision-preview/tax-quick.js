@@ -8,7 +8,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const raw=s=>String(s??"").replace(/[,\s]/g,"").replace(/^S?\$/i,"");
 function num(s){const t=raw(s);if(t==="")return null;if(!/^-?\d*\.?\d+$/.test(t))return NaN;return Number(t);}
 const round2=n=>Math.round(n*100)/100;
-function fmt(n){if(n==null||!isFinite(n))return "—";const neg=n<0;n=Math.abs(round2(n));const [i,d]=n.toFixed(2).split(".");return (neg?"−":"")+"S$"+i.replace(/\B(?=(\d{3})+(?!\d))/g,",")+(d==="00"?"":"."+d);}
+function fmt(n){if(n==null||!isFinite(n))return "—";const neg=n<0;n=Math.abs(round2(n));const [i,d]=n.toFixed(2).split(".");return (neg?"−":"")+"S$"+i.replace(/\B(?=(\d{3})+(?!\d))/g,",")+"."+d;}
 function groupDigits(t){const neg=t.startsWith("-");t=t.replace(/^-/,"");const [i,d]=t.split(".");return (neg?"-":"")+(i||"").replace(/^0+(?=\d)/,"").replace(/\B(?=(\d{3})+(?!\d))/g,",")+(d!==undefined?"."+d:"");}
 const pct=r=>(r*100).toFixed(r*100%1?2:0)+"%";
 
@@ -16,64 +16,91 @@ const pct=r=>(r*100).toFixed(r*100%1?2:0)+"%";
 const SRC_GST="GST Act: registration threshold S$1m (First Schedule para 1(1); Tax L1 slides 14–15); zero-rated supplies count as taxable supplies (L1 transcript 00:19:55–00:20:20; CS2 00:04:14); GST rate 9% (L1 slide 12).";
 const INPUT_NOTE="Input tax recovery (purchases for standard-rated and zero-rated supplies recoverable; for exempt supplies not) follows the ChatGPT practice method (GST Act ss 19–20). The SILE slides do not teach input-tax recovery in detail — use the facts and assumptions the question gives.";
 
+const FMT3=[["exclusive","Amount excluding GST"],["inclusive","Amount including GST"],["direct","GST amount already given"]];
+const gstOf=(amt,f,r)=>f==="direct"?amt:f==="inclusive"?amt*r/(1+r):amt*r;
+const gstHow=(amt,f,r)=>f==="direct"?"GST amount given in the question — used directly = "+fmt(amt):f==="inclusive"?"amount including GST × 9/109 = "+fmt(amt)+" × "+(r*100)+"/"+(100+r*100):"amount excluding GST × "+pct(r)+" = "+fmt(amt)+" × "+pct(r);
+function netLine(net){return net>0?["Net GST payable to IRAS",fmt(net)+" payable"]:net<0?["Net GST: potential refund",fmt(-net)+" refundable"]:["Net GST","S$0.00 — no net GST"];}
 const GST={
- example:{sr:200000,zr:100000,ex:50000,psr:80000,pzr:20000},
+ example:{mode:"quick",sf:"direct",sa:15000,pf:"direct",pa:10000},
+ exampleClassified:{mode:"classified",sr:200000,zr:100000,ex:50000,psr:80000,pzr:20000,pex:0},
  key:"gst",
- title:"GST calculator — sales, purchases, net GST and registration",
- lead:"Copy each figure from the question into the matching box (amounts before GST). Leave boxes the question does not mention empty.",
+ title:"GST calculator — output GST, input GST, net GST and registration",
+ lead:"Choose Quick for one sales figure and one purchases figure. Choose Detailed when the question splits sales into standard-rated, zero-rated and exempt. Copy the figures exactly as the question gives them — the calculator does the GST arithmetic.",
  groups:[
-  {title:"Step 1 — What the company sells",fields:[
-   ["sr","Local standard-rated sales","Ordinary sales in Singapore, commercial rent — charged 9%"],
-   ["zr","Zero-rated exports","Qualifying exports of goods, international services — charged 0%"],
-   ["ex","Exempt supplies","Financial services, sale of shares, unfurnished residential rent — no GST"],
-   ["out","Out-of-scope sales (optional)","e.g. goods bought and sold overseas without entering Singapore"]]},
-  {title:"Step 2 — What the company buys",fields:[
-   ["psr","Purchases attributable to standard-rated supplies","Before GST"],
-   ["pzr","Purchases attributable to zero-rated supplies","Before GST"],
-   ["pex","Purchases attributable to exempt supplies","Before GST — this GST cannot be claimed"]]},
-  {title:"Step 3 — Registration check (optional)",fields:[
-   ["nxt","Taxable sales expected in the next 12 months","Only for the prospective test"],
-   ["rate","GST rate (%)","Leave blank for 9%",{pct:true}]]}
+  {title:"Calculation type",fields:[["mode","","",{radio:[["quick","Quick GST calculation"],["classified","Detailed sales and purchases"]],tabs:true,def:"quick"}]]},
+  {mode:"quick",title:"Step 1 — Sales information",fields:[
+   ["sf","What does the question provide?","",{radio:[["exclusive","Sales amount excluding GST"],["inclusive","Sales amount including GST"],["direct","Output GST amount already provided"]],def:"direct"}],
+   ["sa","Output GST","",{labelBy:["sf",{direct:"Output GST",exclusive:"Sales amount excluding GST",inclusive:"Sales amount including GST"}]}]]},
+  {mode:"quick",title:"Step 2 — Purchase information",fields:[
+   ["pf","What does the question provide?","",{radio:[["exclusive","Purchase amount excluding GST"],["inclusive","Purchase amount including GST"],["direct","Recoverable input GST already provided"]],def:"direct"}],
+   ["pa","Recoverable input GST","",{labelBy:["pf",{direct:"Recoverable input GST",exclusive:"Qualifying purchases excluding GST",inclusive:"Qualifying purchases including GST"}]}]]},
+  {mode:"classified",title:"Step 1 — What the company sells",fields:[
+   ["sfc","Sales amounts in the question are…","",{radio:[["exclusive","Excluding GST"],["inclusive","Including GST"]],def:"exclusive"}],
+   ["sr","Local standard-rated sales","Ordinary sales of goods or services in Singapore — 9%"],
+   ["com","Commercial rental (standard-rated)","Rent from offices, shops, factories — 9%"],
+   ["zr","Qualifying zero-rated exports","Exports of goods, international services — 0%"],
+   ["ex","Exempt supplies","Financial services, sale of shares — no GST"],
+   ["res","Unfurnished residential rental (exempt)","Rent from homes — no GST"],
+   ["out","Out-of-scope supplies (optional)","e.g. goods bought and sold overseas"]]},
+  {mode:"classified",title:"Step 2 — What the company buys",fields:[
+   ["pfc","Purchase amounts in the question are…","",{radio:[["exclusive","Excluding GST"],["inclusive","Including GST"]],def:"exclusive"}],
+   ["psr","Purchases attributable to standard-rated supplies",""],
+   ["pzr","Purchases attributable to zero-rated supplies",""],
+   ["pex","Purchases attributable to exempt supplies","GST on these cannot be claimed"]]},
+  {mode:"classified",title:"Step 3 — Registration test",fields:[
+   ["test","Which test does the question ask about?","",{radio:[["retro","Retrospective: past calendar year"],["pro","Prospective: next 12 months (reasonable grounds)"]],def:"retro"}]]},
+  {title:"GST rate",fields:[["rate","GST rate (%)","Leave blank for 9% (rate from 1 January 2024)",{pct:true}]]}
  ],
+ clear(v){return v.mode==="quick"?{mode:"quick",sf:v.sf,pf:v.pf,sa:0,pa:0,rate:""}:{mode:"classified",sfc:v.sfc,pfc:v.pfc,test:v.test};},
+ resetExample(v){return v.mode==="classified"?this.exampleClassified:this.example;},
  compute(v,id){
-  const r=(v.rate??9)/100, z=k=>v[k]??0;
-  const taxable=z("sr")+z("zr"), excluded=z("ex")+z("out"), revenue=taxable+excluded;
-  const out=z("sr")*r, inS=z("psr")*r, inZ=z("pzr")*r, inE=z("pex")*r, claim=inS+inZ, net=out-claim;
-  const hasSales=["sr","zr","ex","out"].some(k=>v[k]!=null), hasBuy=["psr","pzr","pex"].some(k=>v[k]!=null);
+  const r=(v.rate??9)/100;
+  if(v.mode==="quick"){
+   if(v.sa==null&&v.pa==null)return {steps:[],finals:[]};
+   const out=gstOf(v.sa??0,v.sf,r),inp=gstOf(v.pa??0,v.pf,r),net=round2(out)-round2(inp);
+   const steps=[["Output GST",gstHow(v.sa??0,v.sf,r),fmt(out)],["Recoverable input GST",gstHow(v.pa??0,v.pf,r),fmt(inp)],["Net GST","output GST − recoverable input GST = "+fmt(out)+" − "+fmt(inp),fmt(net)]];
+   return {steps,finals:[netLine(net),["Output GST",fmt(out)],["Recoverable input GST",fmt(inp)]],primary:Math.abs(net),notes:[INPUT_NOTE,"Formulas: excluding GST × 9%; including GST × 9/109 (Tax L1 slide 12: S$1,090 × 9/109 = S$90); a GST amount given in the question is used as it is. All quick-mode purchase GST is treated as recoverable, as the question normally assumes."]};
+  }
+  const z=k=>v[k]??0, inc=v.sfc==="inclusive", pinc=v.pfc==="inclusive", ex=a=>inc?a/(1+r):a;
+  const srAll=z("sr")+z("com"), srNet=ex(srAll);
+  const taxable=srNet+z("zr"), excluded=z("ex")+z("res")+z("out"), revenue=taxable+excluded;
+  const out=inc?srAll*r/(1+r):srAll*r;
+  const pg=a=>pinc?a*r/(1+r):a*r;
+  const inS=pg(z("psr")),inZ=pg(z("pzr")),inE=pg(z("pex")),claim=round2(inS)+round2(inZ),net=round2(out)-claim;
+  const hasSales=["sr","com","zr","ex","res","out"].some(k=>v[k]!=null), hasBuy=["psr","pzr","pex"].some(k=>v[k]!=null);
+  if(!hasSales&&!hasBuy)return {steps:[],finals:[]};
   const steps=[];
   if(hasSales){
-   steps.push(["Total revenue","standard + zero-rated + exempt"+(v.out!=null?" + out-of-scope":"")+" = "+[z("sr"),z("zr"),z("ex"),...(v.out!=null?[z("out")]:[])].map(fmt).join(" + "),fmt(revenue)]);
-   steps.push(["Taxable supplies (for registration)","standard-rated + zero-rated = "+fmt(z("sr"))+" + "+fmt(z("zr")),fmt(taxable)]);
-   if(excluded)steps.push(["Left out of taxable supplies","exempt"+(v.out!=null?" and out-of-scope":"")+" supplies are not taxable supplies",fmt(excluded)]);
-   steps.push(["Output GST","standard-rated sales × "+pct(r)+" = "+fmt(z("sr"))+" × "+pct(r)+(v.zr!=null?"  (exports × 0% = S$0)":""),fmt(out)]);
+   if(v.com!=null)steps.push(["Standard-rated sales","local sales + commercial rental = "+fmt(z("sr"))+" + "+fmt(z("com")),fmt(srAll)]);
+   if(inc)steps.push(["Standard-rated sales excluding GST","including-GST amount × 100/109 = "+fmt(srAll)+" × 100/"+(100+r*100),fmt(srNet)]);
+   steps.push(["Total revenue","standard-rated + zero-rated + exempt"+(v.res!=null?" + residential rent":"")+(v.out!=null?" + out-of-scope":""),fmt(revenue)]);
+   steps.push(["Taxable supplies (registration turnover)","standard-rated + zero-rated = "+fmt(srNet)+" + "+fmt(z("zr")),fmt(taxable)]);
+   if(excluded)steps.push(["Left out of taxable supplies","exempt supplies"+(v.res!=null?", residential rent":"")+(v.out!=null?", out-of-scope":"")+" are not taxable supplies",fmt(excluded)]);
+   steps.push(["Output GST",inc?"standard-rated sales including GST × 9/109 = "+fmt(srAll)+" × "+(r*100)+"/"+(100+r*100):"standard-rated sales × "+pct(r)+" = "+fmt(srAll)+" × "+pct(r)+(v.zr!=null?"  (exports × 0% = S$0.00)":""),fmt(out)]);
   }
   if(hasBuy){
-   if(v.psr!=null)steps.push(["Input GST — standard-rated purchases","recoverable: "+fmt(z("psr"))+" × "+pct(r),fmt(inS)]);
-   if(v.pzr!=null)steps.push(["Input GST — zero-rated purchases","recoverable: "+fmt(z("pzr"))+" × "+pct(r),fmt(inZ)]);
+   const how=a=>pinc?fmt(a)+" × "+(r*100)+"/"+(100+r*100):fmt(a)+" × "+pct(r);
+   if(v.psr!=null)steps.push(["Input GST — purchases for standard-rated supplies","recoverable: "+how(z("psr")),fmt(inS)]);
+   if(v.pzr!=null)steps.push(["Input GST — purchases for zero-rated supplies","recoverable: "+how(z("pzr")),fmt(inZ)]);
    steps.push(["Recoverable (claimable) input GST",fmt(inS)+" + "+fmt(inZ),fmt(claim)]);
-   if(v.pex!=null)steps.push(["Non-recoverable input GST","exempt purchases "+fmt(z("pex"))+" × "+pct(r)+" — a cost to the company, not claimed",fmt(inE)]);
+   if(v.pex!=null)steps.push(["Non-recoverable input GST","purchases for exempt supplies: "+how(z("pex"))+" — a cost to the company, not claimed",fmt(inE)]);
    steps.push(["Net GST","output GST − recoverable input GST = "+fmt(out)+" − "+fmt(claim),fmt(net)]);
   }
-  const regFinal=(()=>{
-   if(!hasSales&&v.nxt==null)return null;
-   const retro=taxable>1000000, pro=v.nxt!=null&&v.nxt>1000000;
-   if(retro)return ["Must it register for GST?","YES — taxable supplies "+fmt(taxable)+" exceed S$1,000,000 (retrospective test)"];
-   if(pro)return ["Must it register for GST?","YES — expected taxable supplies "+fmt(v.nxt)+" exceed S$1,000,000 (prospective test)"];
-   return ["Must it register for GST?","NO — taxable supplies "+fmt(taxable)+" do not exceed S$1,000,000"+(v.nxt!=null?" and expected supplies "+fmt(v.nxt)+" do not either":"")];
-  })();
-  const netFinal=hasBuy||(hasSales&&id==="gstNet")?["Net GST "+(net>0?"payable to IRAS":net<0?"refundable (potential refund)":""),net>0?fmt(net)+" payable":net<0?fmt(-net)+" refundable":"S$0 — no net GST"]:null;
+  const pro=v.test==="pro";
+  const regFinal=hasSales?["Must it register for GST?",(taxable>1000000?"YES — ":"NO — ")+(pro?"expected ":"")+"taxable supplies "+fmt(taxable)+(taxable>1000000?" exceed":" do not exceed")+" S$1,000,000"+(taxable>1000000?" ("+(pro?"prospective":"retrospective")+" test)":"")]:null;
+  const netFinal=hasBuy||id==="gstNet"?netLine(net):null;
+  const tt=hasSales?["Taxable supplies (registration turnover)",fmt(taxable)]:null, og=hasSales?["Output GST",fmt(out)]:null;
   const finals=[];
-  const tt=hasSales?["Taxable supplies (registration turnover)",fmt(taxable)]:null;
-  const og=hasSales?["Output GST",fmt(out)]:null;
-  if(id==="gstNet"){[netFinal,og,hasBuy?["Recoverable input GST",fmt(claim)]:null,hasBuy&&v.pex!=null?["Non-recoverable input GST",fmt(inE)]:null,tt,regFinal].forEach(x=>x&&finals.push(x));}
-  else{[regFinal,tt,og,netFinal].forEach(x=>x&&finals.push(x));}
-  return {steps,finals,primary:id==="gstNet"&&netFinal?Math.abs(net):taxable,matchValues:[taxable,out,Math.abs(net),claim,revenue],notes:[SRC_GST,INPUT_NOTE]};
+  if(id==="gstNet")[netFinal,og,hasBuy?["Recoverable input GST",fmt(claim)]:null,hasBuy&&v.pex!=null?["Non-recoverable input GST",fmt(inE)]:null,tt,hasSales?["Total revenue",fmt(revenue)]:null,regFinal].forEach(x=>x&&finals.push(x));
+  else[regFinal,tt,og,hasSales?["Total revenue",fmt(revenue)]:null,hasBuy?netFinal:null].forEach(x=>x&&finals.push(x));
+  return {steps,finals,primary:id==="gstNet"&&hasBuy?Math.abs(net):taxable,notes:[SRC_GST,INPUT_NOTE]};
  },
  extra:'<details class="qcHelp"><summary>Not sure which box? Common items</summary><div class="coachingTable"><table><thead><tr><th>Item in the question</th><th>Box</th><th>GST</th><th>Counts for S$1m?</th></tr></thead><tbody>'+
-  [["Ordinary local sale","Standard-rated","9%","Yes"],["Commercial rental","Standard-rated","9%","Yes"],["Qualifying export of goods","Zero-rated","0%","Yes"],["Qualifying international service","Zero-rated","0%","Yes"],["Sale or transfer of shares; financial services","Exempt","None","No"],["Unfurnished residential rental","Exempt","None","No"],["Goods sold wholly outside Singapore","Out-of-scope","None","No"],["Transfer of a business as a going concern (TOGC)","Excluded transaction — leave out","None","No"]]
+  [["Ordinary local sale","Local standard-rated sales","9%","Yes"],["Commercial rental","Commercial rental","9%","Yes"],["Qualifying export of goods","Zero-rated exports","0%","Yes"],["Qualifying international service","Zero-rated exports","0%","Yes"],["Sale or transfer of shares; financial services","Exempt supplies","None","No"],["Unfurnished residential rental","Residential rental (exempt)","None","No"],["Goods sold wholly outside Singapore","Out-of-scope","None","No"],["Transfer of a business as a going concern (TOGC)","Excluded transaction — leave out","None","No"]]
   .map(r=>"<tr>"+r.map(c=>"<td>"+esc(c)+"</td>").join("")+"</tr>").join("")+'</tbody></table></div><p class="sourceMeta">SILE: share transfers exempt and TOGC excluded (Tax L1 slides 14–16); exports zero-rated and counted (L1 transcript 00:19:55). Rent classifications come from the GST Act Fourth Schedule, which the SILE slides do not teach.</p></details>',
- prefill(p){const m={standardSup:"sr",srSales:"sr",zeroSup:"zr",zrSales:"zr",exemptSup:"ex",exSales:"ex",outSup:"out",purchases:"psr",next:"nxt"};
-  const v={};let ok=true;for(const [k,val] of Object.entries(p||{})){if(val===""||val==null||k==="who"&&val==="local"||k==="mode")continue;if(m[k])v[m[k]]=val;else ok=false;}return ok?v:null;}
+ initialFor(id){return {mode:id==="taxGstReg"?"classified":"quick"};},
+ prefill(p){const m={standardSup:"sr",srSales:"sr",zeroSup:"zr",zrSales:"zr",exemptSup:"ex",exSales:"ex",outSup:"out",purchases:"psr"};
+  const v={mode:"classified"};let ok=true;for(const [k,val] of Object.entries(p||{})){if(val===""||val==null||k==="who"&&val==="local"||k==="mode")continue;if(m[k])v[m[k]]=val;else if(k==="next"){v.sr=val;v.test="pro";}else ok=false;}return ok?v:null;}
 };
 
 const SINGLE={
@@ -209,18 +236,20 @@ const STAMP={
   else if(k==="target"&&val==="sg"||k==="residential"&&val==="no"||k==="relief"&&val==="no")continue;else ok=false;}return ok?v:null;}
 };
 
-const BY_TOOL={taxGstReg:[GST],gstNet:[GST,SINGLE],taxChargeable:[CIT],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
+const BY_TOOL={taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
 
 /* ---------- rendering ---------- */
 function fieldHTML(card,f){const [k,label,hint,opt={}]=f,id="qc_"+card.key+"_"+k;
+ if(opt.radio)return '<div class="qcField qcRadio'+(opt.tabs?' qcTabs':'')+'" role="radiogroup"'+(label?' aria-label="'+esc(label)+'"':'')+' data-def="'+esc(opt.def||opt.radio[0][0])+'">'+(label?'<span class="qcLabel">'+esc(label)+'</span>':'')+'<div class="qcRadioOpts">'+
+  opt.radio.map(([v,l],i)=>'<label class="qcRadioOpt"><input type="radio" name="'+id+'" data-qc="'+k+'" value="'+esc(v)+'"><span>'+esc(l)+'</span></label>').join("")+'</div>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</div>';
  if(opt.choice)return '<label class="qcField" for="'+id+'"><span class="qcLabel">'+esc(label)+'</span><select id="'+id+'" data-qc="'+k+'">'+opt.choice.map(([v,l])=>'<option value="'+esc(v)+'">'+esc(l)+'</option>').join("")+'</select>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</label>';
- return '<label class="qcField" for="'+id+'"><span class="qcLabel">'+esc(label)+'</span><span class="qcInputWrap">'+(opt.pct||opt.plain?'':'<span class="qcPrefix">S$</span>')+'<input id="'+id+'" data-qc="'+k+'" type="text" inputmode="decimal" autocomplete="off" placeholder="'+(opt.pct?"9":"0")+'"'+(opt.pct||opt.plain?' data-plain="1"':'')+(opt.signed?' data-signed="1"':'')+'>'+(opt.pct?'<span class="qcSuffix">%</span>':'')+'</span>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</label>';}
+ return '<label class="qcField" for="'+id+'"><span class="qcLabel"'+(opt.labelBy?' data-label-by="'+esc(opt.labelBy[0])+'" data-labels="'+esc(JSON.stringify(opt.labelBy[1]))+'"':'')+'>'+esc(label)+'</span><span class="qcInputWrap">'+(opt.pct||opt.plain?'':'<span class="qcPrefix">S$</span>')+'<input id="'+id+'" data-qc="'+k+'" type="text" inputmode="decimal" autocomplete="off" placeholder="'+(opt.pct?"9":"0")+'"'+(opt.pct||opt.plain?' data-plain="1"':'')+(opt.signed?' data-signed="1"':'')+'>'+(opt.pct?'<span class="qcSuffix">%</span>':'')+'</span>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</label>';}
 function cardHTML(card,question){
  let body="";
  if(card.rows){body+='<fieldset class="qcGroup"><legend>Starting amount (optional)</legend>'+fieldHTML(card,["profit","Accounting profit before tax","Enter it to get chargeable income as well",{signed:true}])+'</fieldset><fieldset class="qcGroup"><legend>Expenses in the question</legend>';
   for(let i=0;i<card.rows;i++)body+='<div class="qcRow"><select data-qc="t'+i+'" aria-label="Expense '+(i+1)+'">'+EXP_ITEMS.map(x=>'<option value="'+x[0]+'">'+esc(x[1])+'</option>').join("")+'</select><span class="qcInputWrap"><span class="qcPrefix">S$</span><input data-qc="a'+i+'" type="text" inputmode="decimal" placeholder="Amount" aria-label="Amount '+(i+1)+'"></span></div>';
   body+='</fieldset>';}
- else for(const g of card.groups){body+='<fieldset class="qcGroup"><legend>'+esc(g.title)+'</legend>'+g.fields.map(f=>fieldHTML(card,f)).join("")+
+ else for(const g of card.groups){body+='<fieldset class="qcGroup"'+(g.mode?' data-mode="'+g.mode+'"':'')+'><legend>'+esc(g.title)+'</legend>'+g.fields.map(f=>fieldHTML(card,f)).join("")+
   (g.more?'<details class="qcMore"><summary>'+esc(g.more.label)+'</summary>'+g.more.fields.map(f=>fieldHTML(card,f)).join("")+'</details>':'')+'</fieldset>';}
  return '<section class="readSection quickCalc" data-qc-card="'+card.key+'"><h2>'+esc(card.title)+'</h2><p class="qcLead">'+esc(card.lead)+'</p>'+
   (question?'<p class="prefillNote qcFacts">Figures from '+esc(question.id)+' are filled in. Change any figure to practise.</p>':'')+
@@ -237,10 +266,13 @@ function optionMatch(question,values){
 }
 function bindCard(root,card,id,question,initial){
  const inputs=[...root.querySelectorAll("[data-qc]")],res=root.querySelector(".qcResult");
- const read=()=>{const v={},bad=[];for(const el of inputs){const k=el.dataset.qc;if(el.tagName==="SELECT"){v[k]=el.value;continue;}const n=num(el.value);
+ const read=()=>{const v={},bad=[];for(const el of inputs){const k=el.dataset.qc;if(el.type==="radio"){if(el.checked)v[k]=el.value;continue;}if(el.tagName==="SELECT"){v[k]=el.value;continue;}const n=num(el.value);
   if(n===null)continue;if(Number.isNaN(n)||(!el.dataset.signed&&n<0)){bad.push(el);continue;}v[k]=n;}
   inputs.forEach(el=>el.classList.toggle("qcBad",bad.includes(el)));return {v,bad};};
- const run=()=>{const {v,bad}=read();
+ const sync=v=>{root.querySelectorAll("[data-mode]").forEach(g=>{g.hidden=!!v.mode&&g.dataset.mode!==v.mode;});
+  root.querySelectorAll("[data-label-by]").forEach(l=>{const m=JSON.parse(l.dataset.labels);const t=m[v[l.dataset.labelBy]];if(t)l.textContent=t;});
+  root.querySelectorAll(".qcRadioOpt").forEach(o=>o.classList.toggle("qcOn",o.querySelector("input").checked));};
+ const run=()=>{const {v,bad}=read();sync(v);
   if(bad.length){res.innerHTML='<p class="qcWarn">Check the highlighted box: enter a number (commas are fine'+(bad.some(b=>!b.dataset.signed)?"; amounts cannot be negative":"")+').</p>';return;}
   let r;try{r=card.compute(v,id);}catch(e){res.innerHTML='<p class="qcWarn">'+esc(e.message)+'</p>';return;}
   if(!r.finals.length){res.innerHTML='<p class="hint">Enter the figures from the question — the answer appears here as you type.</p>';return;}
@@ -252,12 +284,14 @@ function bindCard(root,card,id,question,initial){
    (r.notes?'<details class="qcNotes"><summary>Legal basis and limits</summary>'+r.notes.map(n=>'<p class="sourceMeta">'+esc(n)+'</p>').join("")+'</details>':'');
  };
  const setAll=vals=>{for(const el of inputs){const k=el.dataset.qc,val=vals?.[k];
+  if(el.type==="radio"){el.checked=el.value===(val??el.closest("[data-def]").dataset.def);continue;}
   if(el.tagName==="SELECT"){el.value=val??el.options[0].value;continue;}
   el.value=val==null||val===""?"":el.dataset.plain?String(val):groupDigits(raw(val));}run();};
- inputs.forEach(el=>{if(el.tagName==="SELECT")el.addEventListener("change",run);else{
+ inputs.forEach(el=>{if(el.tagName==="SELECT"||el.type==="radio")el.addEventListener("change",run);else{
   el.addEventListener("input",()=>{const t=raw(el.value);if(!el.dataset.plain&&/^-?\d*\.?\d*$/.test(t)&&t!==""&&t!=="-"){const atEnd=el.selectionStart===el.value.length;const f=groupDigits(t);if(f!==el.value){el.value=f;if(atEnd)el.setSelectionRange(f.length,f.length);}}run();});}});
- root.querySelector("[data-qc-reset]").onclick=()=>setAll(Object.keys(initial).length?initial:card.example);
- root.querySelector("[data-qc-clear]").onclick=()=>setAll({});
+ const hasFigures=o=>Object.entries(o||{}).some(([k,x])=>typeof x==="number"||k!=="mode"&&/^\d/.test(String(x)));
+ root.querySelector("[data-qc-reset]").onclick=()=>setAll(hasFigures(initial)?initial:card.resetExample?card.resetExample(read().v):card.example);
+ root.querySelector("[data-qc-clear]").onclick=()=>setAll(card.clear?card.clear(read().v):{});
  setAll(initial);
 }
 
@@ -265,7 +299,7 @@ function enhance(id,question){
  const cards=BY_TOOL[id];if(!cards)return;
  const reader=document.querySelector("#screen .toolScreen");if(!reader||reader.querySelector(".quickCalc"))return;
  const pre=question?.toolPrefill20261209?.[id];
- const mapped=cards.map(c=>pre?c.prefill(pre):{});
+ const mapped=cards.map(c=>pre?c.prefill(pre):(c.initialFor?c.initialFor(id):{}));
  const unmappable=!!pre&&mapped.every(m=>m===null);
  const anchor=reader.querySelector(".toolLegalName")||reader.querySelector("h1");
  const wrap=document.createElement("div");wrap.className="quickCalcs";
@@ -279,7 +313,7 @@ function enhance(id,question){
  det.innerHTML='<summary>Full checker, legal notes and worked examples</summary>';
  let node=wrap.nextSibling;const move=[];while(node){move.push(node);node=node.nextSibling;}
  move.forEach(n=>det.appendChild(n));wrap.after(det);
- cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,pre&&mapped[i]?mapped[i]:{}));
+ cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
 window.SILETAXQ={enhance,_cards:{GST,SINGLE,CIT,EXP,CA,STAMP},fmt,num};
 })();
