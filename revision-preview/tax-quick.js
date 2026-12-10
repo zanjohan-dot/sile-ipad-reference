@@ -289,7 +289,48 @@ const AMD={
  initialFor(){return this.example;}
 };
 
-const BY_TOOL={accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
+const SRC_DEAL="SILE Tax Lecture 2: slide 2 (share sale buys the whole company with all its assets and liabilities; asset sale lets the buyer choose; seller prefers share sale, buyer asset sale); slides 4–5 (share sale: no tax on a capital gain, revenue-account holders taxable; shares GST-exempt); slides 6–8 and 19 (carry-over of losses and capital allowances only for the share route, subject to the shareholding test); slides 9–10 (stamp duty 0.2% of the higher of price and market value on shares); slides 15–18 (asset sale: no exit tax, each asset looked at separately; GST unless a transfer of a going concern; trading stock s 32; balancing charge, s 24 election); slide 19 summary (share sale: tax issues follow the sale — due diligence, warranties and indemnities).";
+const DEAL={
+ decision:true,key:"deal",
+ title:"Share versus asset acquisition",
+ lead:"Tap what the buyer is acquiring and enter the figures the question gives. The tax consequences update at once.",
+ example:{what:"shares",price:"1000000"},
+ exampleAssets:{what:"assets",price:"1000000",pm:"600000",gstreg:"yes",togc:"no"},
+ resetExample(v){return v.what==="assets"?this.exampleAssets:this.example;},
+ groups:[{title:"The deal",fields:[
+  ["what","What is the buyer acquiring?","",{radio:[["shares","Shares in the target company"],["assets","Individual business assets (asset or business sale)"]],def:"shares",stack:true}],
+  ["price","Total purchase consideration",""],
+  ["value","Market value of the shares (if the question gives it)","Stamp duty is on the higher of price and market value",{when:v=>v.what==="shares"}],
+  ["target","The target company is…","",{radio:[["sg","A Singapore company"],["foreignReg","Foreign, with a Singapore share register"],["foreignNo","Foreign, no Singapore register"]],def:"sg",stack:true,when:v=>v.what==="shares"}],
+  ["trader","Does the seller hold the shares as trading stock (revenue account)?","",{radio:[["no","No"],["yes","Yes"]],def:"no",pills:true,when:v=>v.what==="shares"}],
+  ["pm","Amount attributable to qualifying plant and machinery","Leave blank if the question does not split the price",{when:v=>v.what==="assets"}],
+  ["twdv","Seller’s tax written down value of that plant and machinery (optional)","Used for the seller’s balancing charge",{when:v=>v.what==="assets"}],
+  ["gstreg","Is the seller GST-registered?","",{radio:[["yes","Yes"],["no","No"]],def:"yes",pills:true,when:v=>v.what==="assets"}],
+  ["togc","Is it a transfer of a business as a going concern (all conditions met)?","",{radio:[["yes","Yes"],["no","No"]],def:"no",pills:true,when:v=>v.what==="assets"&&v.gstreg==="yes"}]]}],
+ compute(v){
+  if(v.what==="shares"){
+   const base=Math.max(v.price??0,v.value??0), outside=v.target==="foreignNo";
+   const figures=[["Legal ownership of the business assets","Target company","The buyer acquires shares. The target company keeps ownership of its underlying assets — and its liabilities."],
+    ["Buyer’s qualifying expenditure for plant and machinery capital allowances",fmt(0),"No assets are bought, so the buyer has no new expenditure. The target keeps claiming on its own tax written down values."],
+    ["Stamp duty on the share transfer",outside?"Not chargeable":base?fmt(base*0.002):"0.2%",outside?"Shares in a foreign company with no Singapore register are outside the charge (L2 slide 9).":base?"0.2% × higher of price and market value = 0.2% × "+fmt(base)+". Paid by the buyer; 14 days after signing in Singapore (30 days after receipt if signed abroad).":"0.2% of the higher of price and market value — enter the price."]];
+   return {verdict:{tone:"yes",title:"Share acquisition: the buyer takes the whole company",text:"The company is bought with all its assets, liabilities and tax history. Sellers usually prefer this route."},figures,
+    points:[v.trader==="yes"?"Seller: shares held on revenue account — the gain is taxable income.":"Seller: no income tax on a capital gain (Singapore has no capital gains tax).","GST: a transfer of shares is generally an exempt supply.","Tax attributes (unabsorbed losses and capital allowances) stay with the company — usable after the sale only if the shareholding test is met.","Historical tax liabilities stay with the target, so the buyer needs tax due diligence, warranties and indemnities."],notes:[SRC_DEAL]};
+  }
+  const pm=v.pm, bc=pm!=null&&v.twdv!=null?Math.max(0,pm-v.twdv):null;
+  const gst=v.gstreg==="no"?["GST on the sale","None","The seller is not GST-registered, so it does not charge GST."]:v.togc==="yes"?["GST on the sale","None — excluded transaction","A transfer of a business as a going concern is an excluded transaction."]:["GST on the sale",v.price!=null?fmt(v.price*0.09)+" (9% on taxable assets)":"9%","A GST-registered seller charges 9% on the business assets it sells"+(v.price!=null?"; the figure is 9% × the whole price — exclude any exempt items such as shares":"")+"."];
+  const figures=[["Legal ownership of the business assets","Acquiring company, for the assets transferred","The buyer takes legal title to the assets it chooses; the target company keeps everything else, including its tax history."],
+   ["Buyer’s qualifying expenditure for plant and machinery capital allowances",pm!=null?fmt(pm):"Price allocated to plant and machinery","The buyer acquires the qualifying plant and machinery directly and may claim capital allowances on this cost under the capital allowance provisions."+(pm==null?" Enter the part of the price for plant and machinery.":"")],
+   gst];
+  if(bc!=null)figures.push(["Seller’s balancing charge (taxable)",fmt(bc),"Disposal value − TWDV = "+fmt(pm)+" − "+fmt(v.twdv)+(bc===0?" — no excess, so no balancing charge.":". Limited to the allowances the seller claimed; a related-party s 24 election can avoid it.")]);
+  return {verdict:{tone:"mixed",title:"Asset acquisition: the buyer picks the assets",text:"The buyer buys selected assets and liabilities. Buyers usually prefer this route; it can trigger tax for the seller."},figures,
+   points:["No exit tax: each asset transferred is looked at separately.","Trading stock: valued at the price if the buyer carries on a trade in Singapore and can deduct the cost; otherwise at open market value (s 32).","Tax attributes do not carry over to the buyer.","Stamp duty only if chargeable property moves (Singapore immovable property or shares)."],
+   notes:[SRC_DEAL,"Buyer’s capital allowances on purchased plant and machinery follow the general capital allowance rules (ss 19, 19A) — the SILE deal slides do not discuss the buyer’s claim. Illustrative tool: qualifying expenditure is not the allowance deductible in a particular YA; special schemes and statutory valuation rules need separate assessment."]};
+ },
+ prefill(){return null;},
+ initialFor(){return this.example;}
+};
+
+const BY_TOOL={taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
 
 /* ---------- rendering ---------- */
 function fieldHTML(card,f){const [k,label,hint,opt={}]=f,id="qc_"+card.key+"_"+k;
@@ -331,7 +372,7 @@ function bindCard(root,card,id,question,initial){
   if(bad.length){res.innerHTML='<p class="qcWarn">Check the highlighted box: enter a number (commas are fine'+(bad.some(b=>!b.dataset.signed)?"; amounts cannot be negative":"")+').</p>';return;}
   let r;try{r=card.compute(v,id);}catch(e){res.innerHTML='<p class="qcWarn">'+esc(e.message)+'</p>';return;}
   if(card.decision){if(!r.verdict){res.innerHTML='<p class="hint">Enter the facts from the question — the verdict appears here.</p>';return;}
-   res.innerHTML='<div class="qcVerdict qcTone-'+r.verdict.tone+'" role="status"><div class="qcVerdictTitle">'+esc(r.verdict.title)+'</div><p>'+esc(r.verdict.text)+'</p></div>'+(r.points.length?'<h3 class="qcStepsTitle">Why</h3><ul class="qcPoints">'+r.points.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(r.notes?'<details class="qcNotes"><summary>Legal basis and limits</summary>'+r.notes.map(n=>'<p class="sourceMeta">'+esc(n)+'</p>').join('')+'</details>':'');return;}
+   res.innerHTML='<div class="qcVerdict qcTone-'+r.verdict.tone+'" role="status"><div class="qcVerdictTitle">'+esc(r.verdict.title)+'</div><p>'+esc(r.verdict.text)+'</p></div>'+(r.figures?r.figures.map(([l,x,t])=>'<div class="qcFigure"><div class="qcFigLabel">'+esc(l)+'</div><div class="qcFigValue">'+esc(x)+'</div>'+(t?'<p>'+esc(t)+'</p>':'')+'</div>').join(''):'')+(r.points.length?'<h3 class="qcStepsTitle">'+(r.figures?'Other tax considerations':'Why')+'</h3><ul class="qcPoints">'+r.points.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(r.notes?'<details class="qcNotes"><summary>Legal basis and limits</summary>'+r.notes.map(n=>'<p class="sourceMeta">'+esc(n)+'</p>').join('')+'</details>':'');return;}
   if(!r.finals.length){res.innerHTML='<p class="hint">Enter the figures from the question — the answer appears here as you type.</p>';return;}
   const [main,...rest]=r.finals;
   res.innerHTML='<div class="qcAnswer"><div class="qcAnswerLabel">'+esc(main[0])+'</div><div class="qcAnswerValue">'+esc(main[1])+'</div></div>'+
@@ -347,7 +388,7 @@ function bindCard(root,card,id,question,initial){
  inputs.forEach(el=>{if(el.tagName==="SELECT"||el.type==="radio")el.addEventListener("change",run);else{
   el.addEventListener("input",()=>{const t=raw(el.value);if(!el.dataset.plain&&/^-?\d*\.?\d*$/.test(t)&&t!==""&&t!=="-"){const atEnd=el.selectionStart===el.value.length;const f=groupDigits(t);if(f!==el.value){el.value=f;if(atEnd)el.setSelectionRange(f.length,f.length);}}run();});}});
  const hasFigures=o=>Object.entries(o||{}).some(([k,x])=>typeof x==="number"||k!=="mode"&&/^\d/.test(String(x)));
- root.querySelector("[data-qc-reset]").onclick=()=>setAll(hasFigures(initial)?initial:card.resetExample?card.resetExample(read().v):card.example);
+ root.querySelector("[data-qc-reset]").onclick=()=>setAll(card.decision&&card.resetExample?card.resetExample(read().v):hasFigures(initial)?initial:card.resetExample?card.resetExample(read().v):card.example);
  const clr=root.querySelector("[data-qc-clear]");if(clr)clr.onclick=()=>setAll(card.clear?card.clear(read().v):{});
  setAll(initial);
 }
@@ -360,7 +401,7 @@ function enhance(id,question){
  const unmappable=!!pre&&mapped.every(m=>m===null);
  const anchor=reader.querySelector(".toolLegalName")||reader.querySelector("h1");
  const wrap=document.createElement("div");wrap.className="quickCalcs";
- wrap.innerHTML=(unmappable?'<p class="prefillNote">'+(cards.every(c=>c.decision)?'This question asks which statements are correct — its statements are loaded in the full checker below. Use the decision tool here to test each fact pattern.':'This question needs options the quick calculator does not cover — its facts are loaded in the full checker below.')+'</p>':'')+
+ wrap.innerHTML=(unmappable?'<p class="prefillNote">'+(cards.every(c=>c.decision)?'This question\'s facts are loaded in the full checker below. Use the decision tool here to test each fact pattern.':'This question needs options the quick calculator does not cover — its facts are loaded in the full checker below.')+'</p>':'')+
   cards.map((c,i)=>cardHTML(c,pre&&mapped[i]?question:null)).join("");
  anchor.after(wrap);
  // Everything else on the tool screen goes into a collapsible "full checker" section.
@@ -372,5 +413,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD},fmt,num};
+window.SILETAXQ={enhance,_cards:{GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL},fmt,num};
 })();
