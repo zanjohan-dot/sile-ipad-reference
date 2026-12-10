@@ -9,10 +9,8 @@
     const marksAct = "https://sso.agc.gov.sg/Act/TMA1998?ProvIds=pr15-,pr18-,pr22-";
     const patentAct = "https://sso.agc.gov.sg/Act/PA1994?ProvIds=pr36-";
     const cccs = "https://www.ccs.gov.sg/get-in-touch/for-businesses/notify-a-merger/merger-assessment-process/";
-    const irasGST = "https://www.iras.gov.sg/taxes/goods-services-tax-%28gst%29/basics-of-gst/current-gst-rates";
-    const irasCIT = "https://www.iras.gov.sg/taxes/corporate-income-tax/basics-of-corporate-income-tax/corporate-income-tax-rate-rebates-and-tax-exemption-schemes";
     const withTutor = (tool, { facts, method, memory, question, options, key, links = tool.links || [] }) => ({
-      ...tool, paperTwo: true, tutor: { facts, method, memory, question, options, key }, links
+      ...tool, paperTwo: true, tutor: { facts, method, memory, question, options, key }, links: []
     });
 
     function anniversary(timestamp, years) {
@@ -87,16 +85,13 @@
       if (all.reduce((sum,n)=>sum+n,0)!==10000) throw new Error("The merging firms and remaining suppliers must total 100%.");
       const fringe = v.fringe==="yes" && other.length>0;
       const named = fringe ? other.slice(0,-1) : other;
-      const combined = a+b, before = all.reduce((sum,n)=>sum+n*n,0)/10000, increase = 2*a*b/10000;
+      const combined = a+b;
       const after=[combined,...named].sort((x,y)=>y-x);
       const topThree=after.slice(0,3).reduce((sum,n)=>sum+n,0);
       const crUnknown = fringe && after.length<3 && topThree<7000;
       const met = combined>=4000||(combined>=2000&&topThree>=7000);
       const rows=[["Combined market share",percent(combined)],
         ["Top three after the merger",percent(topThree)+(fringe?" (the last entry, "+percent(other[other.length-1])+", is several small firms added together, so it is left out of CR3"+(after.length<3?"; CR3 is at least this figure":"")+")":"")]];
-      if(!fringe)rows.push(["HHI before / after (not in SILE materials)",before.toFixed(2)+" → "+(before+increase).toFixed(2)+". Arithmetic only: the SILE materials use the 40% and 20%/CR3 70% indicators, not an HHI threshold."],
-        ["Change in HHI (not in SILE materials)",increase.toFixed(2)+" points. Working: 2 × "+(a/100).toFixed(2)+" × "+(b/100).toFixed(2)+"."]);
-      else rows.push(["HHI","Not calculated: an aggregate of several firms cannot be squared as if it were one firm. HHI is not a SILE test in any event."]);
       rows.push(["CCS indicative market-share screen",combined>=4000?"Indicator met: combined share is 40% or more. CCS is more likely to examine the merger closely.":
           combined>=2000?(topThree>=7000?"Indicator met: combined share is 20% to under 40% and the three largest firms after the merger hold 70% or more (CR3).":
           crUnknown?"Cannot tell from these figures: combined share is 20% to under 40%, and CR3 depends on the largest firm inside the aggregated 'others'.":
@@ -184,25 +179,14 @@
     }
 
     function gstPrice(v) {
-      const grossOrNet = amount(v,"price"), input = amount(v,"input");
+      const grossOrNet = amount(v,"price");
       const isInclusive = v.basis==="gross";
       const taxable = isInclusive ? Math.round(grossOrNet*100/109) : grossOrNet;
       const output = isInclusive ? grossOrNet-taxable : Math.round(taxable*9/100);
       return [["GST on the sale",money(output)],["Price before / after GST",money(taxable)+" → "+money(taxable+output)],
-        ["Working",money(grossOrNet)+(isInclusive?" × 9/109 to extract GST.":" × 9% to add GST.")],
-        ["Net GST for the entered figures",money(output)+" − "+money(input)+" = "+money(output-input)+"."]];
+        ["Working",money(grossOrNet)+(isInclusive?" × 9/109 to extract GST.":" × 9% to add GST.")]];
     }
 
-    function corporateTax(v) {
-      const income = amount(v,"income");
-      const band1 = Math.min(income,1000000), band2 = Math.min(Math.max(0,income-1000000),19000000);
-      const exemption = (band1*0.75)+(band2*0.50), chargeable = income-exemption;
-      return [["Illustrative tax before rebates and credits",money(Math.round(chargeable*0.17))],
-        ["First band",money(band1)+" × 75% exempt = "+money(Math.round(band1*0.75))],
-        ["Second band",money(band2)+" × 50% exempt = "+money(Math.round(band2*0.50))],
-        ["Income after partial exemption",money(income)+" − "+money(Math.round(exemption))+" ≈ "+money(Math.round(chargeable))],
-        ["Apply rate","17% to the amount left. Figures are displayed to cents."]];
-    }
 
     const newTools = {
       patentPriorityDeadline:spec(ip,"Patent priority — 12-month deadline",/patent priority|priority date|priority deadline|priority period|first filing|paris convention|earlier application/i,"Enter the earlier qualifying filing date.",[dateField("first","Earlier qualifying filing date","2026-02-01"),dateField("later","Subsequent filing date (optional)","2027-01-31",true)],v=>{
@@ -244,13 +228,13 @@
                    ["Twenty years from the grant date","Grant status matters, but grant is not the starting date for this calculation."]],key:1,
           links:[["Patents Act, section 36",patentAct],["IPOS patent duration and renewal","https://www.ipos.gov.sg/about-ip/patents/managing-patents/renew-restore-patents/"]]
         }),
-      mergerShares:withTutor(spec(competition,"Merger market shares and concentration",/\b(?:merger concentration|market shares|merger shares|\bhhi\b|combined share|\bcr3\b)\b/i,
+      mergerShares:withTutor(spec(competition,"Merger market shares and concentration",/\b(?:merger concentration|market shares|merger shares|combined share|\bcr3\b)\b/i,
         "Add the merging firms’ shares. Then see how the combined firm changes concentration in the market you defined. Concentration is a starting clue. A competition assessment also looks at how rivals, customers and entry constrain the combined firm.",
         [amountField("first","First merging firm’s market share (%)","28"),amountField("second","Second merging firm’s market share (%)","22"),
          {...prompt("others","Remaining firms’ market shares (%, separate with semicolons)","25; 15; 10"), optional:true},
          {...choice("fringe","Is the last 'remaining' figure several small firms added together (e.g. 'others 20%')?","",[["no","No — each figure is one firm"],["yes","Yes — the last figure is an aggregate of several firms"]]),optional:true}],concentration,
-        "Singapore’s regime is voluntary, but self-assessment is mandatory and voluntary does not mean optional: an anticompetitive merger can still be investigated and unwound (Lecture 4 slides 15–16). Singapore uses the CCS market-share indicators (40%, or 20% or more with CR3 of 70% or more). They neither clear nor condemn a transaction. HHI is not in the SILE materials. An aggregated 'others' figure is not one firm, so do not count it as one of the three largest. Check the relevant product and geographic market before using the shares.",
-        "SILE Competition Law Lecture 4 slide 5 and transcript 00:03:24–00:04:22, 00:10:58–00:12:33 (indicative thresholds: 40%, or 20% or more with CR3 of 70% or more; indicative only, no presumption, SLC possible below them); slides 14–17 (voluntary regime, mandatory self-assessment, risk of unwinding and higher penalties, no suspensory effect); slides 18 and 29 (Grab/Uber); Contact Session 2 transcript 00:05:48–00:06:42, 00:16:04–00:16:34 (call-ins, no limitation period). HHI arithmetic is shown for reference only and is not in the SILE materials."),{
+        "Singapore’s regime is voluntary, but self-assessment is mandatory and voluntary does not mean optional: an anticompetitive merger can still be investigated and unwound (Lecture 4 slides 15–16). Singapore uses the CCS market-share indicators (40%, or 20% or more with CR3 of 70% or more). They neither clear nor condemn a transaction. An aggregated 'others' figure is not one firm, so do not count it as one of the three largest. Check the relevant product and geographic market before using the shares.",
+        "SILE Competition Law Lecture 4 slide 5 and transcript 00:03:24–00:04:22, 00:10:58–00:12:33 (indicative thresholds: 40%, or 20% or more with CR3 of 70% or more; indicative only, no presumption, SLC possible below them); slides 14–17 (voluntary regime, mandatory self-assessment, risk of unwinding and higher penalties, no suspensory effect); slides 18 and 29 (Grab/Uber); Contact Session 2 transcript 00:05:48–00:06:42, 00:16:04–00:16:34 (call-ins, no limitation period)."),{
           facts:"Two suppliers with 28% and 22% merge. The other suppliers have 25%, 15% and 10%.",
           method:["Check that all entered shares add up to 100%.","Add the two merging shares and compare the result with the 40% indicator; if it is 20% or more but under 40%, also check CR3 against 70%.","Treat the indicators as a screen only. Then ask what real constraints remain, and whether to notify given mandatory self-assessment."],
           memory:"40%, or 20%+ with CR3 70%+: indicative, not a presumption and not a safe harbour.",
@@ -554,20 +538,18 @@
         "SILE Taxation Lecture 2 slides 4–5 (capital vs revenue on a share sale; s 13W) and Lecture 1 slide 5 (income vs capital, badges of trade); Contact Session 1 transcript 00:03:40–00:08:06 (2026 amendment: preference shares, group basis; s 13W not examined)."),{
           facts:"A company sells a 25% stake held for 30 months, disposing on 1 March 2026.",method:["At least 20%: yes.","At least 24 months: yes.","Within the window: yes."],memory:"20% for 24 months.",
           question:"Safe harbour?",options:[["Yes, subject to other conditions","Correct."],["No, capital gains are taxed","Singapore has no capital gains tax."]],key:0}),
-      gstNet:withTutor(spec(taxation,"GST inclusive price, output tax and net GST",/\b(?:gst inclusive|gst exclusive|gst fraction|gst calculation|\bgst\b|output tax|input tax|9\/109)\b/i,
-        "For a standard-rated sale, add GST to a price stated before tax. If the price already contains GST, extract the tax part. Subtract only input tax you have already checked is claimable.",
-        [amountField("price","Supply price","10900"),choice("basis","Is that price before or after GST?","gross",[["gross","GST-inclusive"],["net","GST-exclusive"]]),
-         amountField("input","Claimable input GST for this illustration","540")],gstPrice,
+      gstNet:withTutor(spec(taxation,"GST inclusive price and output tax",/\b(?:gst inclusive|gst exclusive|gst fraction|gst calculation|\bgst\b|output tax|9\/109)\b/i,
+        "For a standard-rated sale, add GST to a price stated before tax. If the price already contains GST, extract the tax part.",
+        [amountField("price","Supply price","10900"),choice("basis","Is that price before or after GST?","gross",[["gross","GST-inclusive"],["net","GST-exclusive"]])],gstPrice,
         "This tool assumes the 9% standard rate for the stated supply. Establish the correct rate, registration and claimability before using the numbers. Zero-rated, exempt and special cases are separate. The examiner said there are no computational questions, so use this to check your understanding of the rate.",
-        "SILE Taxation Lecture 1 slide 12 (GST rate 9% from 1 January 2024) and slides 13–14 (when GST is charged: a taxable supply by a taxable person in Singapore in the course of business). The 9/109 fraction is arithmetic from the 9% rate. Input tax rules are not set out in the SILE slides. Contact Session 1 transcript 00:14:24–00:14:35 (no computational questions)."),{
-          facts:"A standard-rated price of S$10,900 already includes GST. Assume S$540 of input tax can be claimed.",
-          method:["Determine whether the price includes tax.","Use 9/109 to extract GST or 9% to add it.","Subtract claimable input GST from output GST."],
+        "SILE Taxation Lecture 1 slide 12 (GST rate 9% from 1 January 2024) and slides 13–14 (when GST is charged: a taxable supply by a taxable person in Singapore in the course of business). The 9/109 fraction is arithmetic from the 9% rate. Contact Session 1 transcript 00:14:24–00:14:35 (no computational questions)."),{
+          facts:"A standard-rated price of S$10,900 already includes GST.",
+          method:["Determine whether the price includes tax.","Use 9/109 to extract GST or 9% to add it."],
           memory:"Already inside the price: 9/109. Going on top: 9%.",
           question:"How much output GST is inside S$10,900?",
           options:[["S$981","That multiplies an already tax-inclusive figure by 9%."],
                    ["S$900","Correct. S$10,900 × 9/109 = S$900."],
-                   ["S$360","That is net GST after deducting the given claimable input tax."]],key:1,
-          links:[["IRAS current GST rates",irasGST]]
+                   ["S$10,000","That is the price before GST, not the GST."]],key:1
         }),
       taxForeignGain:withTutor(spec(taxation,"Is it taxable in Singapore? Source, receipt and s 10L",/\b(?:section 10\(1\)|s ?10\(1\)|section 10\(25\)|s ?10\(25\)|10\(25\)|section 10l|s ?10l|\b10l\b|foreign.sourced|foreign source|received in singapore|remitted|remittance|foreign assets?|charging provision|accruing in or derived from|economic substance|excluded entity|capital gains? tax)\b/i,
         "Singapore taxes income, not capital gains. Singapore-sourced income is taxed whether or not it is received here. Foreign-sourced income is taxed only if it is received, or treated as received, in Singapore under s 10(25). Section 10L adds a charge on gains from disposing of foreign assets on or after 1 January 2024 when the gain is received in Singapore, even if the gain is capital, unless an exception applies.",
@@ -1181,7 +1163,6 @@
       ["gstBusinessSaleAlways","GST · GST is always chargeable on the sale of a business","bool",false,"Not if it qualifies as a TOGC (excluded transaction).","Tax L2 slide 16"],
       ["gstExport","GST · A qualifying export is a taxable supply at 0% (zero-rated)","bool",true,"Zero-rated supplies are taxable supplies at 0% and count towards registration. (Examiner: zero-rating detail not examined.)","Tax L1 slide 14; transcript 00:19:55–00:20:20; CS2 00:02:51–00:05:13"],
       ["gstExemptZero","GST · An exempt supply is also a zero-rated taxable supply","bool",false,"Exempt supplies are not taxable supplies; zero-rated supplies are.","Tax L1 slide 14"],
-      ["gstInputExport","GST · Input GST attributable to a zero-rated export may be recoverable","bool",true,"Zero-rated supplies are taxable supplies, so related input tax is in principle claimable subject to the usual conditions. (Input tax detail is not set out in the slides.)","Tax L1 slide 14; P2-TAX-03 key B"],
       ["gstTaxableSupply","GST · GST is chargeable only on a taxable (not an exempt) supply","bool",true,"GST is charged on a taxable supply made in Singapore by a taxable person in the course of business; exempt supplies are not taxable supplies.","Tax L1 slides 13–14"],
       ["gstNeverAssets","GST · GST is never chargeable on the sale of business assets","bool",false,"A GST-registered seller charges GST on asset sales in the course of business unless the sale is a TOGC.","Tax L2 slide 16; L1 slides 12–14"],
       ["gstBuyerStatus","GST · GST on a business sale is payable only if the purchaser is not GST-registered","bool",false,"GST turns on the seller being a taxable person making a taxable supply (and TOGC), not on the buyer's registration.","Tax L1 slides 13–14; L2 slide 16"],
@@ -1456,7 +1437,7 @@
     promote("taxStamp",[/Stamp duty at 0\.2%|Ordinary share duty|^Duty$/,/When payable/,"Relief"]);
     promote("taxWht",["Tax to withhold","Result","Rate"]);
     promote("tax13W",["Result","Preference shares"]);
-    promote("gstNet",["GST on the sale","Net GST for the entered figures"]);
+    promote("gstNet",["GST on the sale"]);
     promote("taxForeignGain",["Result","Disposal date","Received in Singapore"]);
     promote("taxDeduction",["Result"]);
     promote("taxDealRoute",["Income tax","Tax attributes","GST","Stamp duty"]);
@@ -1518,7 +1499,7 @@
       inputs:{revenue:"Group global revenue in € million.",fyStart:"Start date of the financial year.",etr:"Effective tax rate of the Singapore entities.",parent:"Where the ultimate parent is."},
       formula:["In scope if global revenue > €750m.","Minimum effective rate 15%; top-up = 15% − ETR.","Singapore: IIR and domestic top-up tax (QDMTT), not UTPR; FYs beginning on/after 1 Jan 2025 (L4 00:01:26–00:10:06)."],interpret:"F. Answer: scope, Singapore rules and who collects any top-up.",
       worked:{qid:"TAX-SQ-07",label:"TAX-SQ-07 Pillar 2 purpose: minimum effective tax for large MNE groups (C)",inputs:{revenue:"900",fyStart:"2025-01-01",etr:"5",parent:"foreign"}}});
-    G("gstNet",{when:"Add or extract GST at 9% from a price; net GST.",keywords:"GST inclusive; 9/109; output tax; input tax; GST rate",inputs:{price:"Price.",basis:"Is the price before or after GST?",input:"Claimable input GST."},formula:["GST-exclusive: GST = price × 9%.","GST-inclusive: GST = price × 9/109.","Net GST = output − claimable input (L1 slide 12)."],interpret:"F. Answer gives the GST.",worked:{qid:"TAX-D25-55",label:"TAX-D25-55 GST rate in force = 9% (C)",inputs:{price:"1000",basis:"net",input:"0"}}});
+    G("gstNet",{when:"Add or extract GST at 9% from a price.",keywords:"GST inclusive; 9/109; output tax; GST rate",inputs:{price:"Price.",basis:"Is the price before or after GST?"},formula:["GST-exclusive: GST = price × 9%.","GST-inclusive: GST = price × 9/109 (L1 slide 12)."],interpret:"F. Answer gives the GST.",worked:{qid:"TAX-D25-55",label:"TAX-D25-55 GST rate in force = 9% (C)",inputs:{price:"1000",basis:"net"}}});
     G("tax13W",{when:"Not examined (Contact Session 1). Only for background on share-disposal gains.",keywords:"13W; safe harbour; 20%; 24 months",inputs:{holding:"% held.",months:"Continuous months held.",disposal:"Disposal date.",shareType:"Ordinary or preference."},formula:["Exempt if ≥ 20% held for ≥ 24 months before disposal (L2 slide 5) — not examined."],interpret:"Background only.",worked:null});
     function upgrade(topics) {
       // The takeover timetable (TO slide 31) has ONE implementation: the M&A usability layer in simulation-tools.js,
@@ -1552,9 +1533,9 @@
       const t=newTools.taxGstReg, calc=t.calculate, local=v=>v.who!=="overseas";
       const sec="Optional — list the supplies by type (the tool adds up the taxable ones)";
       t.fields=t.fields.map(f=>f.name==="past"||f.name==="next"?{...f,optional:true}:f).concat([
-        {...amountField("standardSup","Standard-rated supplies made in Singapore (S$) — e.g. local sales, commercial rent",""),optional:true,when:local,section:sec},
+        {...amountField("standardSup","Standard-rated supplies made in Singapore (S$) — e.g. local sales",""),optional:true,when:local,section:sec},
         {...amountField("zeroSup","Zero-rated supplies (S$) — e.g. qualifying exports",""),optional:true,when:local,section:sec},
-        {...amountField("exemptSup","Exempt supplies (S$) — e.g. financial services, share transfers, residential rent",""),optional:true,when:local,section:sec},
+        {...amountField("exemptSup","Exempt supplies (S$) — e.g. financial services, share transfers",""),optional:true,when:local,section:sec},
         {...amountField("outSup","Out-of-scope amounts (S$) — not supplies made in Singapore",""),optional:true,when:local,section:sec}]);
       t.calculate=function(v){
         const pre=[];let vv={...v};
@@ -1581,35 +1562,27 @@
         const i=rows.findIndex(x=>x[2]==="final");
         return rows.slice(0,i+1).concat(pre,rows.slice(i+1));
       };
-      Object.assign(t.guide.inputs,{standardSup:"Local sales of goods and services, commercial rent and other supplies charged at 9%.",zeroSup:"Qualifying exports and other supplies charged at 0%. They still count towards S$1m.",exemptSup:"Supplies the law exempts (e.g. financial services, transfers of shares, residential rent). They do not count.",outSup:"Amounts outside GST altogether (e.g. goods bought and sold overseas). They do not count."});
+      Object.assign(t.guide.inputs,{standardSup:"Local sales of goods and services and other supplies charged at 9%.",zeroSup:"Qualifying exports and other supplies charged at 0%. They still count towards S$1m.",exemptSup:"Supplies the law exempts (e.g. financial services, transfers of shares). They do not count.",outSup:"Amounts outside GST altogether (e.g. goods bought and sold overseas). They do not count."});
       t.guide.formula=t.guide.formula.concat(["Taxable supplies = standard-rated + zero-rated; exempt and out-of-scope amounts are left out (s 8(2A); L1 slide 14; L1 transcript 00:18:41–00:20:20).","Output GST (if registered) = standard-rated supplies × 9%; it is not the registration figure."]);
     }
-    { // GST on several supplies and purchases: output tax, input tax, net GST (rate: L1 slide 12)
+    { // GST on several sales: output tax and taxable supplies (rate: L1 slide 12). Input tax / net GST are not taught in SILE.
       const t=newTools.gstNet, calc=t.calculate, many=v=>v.mode==="many";
-      t.fields=[{...choice("mode","What does the question give?","",[["one","One sale price (add or take out GST)"],["many","Several sales and purchases (output tax, input tax and net GST)"]]),optional:true}]
+      t.fields=[{...choice("mode","What does the question give?","",[["one","One sale price (add or take out GST)"],["many","Several sales by type (output GST)"]]),optional:true}]
         .concat(t.fields.map(f=>({...f,when:v=>!many(v)})),[
         {...amountField("srSales","Standard-rated sales before GST (S$)",""),optional:true,when:many},
         {...amountField("zrSales","Zero-rated sales (S$)",""),optional:true,when:many},
-        {...amountField("exSales","Exempt sales (S$)",""),optional:true,when:many},
-        {...amountField("purchases","Purchases before GST on which the GST can be claimed (S$)",""),optional:true,when:many},
-        {...amountField("inputGiven","OR claimable input GST stated as an amount (S$)",""),optional:true,when:many}]);
+        {...amountField("exSales","Exempt sales (S$)",""),optional:true,when:many}]);
       t.calculate=function(v){
         if(!many(v))return calc.call(this,v);
-        const sr=optAmt(v,"srSales"),zr=optAmt(v,"zrSales")||0,ex=optAmt(v,"exSales")||0,pu=optAmt(v,"purchases"),ig=optAmt(v,"inputGiven");
+        const sr=optAmt(v,"srSales"),zr=optAmt(v,"zrSales")||0,ex=optAmt(v,"exSales")||0;
         if(sr===null)throw new Error("Enter the standard-rated sales (GST-exclusive).");
-        const out=sr*0.09,inp=ig!==null?ig:pu!==null?pu*0.09:null;
-        const net=inp===null?null:out-inp;
-        const rows=[];
-        rows.push(["Net GST",inp===null?"Output GST "+sgd(out)+"; input GST not stated, so net GST cannot be worked out.":net>=0?sgd(net)+" payable to IRAS":sgd(-net)+" refundable (input GST is more than output GST)","final"]);
-        rows.push(["Output GST","Standard-rated sales "+sgd(sr)+" × 9% = "+sgd(out)+". Zero-rated sales "+sgd(zr)+" × 0% = S$0. Exempt sales "+sgd(ex)+": no GST."]);
-        rows.push(["Input GST",ig!==null?"Stated in the question: "+sgd(ig)+".":pu!==null?"Purchases "+sgd(pu)+" × 9% = "+sgd(pu*0.09)+".":"Not stated."]);
-        if(net!==null)rows.push(["Net GST working",sgd(out)+" − "+sgd(inp)+" = "+(net>=0?sgd(net):"−"+sgd(-net))+"."]);
-        rows.push(["Taxable supplies (a different number)","For the S$1m registration test: standard-rated + zero-rated = "+sgd(sr+zr)+". Exempt sales are left out."]);
-        rows.push(["Check before relying on it","The SILE slides give the 9% rate (L1 slide 12) and when GST is charged (slides 13–14) but do not set out the input tax rules. The tool assumes the figures exclude GST and that the purchase GST is claimable. GST on purchases used for exempt supplies is generally not claimable — that point is not in the SILE materials."]);
-        return rows;
+        const out=sr*0.09;
+        return [["Output GST",sgd(out),"final"],
+          ["Working","Standard-rated sales "+sgd(sr)+" × 9% = "+sgd(out)+". Zero-rated sales "+sgd(zr)+" × 0% = S$0. Exempt sales "+sgd(ex)+": no GST."],
+          ["Taxable supplies (a different number)","For the S$1m registration test: standard-rated + zero-rated = "+sgd(sr+zr)+". Exempt sales are left out (L1 slide 14)."]];
       };
-      Object.assign(t.guide.inputs||(t.guide.inputs={}),{mode:"Choose 'Several sales and purchases' when the question lists sales and purchases and asks for net GST.",srSales:"Sales charged at 9%, before GST.",zrSales:"Exports and other 0% sales.",exSales:"Exempt sales (no GST).",purchases:"Purchases before GST whose GST can be claimed.",inputGiven:"Use if the question gives the input GST itself."});
-      t.guide.formula=(t.guide.formula||[]).concat(["Output GST = standard-rated sales × 9%; zero-rated × 0%; exempt: none.","Input GST = claimable purchases × 9%.","Net GST = output GST − input GST (negative = refund)."]);
+      Object.assign(t.guide.inputs||(t.guide.inputs={}),{mode:"Choose 'Several sales by type' when the question lists standard-rated, zero-rated and exempt sales.",srSales:"Sales charged at 9%, before GST.",zrSales:"Exports and other 0% sales.",exSales:"Exempt sales (no GST)."});
+      t.guide.formula=(t.guide.formula||[]).concat(["Output GST = standard-rated sales × 9%; zero-rated × 0%; exempt: none."]);
     }
     { // s 47: dominance stated in words, and price level described without figures (L3 slides 6 and 9)
       const t=newTools.compS47, calc=t.calculate;

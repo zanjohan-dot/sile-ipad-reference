@@ -127,8 +127,10 @@ function renderWeak(code){
  const P=(typeof DATA!=="undefined"&&DATA&&DATA.simulationPerformance20261210)||null;
  if(!P){setScreen('<div class="reader"><h1 class="pageTitle">My weak areas</h1><p>No simulation record is loaded.</p></div>');return;}
  const pick=code||"";
- const rows=L(P.records).filter(r=>r.correct===false&&(!pick||r.subject===pick));
- const all=L(P.records).filter(r=>r.correct===false);
+ const OOS=window.SILE_OUT_OF_SYLLABUS?.sim||{};
+ const recs=L(P.records).map(r=>Object.hasOwn(OOS,String(r.number))&&!r.outOfSyllabus?{...r,outOfSyllabus:true,outOfSyllabusReason:OOS[r.number],canonicalIds:[],tools:[]}:r);
+ const rows=recs.filter(r=>r.correct===false&&(!pick||r.subject===pick));
+ const all=recs.filter(r=>r.correct===false);
  const by=P.bySubject||{};
  const tab=(c,lab)=>'<button class="'+(c===pick?"active ":"")+(c?"subj-"+E(c):"")+'" data-weak-subject="'+E(c)+'">'+E(lab)+' ('+all.filter(r=>!c||r.subject===c).length+')</button>';
  const qb=ids=>L(ids).map(id=>{const q=findQuestion(id);return q?'<button class="chipButton" data-ux-q="'+E(id)+'">Open '+E(id)+'</button>':'';}).join("");
@@ -138,9 +140,9 @@ function renderWeak(code){
   '<div class="coachingTable"><table><thead><tr><th>Subject</th><th>Score</th><th>%</th><th>Wrong (of the 60)</th></tr></thead><tbody>'+["COMP","MA","IP","TAX"].map(c=>{const b=by[c]||{};return '<tr><td>'+E(SUBJ[c]?.name||c)+'</td><td>'+E(b.correct)+'/'+E(b.answered)+'</td><td>'+E(b.pct)+'%</td><td>'+all.filter(r=>r.subject===c&&!r.remedial).length+'</td></tr>';}).join("")+'</tbody></table></div>'+
   '<div class="subjectTabs">'+tab("","All")+tab("IP","IP")+tab("MA","M&A")+tab("COMP","Competition")+tab("TAX","Tax")+'</div>'+
   '<div class="weakList">'+rows.map(r=>'<article class="conceptCard weakCard"><h2>Simulation Q'+E(r.number)+(r.remedial?' (remedial question)':'')+' · '+subjectBadge(r.subject)+' '+E(r.topic||"")+'</h2>'+
-   '<p>You answered <strong>'+E(r.userAnswer)+'</strong>; the simulation key was <strong>'+E(r.simKey)+'</strong>. <span class="hint">'+E(relName[r.relation]||r.relation)+'</span></p>'+
+   '<p>You answered <strong>'+E(r.userAnswer)+'</strong>; the simulation key was <strong>'+E(r.simKey)+'</strong>. <span class="hint">'+(r.outOfSyllabus?'Outside the SILE syllabus — removed from the app'+(r.outOfSyllabusReason?' ('+E(r.outOfSyllabusReason)+')':'')+'. No need to revise it.':E(relName[r.relation]||r.relation))+'</span></p>'+
    '<div class="dataActions">'+qb(r.canonicalIds)+L(r.tools).filter(id=>toolMeta(id)||window.SILESIM?.paperTwoToolIds?.().includes(id)).map(id=>'<button class="toolChip" data-ux-tool="'+E(id)+'"><strong>'+E(toolTitle(id))+'</strong></button>').join("")+'</div></article>').join("")+'</div>'+
-  '<h2 class="sectionTitle">Weak topics</h2><ul class="bulletList">'+L(P.weakTopics).map(t=>'<li>'+E(t)+'</li>').join("")+'</ul></div>');
+  '<h2 class="sectionTitle">Weak topics</h2><ul class="bulletList">'+L(P.weakTopics).filter(t=>!recs.some(r=>r.outOfSyllabus&&r.topic===t)).map(t=>'<li>'+E(t)+'</li>').join("")+'</ul></div>');
  document.querySelectorAll("[data-weak-subject]").forEach(b=>b.onclick=()=>renderWeak(b.dataset.weakSubject));
  bindJumps(screenEl(),()=>renderWeak(pick));
 }

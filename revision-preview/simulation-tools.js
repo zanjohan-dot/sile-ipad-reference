@@ -82,7 +82,7 @@
         }
         const result = [
           ["Dutiable amount", money(base) + " (the higher amount)"],
-          ["Ordinary share duty", money(Math.max(1, Math.floor(base / 50_000)) * 100) + " at 0.2%, rounded down to whole dollars with a SGD 1 minimum."]
+          ["Ordinary share duty", money(Math.round(base * 0.002)) + " (0.2% of the higher amount)."]
         ];
         if (v.event) {
           const days = v.place === "overseas" ? 30 : 14;
@@ -92,12 +92,8 @@
       },
       steps: ["Deliver the proper instrument of transfer to the company.", "Check stamping and any applicable approvals or transfer restrictions.", "The company lodges the transfer notice. Check when the Registrar actually updates the electronic register."],
       trap: "Signing, stamping, lodging and updating the register can occur on different dates. This tool covers ordinary share duty. Relief, exemptions and additional conveyance duty require separate checks.",
-      source: "Companies Act 1967, s 126(1)–(3). IRAS, Stamp Duty Rates and Stamp Duty Basics for Shares.",
-      links: [
-        ["Companies Act, section 126", "https://sso.agc.gov.sg/Act/CoA1967?ProvIds=pr126-"],
-        ["IRAS rates and rounding", "https://www.iras.gov.sg/quick-links/tax-rates/stamp-duty"],
-        ["IRAS stamping deadlines", "https://www.iras.gov.sg/taxes/stamp-duty/for-shares/basics-of-stamp-duty-for-shares/learning-the-basics-for-shares"]
-      ]
+      source: "Companies Act 1967, s 126(1)–(3). SILE Taxation Lecture 2 slides 8–9 (0.2% of the higher of consideration and value; 14 / 30 days).",
+      links: []
     },
     takeover: {
       title: "Public takeover offer timetable",
@@ -1031,10 +1027,10 @@
       if(v.target==="foreignNo"&&(!blank(v.price)||!blank(v.value))){
         rows.push(["Stamp duty payable","None: outside the charge. Duty applies to instruments transferring shares in a Singapore company, or in a foreign company that keeps a share or branch register in Singapore (Tax L2 slide 9).","final"]);
       }else if(!blank(v.price)||!blank(v.value)){
-        const price=blank(v.price)?0:amount(v,"price"),value=blank(v.value)?0:amount(v,"value"),base=Math.max(price,value),exact=Math.round(base*0.002),rounded=Math.max(1,Math.floor(base/50_000))*100;
+        const price=blank(v.price)?0:amount(v,"price"),value=blank(v.value)?0:amount(v,"value"),base=Math.max(price,value),exact=Math.round(base*0.002);
         rows.push(["Dutiable amount",money(base)+" (the higher amount) — higher of consideration "+money(price)+" and value "+money(value)+"."],
-          ["Ordinary share duty",money(rounded)+" at 0.2%: "+money(base)+" × 0.2% = "+money(exact)+(exact!==rounded?"; IRAS practice rounds down to the whole dollar with a SGD 1 minimum (rounding is not in the SILE materials).":"")],
-          ["Stamp duty payable",money(rounded)+" (0.2% × "+money(base)+")","final"]);
+          ["Ordinary share duty",money(exact)+" at 0.2%: "+money(base)+" × 0.2% = "+money(exact)+"."],
+          ["Stamp duty payable",money(exact)+" (0.2% × "+money(base)+")","final"]);
         if(!blank(v.event)&&v.place){const days=v.place==="overseas"?30:14;rows.push(["Ordinary stamping deadline",plusDays(date(v.event,"the relevant signing or receipt date"),days)+" ("+days+" days after the date entered; Tax L2 slide 8).","final"]);}
       }
       rows.push(["Share transfer steps","(1) Share transfer form and share certificate; (2) target board resolutions approving the transfer (and new directors); (3) payment of stamp duty; (4) lodgement with ACRA — the transfer is effective when the electronic register of members is updated (PM 00:48:19–00:49:18; slide “SPA: Completion”)."]);
@@ -1099,9 +1095,6 @@
       ["multichoice","A “multi-choice” procedure",true,"JV slide “Divorce mechanisms”."],
       ["casting","An additional (casting) vote or an independent director’s swing vote",true,"JV slide “Mechanisms enabling continuity”."],
       ["panel","Refer to a dispute review panel",true,"JV slide “Mechanisms enabling continuity”."],
-      ["roulette","Russian roulette: one party names a price; the other elects to buy or sell at that price","prov","Consistent with a buy-sell “shoot-out” type procedure, which the slides list; the name and mechanics are not described in the SILE materials."],
-      ["texasLower","Texas shoot-out: the LOWER sealed bidder buys the higher bidder’s shares",false,"In the usual form the HIGHER bidder buys the other’s shares at its bid. (Mechanics are not described in the SILE materials, but “lower bidder buys” defeats the purpose of a sealed-bid buy-out.)"],
-      ["texasHigher","Texas shoot-out: the higher sealed bidder buys the other party’s shares","prov","The usual form; the SILE materials only name shoot-out procedures."],
       ["designAvoid","Design the management structure so deadlock does not arise (e.g. one party has control)",true,"JV slide “Designs to avoid deadlocks”."]];
     const dlBase=t.deadlock.calculate;
     t.deadlock.fields=[opt(t.deadlock.fields[0]),opt(t.deadlock.fields[1]),...stmtFields(names("dl",6),dlBank)];
@@ -1110,10 +1103,10 @@
       rows.push(["Course framework","Three ways to deal with deadlock: (1) design the structure to avoid it; (2) mechanisms enabling the JV to continue — additional vote, independent director’s swing vote, internal escalation, dispute review panel, mediation or expert determination; (3) “divorce” — winding up, sale of the JV company, put/call options, “shoot-out” and “multi-choice” procedures (JV slides “Dealing with deadlocks” to “Divorce mechanisms”)."]);
       return rows.concat(stmtRows(v,names("dl",6),dlBank));
     };
-    t.deadlock.guide={when:"Which mechanisms can resolve a JV deadlock? Pick what each statement describes (up to six).",keywords:"deadlock, escalation, senior officers, mediation, expert determination, winding up, shoot-out, Russian roulette, Texas shoot-out, put option, call option, divorce",
+    t.deadlock.guide={when:"Which mechanisms can resolve a JV deadlock? Pick what each statement describes (up to six).",keywords:"deadlock, escalation, senior officers, mediation, expert determination, winding up, shoot-out, put option, call option, divorce",
       formula:["Avoid: clear control, area leadership, executive-level decisions, fewer reserved matters.","Continue: additional vote, swing vote, internal escalation, dispute review panel, mediation/expert determination.","Divorce: winding up, sale of JV company, put/call options, shoot-out, multi-choice (JV slides)."],
-      interpret:"F. Answer lists the correct mechanisms. Russian roulette/Texas shoot-out mechanics are outside SILE — the tool flags them provisional; “lower bidder buys” is wrong.",
-      worked:{qid:"P2-MA-971",label:"Alpha/Beta 50:50 — six descriptions",inputs:{trigger:"",escalated:"",dl1:"escalation",dl2:"mediation",dl3:"roulette",dl4:"texasLower",dl5:"putCall",dl6:"windingUp"}}};
+      interpret:"F. Answer lists the correct mechanisms. The SILE slides only name “shoot-out” procedures; their mechanics are not taught.",
+      worked:{label:"Six descriptions",inputs:{trigger:"",escalated:"",dl1:"escalation",dl2:"mediation",dl3:"shootout",dl4:"casting",dl5:"putCall",dl6:"windingUp"}}};
     for(const id of ["roulette","shootout","option","tag","board","dilution","accession","shareholderVote"]){
       const g={roulette:"Buy-sell clause arithmetic (who buys, total price). The SILE course only names “shoot-out” procedures.",shootout:"Sealed-bid buy-out arithmetic (who buys, total price). Mechanics are not in the SILE materials.",option:"Put and call options: who buys and the total exercise price (JV slides list put/call options among divorce and default mechanisms).",tag:"Tag-along (minority joins a majority sale on the same terms) and drag-along (majority obliges others to sell at the same price) — JV slides “Tag-along right”, “Drag-along right”.",board:"Board voting with a veto or required affirmative vote.",dilution:"Percentage before and after a share issue: held ÷ total × 100. Protection against dilution is a minority right to negotiate (JV slide “What to negotiate for”).",accession:"Whether a new shareholder is bound by the shareholders’ agreement (only if it accedes) — the constitution binds all members (JV slide).",shareholderVote:"Whether a resolution passes a percentage threshold and any separate consent (reserved matters)."}[id];
       t[id].guide={when:g,formula:[g],interpret:"Read the working rows; the actual clause controls."};
@@ -1240,6 +1233,7 @@
   }
   const paperTwoTools=paperTwo?.newTools||{};
 
+  const OUT_OF_SYLLABUS=new Set(['tax13W','extension','roulette','shootout']);
   function entriesAll() {
     return Object.entries({...paperTwoTools,...topics});
   }
@@ -1248,7 +1242,8 @@
   let paperTwoGroups=null;
   function entries(){
     paperTwoGroups=paperTwoGroups||new Set([...['IP','MA','COMP','TAX'].map(k=>catalogGroups[k][0]),deal,equity,exit,offer]);
-    return entriesAll().filter(([,t])=>paperTwoGroups.has(t.group));
+    // Outside the SILE syllabus: never listed.
+    return entriesAll().filter(([id,t])=>paperTwoGroups.has(t.group)&&!OUT_OF_SYLLABUS.has(id));
   }
   function keysFor(query) {
     const phrase=String(query||"").trim().toLowerCase();
@@ -2004,7 +1999,7 @@
     const merged=baseQuestionTools(question);
     const sim=(Array.isArray(question?.simulation20261210)?question.simulation20261210:[]).flatMap(e=>Array.isArray(e?.tools)?e.tools:[]);
     const have=new Map(entries());
-    return [...new Set([...pre.filter(id=>have.has(id)),...merged,...sim.filter(id=>have.has(id))])];
+    return [...new Set([...pre.filter(id=>have.has(id)),...merged,...sim.filter(id=>have.has(id))])].filter(id=>!OUT_OF_SYLLABUS.has(id));
   }
   function baseQuestionTools(question){
     const ipMap={
@@ -2077,10 +2072,10 @@
       ["Due diligence and joint venture forms","Responses to negative findings, seller control of sensitive information, and JV forms.",["maDiligenceJV"]],
       ["Buyer claims after completion","Check a warranty or indemnity and how the minimum claim, basket or cap affects recovery.",["claims","basket"]],
       ["Shareholder rights, voting and dilution","Work out who can buy or sell, what votes count, and what happens when shares are issued or transferred.",["minority","preemption","tag","shareholderVote","board","dilution","amendment","accession"]],
-      ["Deadlock and ways to exit","Use the agreed exit route when owners cannot agree or a buy/sell right is triggered.",["deadlock","roulette","shootout","option"]],
+      ["Deadlock and ways to exit","Use the agreed exit route when owners cannot agree or a buy/sell right is triggered.",["deadlock","option"]],
       ["Public takeover thresholds and price","Check whether an offer is triggered, what price applies or what acceptance condition is met.",["mgo","creep","concert","offerPrice","acceptance","conditions"]],
       ["Take-over Code scope and approvals","Whether the Code applies, approvals for schemes, amalgamations and delistings, and presumed concert parties (concert-party tool is in the group above).",["ptCheck"]],
-      ["Public takeover dates","Find the posting window, closing dates or consequences of keeping an offer open.",["takeover","extension"]]
+      ["Public takeover dates","Find the posting window, closing dates or consequences of keeping an offer open.",["takeover"]]
     ]],
     COMP:["Competition Law",[
       ["Merger market shares","You have sales or market shares and need to measure how concentrated the market becomes.",["mergerShares"]],
@@ -2103,7 +2098,7 @@
       ["Deal routes and restructuring", "Share sale, asset sale, liquidation or amalgamation: income tax, attributes, GST/TOGC, stamp duty and relief.", ["taxDealRoute"]],
       ["Pillar 2", "Scope (more than EUR 750m), start date, IIR and domestic top-up tax.", ["pillar2Scope"]],
       ["Statement checker (Tax)", "Multi-statement questions on CIT scope, deductions, capital allowances, GST, stamp duty, withholding, s 10L and Pillar 2.", ["taxStatements"]],
-      ["Share gains and withholding tax", "Section 13W safe harbour (not examinable) and 10% royalty / 15% interest withholding.", ["tax13W", "taxWht"]]
+      ["Withholding tax", "10% royalty / 15% interest withholding.", ["taxWht"]]
     ]]
   };
 
@@ -2297,7 +2292,7 @@
       sec("H. Exceptions and examiner traps",'<p>'+esc(topic.trap)+'</p>')+
       sec("I. Worked example",(worked?'<p>'+esc(worked.label||("Past question "+worked.qid))+'</p><div class="dataActions"><button type="button" id="toolWorkedExample" class="secondaryButton">Load worked example ('+esc(worked.qid)+')</button></div>':'')+tutorBlock+
         (topic.steps?list(topic.steps,true):''))+
-      sec("J. Supporting source",'<p>'+esc(topic.source)+'</p>'+(topic.links?'<ul class="bulletList">'+topic.links.map(([name,url])=>'<li><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(name)+'</a></li>').join("")+'</ul>':''))+authorities;
+      sec("J. Supporting source",'<p>'+esc(topic.source)+'</p>'+(false?'':''))+authorities;
     const interpretSec=sec("G. What the result means",g.interpret?'<p>'+esc(g.interpret)+'</p>':'');
     setScreen('<div class="reader toolScreen"><button id="simulationBack" type="button" class="backButton">'+(question?'← Back to '+esc(question.id):'← Back')+'</button><h1 class="pageTitle">'+esc(cat?.name||topic.title)+'</h1>'+
       (cat?'<p class="toolLegalName">'+esc(cat.legal||topic.title)+'</p>':'')+about+

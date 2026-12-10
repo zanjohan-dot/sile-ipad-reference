@@ -14,92 +14,63 @@ const pct=r=>(r*100).toFixed(r*100%1?2:0)+"%";
 
 /* ---------- calculator definitions ---------- */
 const SRC_GST="GST Act: registration threshold S$1m (First Schedule para 1(1); Tax L1 slides 14–15); zero-rated supplies count as taxable supplies (L1 transcript 00:19:55–00:20:20; CS2 00:04:14); GST rate 9% (L1 slide 12).";
-const INPUT_NOTE="Input tax recovery (purchases for standard-rated and zero-rated supplies recoverable; for exempt supplies not) follows the ChatGPT practice method (GST Act ss 19–20). The SILE slides do not teach input-tax recovery in detail — use the facts and assumptions the question gives.";
-
 const FMT3=[["exclusive","Amount excluding GST"],["inclusive","Amount including GST"],["direct","GST amount already given"]];
 const gstOf=(amt,f,r)=>f==="direct"?amt:f==="inclusive"?amt*r/(1+r):amt*r;
 const gstHow=(amt,f,r)=>f==="direct"?"GST amount given in the question — used directly = "+fmt(amt):f==="inclusive"?"amount including GST × 9/109 = "+fmt(amt)+" × "+(r*100)+"/"+(100+r*100):"amount excluding GST × "+pct(r)+" = "+fmt(amt)+" × "+pct(r);
-function netLine(net){return net>0?["Net GST payable to IRAS",fmt(net)+" payable"]:net<0?["Net GST: potential refund",fmt(-net)+" refundable"]:["Net GST","S$0.00 — no net GST"];}
 const GST={
- example:{mode:"quick",sf:"direct",sa:15000,pf:"direct",pa:10000},
- exampleClassified:{mode:"classified",sr:200000,zr:100000,ex:50000,psr:80000,pzr:20000,pex:0},
+ example:{mode:"quick",sf:"inclusive",sa:1090},
+ exampleClassified:{mode:"classified",sr:750000,zr:350000,ex:200000},
  key:"gst",
- title:"GST calculator — output GST, input GST, net GST and registration",
- lead:"Choose Quick for one sales figure and one purchases figure. Choose Detailed when the question splits sales into standard-rated, zero-rated and exempt. Copy the figures exactly as the question gives them — the calculator does the GST arithmetic.",
+ title:"GST calculator — output GST and registration",
+ lead:"Choose Quick for one sales figure. Choose Detailed when the question splits sales into standard-rated, zero-rated and exempt (registration test). Copy the figures exactly as the question gives them.",
  groups:[
-  {title:"Calculation type",fields:[["mode","","",{radio:[["quick","Quick GST calculation"],["classified","Detailed sales and purchases"]],tabs:true,def:"quick"}]]},
+  {title:"Calculation type",fields:[["mode","","",{radio:[["quick","Quick output GST"],["classified","Detailed sales and registration"]],tabs:true,def:"quick"}]]},
   {mode:"quick",title:"Step 1 — Sales information",fields:[
-   ["sf","What does the question provide?","",{radio:[["exclusive","Sales amount excluding GST"],["inclusive","Sales amount including GST"],["direct","Output GST amount already provided"]],def:"direct"}],
-   ["sa","Output GST","",{labelBy:["sf",{direct:"Output GST",exclusive:"Sales amount excluding GST",inclusive:"Sales amount including GST"}]}]]},
-  {mode:"quick",title:"Step 2 — Purchase information",fields:[
-   ["pf","What does the question provide?","",{radio:[["exclusive","Purchase amount excluding GST"],["inclusive","Purchase amount including GST"],["direct","Recoverable input GST already provided"]],def:"direct"}],
-   ["pa","Recoverable input GST","",{labelBy:["pf",{direct:"Recoverable input GST",exclusive:"Qualifying purchases excluding GST",inclusive:"Qualifying purchases including GST"}]}]]},
+   ["sf","What does the question provide?","",{radio:[["exclusive","Sales amount excluding GST"],["inclusive","Sales amount including GST"]],def:"inclusive"}],
+   ["sa","Sales amount","",{labelBy:["sf",{exclusive:"Sales amount excluding GST",inclusive:"Sales amount including GST"}]}]]},
   {mode:"classified",title:"Step 1 — What the company sells",fields:[
    ["sfc","Sales amounts in the question are…","",{radio:[["exclusive","Excluding GST"],["inclusive","Including GST"]],def:"exclusive"}],
    ["sr","Local standard-rated sales","Ordinary sales of goods or services in Singapore — 9%"],
-   ["com","Commercial rental (standard-rated)","Rent from offices, shops, factories — 9%"],
    ["zr","Qualifying zero-rated exports","Exports of goods, international services — 0%"],
    ["ex","Exempt supplies","Financial services, sale of shares — no GST"],
-   ["res","Unfurnished residential rental (exempt)","Rent from homes — no GST"],
-   ["out","Out-of-scope supplies (optional)","e.g. goods bought and sold overseas"]]},
-  {mode:"classified",title:"Step 2 — What the company buys",fields:[
-   ["pfc","Purchase amounts in the question are…","",{radio:[["exclusive","Excluding GST"],["inclusive","Including GST"]],def:"exclusive"}],
-   ["psr","Purchases attributable to standard-rated supplies",""],
-   ["pzr","Purchases attributable to zero-rated supplies",""],
-   ["pex","Purchases attributable to exempt supplies","GST on these cannot be claimed"]]},
-  {mode:"classified",title:"Step 3 — Registration test",fields:[
+   ["out","Out-of-scope supplies (optional)","Not supplies made in Singapore"]]},
+  {mode:"classified",title:"Step 2 — Registration test",fields:[
    ["test","Which test does the question ask about?","",{radio:[["retro","Retrospective: past calendar year"],["pro","Prospective: next 12 months (reasonable grounds)"]],def:"retro"}]]},
   {title:"GST rate",fields:[["rate","GST rate (%)","Leave blank for 9% (rate from 1 January 2024)",{pct:true}]]}
  ],
- clear(v){return v.mode==="quick"?{mode:"quick",sf:v.sf,pf:v.pf,sa:0,pa:0,rate:""}:{mode:"classified",sfc:v.sfc,pfc:v.pfc,test:v.test};},
+ clear(v){return v.mode==="quick"?{mode:"quick",sf:v.sf,sa:0,rate:""}:{mode:"classified",sfc:v.sfc,test:v.test};},
  resetExample(v){return v.mode==="classified"?this.exampleClassified:this.example;},
  compute(v,id){
   const r=(v.rate??9)/100;
   if(v.mode==="quick"){
-   if(v.sa==null&&v.pa==null)return {steps:[],finals:[]};
-   const out=gstOf(v.sa??0,v.sf,r),inp=gstOf(v.pa??0,v.pf,r),net=round2(out)-round2(inp);
-   const steps=[["Output GST",gstHow(v.sa??0,v.sf,r),fmt(out)],["Recoverable input GST",gstHow(v.pa??0,v.pf,r),fmt(inp)],["Net GST","output GST − recoverable input GST = "+fmt(out)+" − "+fmt(inp),fmt(net)]];
-   return {steps,finals:[netLine(net),["Output GST",fmt(out)],["Recoverable input GST",fmt(inp)]],primary:Math.abs(net),notes:[INPUT_NOTE,"Formulas: excluding GST × 9%; including GST × 9/109 (Tax L1 slide 12: S$1,090 × 9/109 = S$90); a GST amount given in the question is used as it is. All quick-mode purchase GST is treated as recoverable, as the question normally assumes."]};
+   if(v.sa==null)return {steps:[],finals:[]};
+   const f=v.sf==="exclusive"?"exclusive":"inclusive",out=gstOf(v.sa,f,r),ex=f==="inclusive"?v.sa-out:v.sa;
+   return {steps:[["Output GST",gstHow(v.sa,f,r),fmt(out)],["Price excluding GST",f==="inclusive"?fmt(v.sa)+" − "+fmt(out):"as given",fmt(ex)]],
+    finals:[["Output GST",fmt(out)],["Price excluding / including GST",fmt(ex)+" / "+fmt(ex+out)]],primary:out,
+    notes:["Formulas: excluding GST × 9%; including GST × 9/109 (Tax L1 slide 12: S$1,090 × 9/109 = S$90)."]};
   }
-  const z=k=>v[k]??0, inc=v.sfc==="inclusive", pinc=v.pfc==="inclusive", ex=a=>inc?a/(1+r):a;
-  const srAll=z("sr")+z("com"), srNet=ex(srAll);
-  const taxable=srNet+z("zr"), excluded=z("ex")+z("res")+z("out"), revenue=taxable+excluded;
+  const z=k=>v[k]??0, inc=v.sfc==="inclusive", exv=a=>inc?a/(1+r):a;
+  const srAll=z("sr"), srNet=exv(srAll);
+  const taxable=srNet+z("zr"), excluded=z("ex")+z("out"), revenue=taxable+excluded;
   const out=inc?srAll*r/(1+r):srAll*r;
-  const pg=a=>pinc?a*r/(1+r):a*r;
-  const inS=pg(z("psr")),inZ=pg(z("pzr")),inE=pg(z("pex")),claim=round2(inS)+round2(inZ),net=round2(out)-claim;
-  const hasSales=["sr","com","zr","ex","res","out"].some(k=>v[k]!=null), hasBuy=["psr","pzr","pex"].some(k=>v[k]!=null);
-  if(!hasSales&&!hasBuy)return {steps:[],finals:[]};
+  const hasSales=["sr","zr","ex","out"].some(k=>v[k]!=null);
+  if(!hasSales)return {steps:[],finals:[]};
   const steps=[];
-  if(hasSales){
-   if(v.com!=null)steps.push(["Standard-rated sales","local sales + commercial rental = "+fmt(z("sr"))+" + "+fmt(z("com")),fmt(srAll)]);
-   if(inc)steps.push(["Standard-rated sales excluding GST","including-GST amount × 100/109 = "+fmt(srAll)+" × 100/"+(100+r*100),fmt(srNet)]);
-   steps.push(["Total revenue","standard-rated + zero-rated + exempt"+(v.res!=null?" + residential rent":"")+(v.out!=null?" + out-of-scope":""),fmt(revenue)]);
-   steps.push(["Taxable supplies (registration turnover)","standard-rated + zero-rated = "+fmt(srNet)+" + "+fmt(z("zr")),fmt(taxable)]);
-   if(excluded)steps.push(["Left out of taxable supplies","exempt supplies"+(v.res!=null?", residential rent":"")+(v.out!=null?", out-of-scope":"")+" are not taxable supplies",fmt(excluded)]);
-   steps.push(["Output GST",inc?"standard-rated sales including GST × 9/109 = "+fmt(srAll)+" × "+(r*100)+"/"+(100+r*100):"standard-rated sales × "+pct(r)+" = "+fmt(srAll)+" × "+pct(r)+(v.zr!=null?"  (exports × 0% = S$0.00)":""),fmt(out)]);
-  }
-  if(hasBuy){
-   const how=a=>pinc?fmt(a)+" × "+(r*100)+"/"+(100+r*100):fmt(a)+" × "+pct(r);
-   if(v.psr!=null)steps.push(["Input GST — purchases for standard-rated supplies","recoverable: "+how(z("psr")),fmt(inS)]);
-   if(v.pzr!=null)steps.push(["Input GST — purchases for zero-rated supplies","recoverable: "+how(z("pzr")),fmt(inZ)]);
-   steps.push(["Recoverable (claimable) input GST",fmt(inS)+" + "+fmt(inZ),fmt(claim)]);
-   if(v.pex!=null)steps.push(["Non-recoverable input GST","purchases for exempt supplies: "+how(z("pex"))+" — a cost to the company, not claimed",fmt(inE)]);
-   steps.push(["Net GST","output GST − recoverable input GST = "+fmt(out)+" − "+fmt(claim),fmt(net)]);
-  }
+  if(inc)steps.push(["Standard-rated sales excluding GST","including-GST amount × 100/109 = "+fmt(srAll)+" × 100/"+(100+r*100),fmt(srNet)]);
+  steps.push(["Total revenue","standard-rated + zero-rated + exempt"+(v.out!=null?" + out-of-scope":""),fmt(revenue)]);
+  steps.push(["Taxable supplies (registration turnover)","standard-rated + zero-rated = "+fmt(srNet)+" + "+fmt(z("zr")),fmt(taxable)]);
+  if(excluded)steps.push(["Left out of taxable supplies","exempt supplies"+(v.out!=null?" and out-of-scope amounts":"")+" are not taxable supplies",fmt(excluded)]);
+  steps.push(["Output GST",inc?"standard-rated sales including GST × 9/109 = "+fmt(srAll)+" × "+(r*100)+"/"+(100+r*100):"standard-rated sales × "+pct(r)+" = "+fmt(srAll)+" × "+pct(r)+(v.zr!=null?"  (exports × 0% = S$0.00)":""),fmt(out)]);
   const pro=v.test==="pro";
-  const regFinal=hasSales?["Must it register for GST?",(taxable>1000000?"YES — ":"NO — ")+(pro?"expected ":"")+"taxable supplies "+fmt(taxable)+(taxable>1000000?" exceed":" do not exceed")+" S$1,000,000"+(taxable>1000000?" ("+(pro?"prospective":"retrospective")+" test)":"")]:null;
-  const netFinal=hasBuy||id==="gstNet"?netLine(net):null;
-  const tt=hasSales?["Taxable supplies (registration turnover)",fmt(taxable)]:null, og=hasSales?["Output GST",fmt(out)]:null;
-  const finals=[];
-  if(id==="gstNet")[netFinal,og,hasBuy?["Recoverable input GST",fmt(claim)]:null,hasBuy&&v.pex!=null?["Non-recoverable input GST",fmt(inE)]:null,tt,hasSales?["Total revenue",fmt(revenue)]:null,regFinal].forEach(x=>x&&finals.push(x));
-  else[regFinal,tt,og,hasSales?["Total revenue",fmt(revenue)]:null,hasBuy?netFinal:null].forEach(x=>x&&finals.push(x));
-  return {steps,finals,primary:id==="gstNet"&&hasBuy?Math.abs(net):taxable,notes:[SRC_GST,INPUT_NOTE]};
+  const regFinal=["Must it register for GST?",(taxable>1000000?"YES — ":"NO — ")+(pro?"expected ":"")+"taxable supplies "+fmt(taxable)+(taxable>1000000?" exceed":" do not exceed")+" S$1,000,000"+(taxable>1000000?" ("+(pro?"prospective":"retrospective")+" test)":"")];
+  const finals=id==="gstNet"?[["Output GST",fmt(out)],regFinal,["Taxable supplies (registration turnover)",fmt(taxable)],["Total revenue",fmt(revenue)]]:[regFinal,["Taxable supplies (registration turnover)",fmt(taxable)],["Output GST",fmt(out)],["Total revenue",fmt(revenue)]];
+  return {steps,finals,primary:id==="gstNet"?out:taxable,notes:[SRC_GST]};
  },
  extra:'<details class="qcHelp"><summary>Not sure which box? Common items</summary><div class="coachingTable"><table><thead><tr><th>Item in the question</th><th>Box</th><th>GST</th><th>Counts for S$1m?</th></tr></thead><tbody>'+
-  [["Ordinary local sale","Local standard-rated sales","9%","Yes"],["Commercial rental","Commercial rental","9%","Yes"],["Qualifying export of goods","Zero-rated exports","0%","Yes"],["Qualifying international service","Zero-rated exports","0%","Yes"],["Sale or transfer of shares; financial services","Exempt supplies","None","No"],["Unfurnished residential rental","Residential rental (exempt)","None","No"],["Goods sold wholly outside Singapore","Out-of-scope","None","No"],["Transfer of a business as a going concern (TOGC)","Excluded transaction — leave out","None","No"]]
-  .map(r=>"<tr>"+r.map(c=>"<td>"+esc(c)+"</td>").join("")+"</tr>").join("")+'</tbody></table></div><p class="sourceMeta">SILE: share transfers exempt and TOGC excluded (Tax L1 slides 14–16); exports zero-rated and counted (L1 transcript 00:19:55). Rent classifications come from the GST Act Fourth Schedule, which the SILE slides do not teach.</p></details>',
+  [["Ordinary local sale","Local standard-rated sales","9%","Yes"],["Qualifying export of goods","Zero-rated exports","0%","Yes"],["Qualifying international service","Zero-rated exports","0%","Yes"],["Sale or transfer of shares; financial services","Exempt supplies","None","No"],["Not a supply made in Singapore","Out-of-scope","None","No"],["Transfer of a business as a going concern (TOGC)","Excluded transaction — leave out","None","No"]]
+  .map(r=>"<tr>"+r.map(c=>"<td>"+esc(c)+"</td>").join("")+"</tr>").join("")+'</tbody></table></div><p class="sourceMeta">SILE: share transfers exempt and TOGC excluded (Tax L1 slides 14–16; L2 slide 16); exports zero-rated and counted (L1 transcript 00:19:55–00:20:20); out-of-scope amounts not caught (L1 transcript 00:18:41–00:18:58).</p></details>',
  initialFor(id){return {mode:id==="taxGstReg"?"classified":"quick"};},
- prefill(p){const m={standardSup:"sr",srSales:"sr",zeroSup:"zr",zrSales:"zr",exemptSup:"ex",exSales:"ex",outSup:"out",purchases:"psr"};
+ prefill(p){const m={standardSup:"sr",srSales:"sr",zeroSup:"zr",zrSales:"zr",exemptSup:"ex",exSales:"ex",outSup:"out"};
   const v={mode:"classified"};let ok=true;for(const [k,val] of Object.entries(p||{})){if(val===""||val==null||k==="who"&&val==="local"||k==="mode")continue;if(m[k])v[m[k]]=val;else if(k==="next"){v.sr=val;v.test="pro";}else ok=false;}return ok?v:null;}
 };
 
@@ -149,7 +120,7 @@ const CIT={
   const ci=Math.max(0,rawCI);
   if(rawCI<0)steps.push(["Negative balance","not taxed this year — unabsorbed capital allowances or losses carried forward (check the 50% shareholding and same business tests)",fmt(rawCI)]);
   const tax=ci*0.17;
-  steps.push(["Tax at 17% (illustrative)","chargeable income × 17%, before exemptions and rebates — use the exemption calculator below",fmt(tax)]);
+  steps.push(["Tax at 17% (illustrative)","chargeable income × 17%, before exemptions and rebates",fmt(tax)]);
   return {steps,finals:[["Chargeable income (before exemptions)",fmt(ci)],["Adjusted trade profit",fmt(adj)],["Tax at 17% (illustrative, before exemptions and rebates)",fmt(tax)]],primary:ci,matchValues:[ci,adj,tax,v.rev!=null&&v.profit==null?profit:null].filter(x=>x!=null),
    notes:["SILE: corporate tax 17% of chargeable income (Tax L1 slide 3); capital is not deductible (s 15(1)(c), L1 slide 10); capital allowances under s 19 or s 19A (L1 slide 11); tax depreciation differs from accounting depreciation (CS1 00:08:30–00:09:30). Fines being non-deductible is an assumption the question states — it is not in the SILE slides."]};
  },
@@ -163,8 +134,6 @@ const EXP_ITEMS=[
  ["dep","Accounting depreciation","Add back","Capital, barred by s 15(1)(c); claim capital allowances instead (L1 slides 10–11)."],
  ["capital","Cost of buying a machine or other capital asset (written off as an expense)","Add back","Capital expenditure is barred by s 15(1)(c); plant or machinery gets capital allowances (L1 slide 10)."],
  ["private","Private or domestic expenses","Add back","Not wholly and exclusively for producing income — barred by s 15 (L1 slide 10)."],
- ["fines","Statutory fines and penalties","Add back","Generally disallowed (ChatGPT teaching; not in the SILE slides — follow the question's assumption)."],
- ["taxexp","Income tax expense","Add back","Tax on profits is not an expense of earning them (ChatGPT teaching; not in the SILE slides)."],
  ["intIncome","Interest on a loan used to buy income-producing assets","Leave unchanged","Deductible under s 14(1)(a) — interest on capital employed in acquiring the income (L3 slides 14–16)."],
  ["intOther","Interest on a loan used for an asset that produces no income","Add back","No direct link to the income (Andermatt; JD Ltd — L3 slide 15)."],
  ["renewNoCA","Replacing tools or equipment — no capital allowance claimed","Leave unchanged","Specific deduction under s 14(1)(c) where no capital allowance is claimed (L1 slide 9)."],
@@ -218,7 +187,7 @@ const STAMP={
   ["kind","What happens to the shares?","",{choice:[["transfer","Existing shareholder transfers shares to a buyer"],["issue","Company issues (allots) new shares to an investor"]]}],
   ["price","Consideration (price paid)",""],
   ["value","Market value of the shares concerned (if given)","Leave blank if the question gives only the company’s NAV"],
-  ["nav","Company’s net asset value (NAV) — only if no market value","Used as a proxy when there is no market value (IRAS administrative practice)",{when:v=>v.value==null}],
+  ["nav","Company’s net asset value (NAV) — only if no market value","Used as a proxy when there is no market value (SILE M&A L1 transcript 00:13:54–00:14:10; Tax L2 slide 9)",{when:v=>v.value==null}],
   ["share","Percentage of shares concerned (%)","Proportionate NAV = NAV × this percentage",{pct:true,when:v=>v.value==null}],
   ["where","Where is the transfer document signed? (optional)","",{choice:[["","Not stated"],["sg","In Singapore"],["abroad","Outside Singapore"]]}]]}],
  compute(v){
@@ -387,29 +356,6 @@ const MGO={
 };
 
 const BANDS={pte:[[10000,0.75],[190000,0.5]],sute:[[100000,0.75],[100000,0.5]],none:[]};
-const CITX={
- key:"citx",
- title:"Corporate income tax payable (with tax exemption)",
- lead:"Enter the chargeable income and choose the exemption scheme. The exemption bands, taxable amount and tax at 17% update at once.",
- example:{ci:"300000",scheme:"pte"},
- groups:[
-  {title:"Step 1 — Chargeable income",fields:[["ci","Chargeable income before tax exemptions","Use the chargeable income calculator above to get it from accounting profit"]]},
-  {title:"Step 2 — Which exemption scheme applies?",fields:[["scheme","","",{radio:[["pte","Partial Tax Exemption (ordinary company)"],["sute","Start-up Tax Exemption (qualifying new company, first 3 YAs)"],["none","No tax exemption"]],def:"pte",stack:true}]]}
- ],
- compute(v){
-  if(v.ci==null)return {steps:[],finals:[]};
-  const ci=v.ci,b=BANDS[v.scheme||"pte"];let left=ci,exempt=0;const steps=[];
-  b.forEach(([size,rate],i)=>{const part=Math.min(left,size);left-=part;const ex=part*rate;exempt+=ex;
-   steps.push([(i?"Next ":"First ")+fmt(size)+" × "+rate*100+"%",part<size?"only "+fmt(part)+" of chargeable income falls in this band: "+fmt(part)+" × "+rate*100+"%":"whole band used",fmt(ex)]);});
-  if(b.length)steps.push(["Income above the exemption bands","fully taxable",fmt(left)],["Total exempt income","sum of the bands",fmt(exempt)]);
-  else steps.push(["Total exempt income","no exemption scheme",fmt(0)]);
-  const taxable=ci-exempt,tax=taxable*0.17,full=ci*0.17;
-  steps.push(["Remaining taxable amount","chargeable income − exempt income = "+fmt(ci)+" − "+fmt(exempt),fmt(taxable)],["Corporate income tax at 17%",fmt(taxable)+" × 17%",fmt(tax)]);
-  return {steps,finals:[["Corporate income tax payable (before rebates)",fmt(tax)],["Total exempt income",fmt(exempt)],["Remaining taxable amount",fmt(taxable)],["Tax saving from the exemption",fmt(full-tax)],["Effective tax rate",ci?(tax/ci*100).toFixed(2)+"%":"—"]],primary:tax,
-   notes:["17% corporate income tax rate on chargeable income: SILE Tax Lecture 1 slide 2 (transcript 00:04:58).","NOT IN THE SILE MATERIALS: the Partial Tax Exemption (75% of the first S$10,000, 50% of the next S$190,000) and the Start-up Tax Exemption (75% of the first S$100,000, 50% of the next S$100,000, for a qualifying new company's first three YAs) come from the Income Tax Act, YA 2020 onwards. The SILE Taxation slides do not teach them — use only if the question gives or asks for them.","Assumes eligibility for the selected scheme. Corporate income tax rebates, credits and special tax incentives are excluded."]};
- },
- prefill(){return null;}
-};
 
 const SRC_TAG="SILE M&A Lecture 4 (Joint Ventures), slides ‘Tag-along right’ and ‘Drag-along right’; transcript 00:23:07–00:25:21: tag-along (piggy-back) — the selling party must ensure the third-party purchaser extends its offer to the other parties’ shares on the same terms; a sensible precaution for a minority so it gets equivalent proceeds and is not locked in with a new unknown majority. Drag-along — the selling party, selling to a third party, may oblige each other shareholder to sell to that third party at the same price per share; lets the majority avoid a minority block and deliver the entire interest; typically exercisable only if the sale covers all or a majority of the shares; dragged shareholders usually give only limited warranties (title, authority, capacity).";
 const TAG={
@@ -951,7 +897,7 @@ const DEALGST={
  },
  prefill(){return null;}
 };
-const BY_TOOL={takeover:[TT],ipCommercial:[VAL],ipConfidence:[CONF],ipSWOT:[SWOT],ipPatentability:[PAT],compTriage:[XBM],taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL,DEALGST],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA,BOR],taxWht:[WHT],taxStamp:[STAMP]};
+const BY_TOOL={takeover:[TT],ipCommercial:[VAL],ipConfidence:[CONF],ipSWOT:[SWOT],ipPatentability:[PAT],compTriage:[XBM],taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL,DEALGST],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT],taxDeduction:[EXP,CA,BOR],taxWht:[WHT],taxStamp:[STAMP]};
 
 const QC_MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const NONTAX_KEYS=new Set(["swot","pat","val","tt","xbm","conf","fair","deadlock","acc","amd","mgo","tag"]);
@@ -1069,5 +1015,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{WHT,BOR,DEALGST,TT,VAL,CONF,SWOT,PAT,XBM,SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
+window.SILETAXQ={enhance,_cards:{WHT,BOR,DEALGST,TT,VAL,CONF,SWOT,PAT,XBM,SST,DEADLOCK,FAIR,TENL,TAG,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
 })();
