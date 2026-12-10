@@ -815,8 +815,39 @@ const CONF={
  clear(){return {quality:"ns",duty:"unknown",conduct:"none",interest:"loss",aware:"ns",nda:"ns"};},
  initialFor(){return this.example;}
 };
+const SRC_VAL="SILE IP in Business lecture transcript 00:08:26–00:34:55: there are five main ways to extract value from IP — (1) working the IP (applying a trade mark or registered design to goods, applying patented technology; premium, brand and customer loyalty, barriers to entry); (2) licensing — non-exclusive, sole and exclusive licences; fully paid-up fee, running royalty, or upfront fee plus running royalty; franchising is a special kind of licensing (franchisor grants rights to sell a product or provide a service using its business system); cross-licensing (parties license each other’s IP; freedom to operate, avoids litigation costs); (3) collaboration / joint venture — background, foreground, sideground and postground IP; agree who owns the foreground IP; (4) sale — immediate returns, usually non-core IP (Kodak, Verizon/SoftBank); a licensor keeps a future interest and an income stream over time, a seller parts with the IP for more money upfront; (5) collateralisation (IP as collateral to secure a loan) and securitisation (royalty receivables transferred to an entity that issues securities; Bowie bonds); risks: IP may lose value, is harder to value and slower to sell. Patent renewal fees: Patents lecture 2 transcript 00:09:00–00:09:23.";
+const VAL_GOALS=[["work","Use its own IP to manufacture and sell products"],["royalty","Earn royalties while retaining IP ownership"],["franchise","Allow another business to operate under its brand and business system"],["sell","Sell its IP for immediate financial returns"],["loan","Use IP as security for a loan"],["jointdev","Develop IP together with another company"],["cross","Exchange permission to use each other’s IP"],["renew","Reduce renewal costs for unnecessary patents"]];
+const VAL_WAYS=[["work","1. Working the IP (direct exploitation)"],["lic","2. Licensing (incl. franchising and cross-licensing)"],["collab","3. Collaboration / joint venture"],["sale","4. Sale (assignment)"],["fin","5. Collateralisation / securitisation"]];
+const VAL_MAP={work:"work",royalty:"lic",franchise:"lic",cross:"lic",jointdev:"collab",sell:"sale",loan:"fin",renew:null};
+const VAL={
+ decision:true,key:"val",
+ title:"IP value extraction — answer finder",
+ lead:"Tap what the company wants to achieve. The card names the way of extracting value from IP that SILE uses for it.",
+ example:{goal:"work"},
+ groups:[{title:"The goal",fields:[
+  ["goal","What is the company seeking to achieve?","",{radio:VAL_GOALS,def:"work",stack:true}]]}],
+ compute(v){
+  const R={
+   work:["yes","Working the IP — direct exploitation","The company uses the IP in its own operations, e.g. applying its trade mark or registered design to goods, or applying patented technology to make products. Revenue comes from the products; the IP’s exclusive rights keep barriers to entry and support a premium.",["Registration is not strictly needed to work the IP: IP rights are exclusionary — they stop others, rather than give the owner permission.","Working and licensing are not mutually exclusive: an owner can work the IP and also license it."]],
+   royalty:["yes","Licensing","The owner gives permission to use the IP and keeps ownership. Revenue comes from licence fees.",["Licence types: non-exclusive (more than one licensee); sole (one licensee, but the licensor can still work the IP); exclusive (one licensee, and even the licensor is excluded).","Payment: a fully paid-up (one-shot) fee, a running royalty based on the licensee’s revenue, or an upfront fee plus a running royalty.","Licence vs sale: a licensor keeps a future interest in the IP and gets an income stream over time; a seller usually gets more money upfront but parts with the IP."]],
+   franchise:["yes","Licensing — franchising","Franchising is a special kind of licensing: the franchisor grants the franchisee rights to sell a product or provide a service using the franchisor’s business system, brand and know-how, in return for franchise fees. The franchisor keeps ownership.",["In an exam question asking what a licensing arrangement may involve, ‘a franchising agreement’ fits (D25 Q17).","A franchise keeps the IP owner in control; an assignment does not (J26 Q8)."]],
+   sell:["yes","Sale (assignment)","The owner sells the IP for immediate returns — usually non-core IP that the company will not work, or in distress (Kodak sold about 1,100 patents in bankruptcy).",["The seller parts with the IP: an assignment is not a way of retaining control (J26 Q8).","A buyer should consider whether it has the know-how to work the IP, and whether buying the company that owns the IP (with its staff, expertise and supply chains) is better than buying the IP alone.","A licence can turn into a sale: a licensee may take a licence first to test the risk, then buy the IP."]],
+   loan:["yes","IP collateralisation","The IP asset is used as collateral to secure a loan (asset-based lending, like a mortgage over property). If the borrower defaults, the lender may sell the IP to offset its loss.",["Related: IP securitisation — rights in receivables such as royalties are transferred to an entity that issues securities to capital-market investors and passes the proceeds back to the IP owner (Bowie bonds).","Risks: the IP may not keep its value, it is harder to value, and it can take longer to sell than land."]],
+   jointdev:["yes","Collaboration / joint venture","Each party brings something to the table and together they produce something worth more than the sum of the parts.",["Background IP: already exists and is supplied by a partner at the start. Foreground IP: produced under the collaboration during the project. Sideground: relevant, produced during the project but outside its scope. Postground: relevant, produced after the project ends.","The contract should say who owns the foreground IP — one party, both jointly, or one party with a free licence to the other.","Cross-licences are often found in collaborations, with each party licensing its background IP."]],
+   cross:["yes","Cross-licensing","Two or more parties license each other’s IP. The value lies in the mutual licences rather than mainly in money: A licenses patent X to B in exchange for B licensing patent Y to A.",["Gives each party freedom to operate and avoids the high cost of litigation, especially where a competitor has IP of interest to you."]],
+   renew:["no","Not a way of extracting value from IP","Letting unnecessary patents lapse to save renewal fees manages costs, but extracts no value from the IP. It is not one of the five ways SILE lists (working, licensing, collaboration, sale, collateralisation/securitisation).",["Exam trap: in D25 Q17 (‘In a licensing arrangement…’) the option about letting patents expire to save renewal costs is a distractor.","Patent renewal fees are payable annually from the end of the 4th year from filing (Patents lecture 2)."]]
+  }[v.goal]||["mixed","Pick a goal","",[]];
+  const way=VAL_MAP[v.goal];
+  const tables=[{title:"SILE: five main ways to extract value from IP",rows:VAL_WAYS.map(([k,l])=>[l,k===way?"✓ This goal":""])}];
+  const owner={work:"Keeps ownership and uses the IP itself",royalty:"Keeps ownership",franchise:"Keeps ownership",sell:"Gives up ownership",loan:"Keeps ownership, subject to the lender’s security",jointdev:"Keeps its background IP; foreground IP as the contract says",cross:"Keeps ownership",renew:"Loses the patent when it lapses"}[v.goal];
+  const figures=[["Applicable commercial strategy",R[1],owner?"Ownership: "+owner:""]];
+  return {verdict:{tone:R[0],title:R[1],text:R[2]},tables,figures,points:R[3],notes:[SRC_VAL]};
+ },
+ prefill(p){const m={franchise:"franchise",sale:"sell",license:"royalty",exclusive:"royalty",security:"loan"}[p&&p.route];return m?{goal:m}:null;},
+ initialFor(){return this.example;}
+};
 
-const BY_TOOL={ipConfidence:[CONF],ipSWOT:[SWOT],ipPatentability:[PAT],compTriage:[XBM],taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
+const BY_TOOL={ipCommercial:[VAL],ipConfidence:[CONF],ipSWOT:[SWOT],ipPatentability:[PAT],compTriage:[XBM],taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
 
 /* ---------- rendering ---------- */
 function fieldHTML(card,f){const [k,label,hint,opt={}]=f,id="qc_"+card.key+"_"+k;
@@ -927,5 +958,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{CONF,SWOT,PAT,XBM,SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
+window.SILETAXQ={enhance,_cards:{VAL,CONF,SWOT,PAT,XBM,SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
 })();
