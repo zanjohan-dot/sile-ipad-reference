@@ -70,3 +70,12 @@
 #simulationForm .qcMissing{margin:.6rem 0;font-weight:600}
 .qcDateParts select,.qcDateParts input{min-height:48px;font-size:1.05rem;min-width:0;width:100%;box-sizing:border-box;padding:.55rem;border-radius:8px;border:1px solid #9aa8b6;background:#fff}
 .qcDate.qcBad .qcDateParts select,.qcDate.qcBad .qcDateParts input{border-color:#b3261e;box-shadow:0 0 0 2px rgba(179,38,30,.2)}
+/* Simulation teaching block and weak-areas page (v114) */
+.simBlock{border-left:4px solid #5b6fa8;padding-left:.9rem}
+.simEntry{border:1px solid #c9d1dd;border-radius:10px;margin:.8rem 0;padding:.4rem .9rem;background:#fbfcfe}
+.simEntry>summary{cursor:pointer;font-size:1.08rem;line-height:1.5;padding:.5rem 0;min-height:44px}
+.simPart{margin:.9rem 0}.simPart h3{font-size:1.05rem;margin:.2rem 0 .4rem;color:#22344f}
+.simOk{background:#e3f4e8;color:#16632f;border-radius:6px;padding:.1rem .5rem;font-weight:600}
+.simBad{background:#fde8e6;color:#9b1c13;border-radius:6px;padding:.1rem .5rem;font-weight:600}
+.weakCard h2{font-size:1.15rem;margin:.2rem 0 .5rem}.weakCard p{font-size:1.05rem}
+.intentWeak{border-color:#b3261e}

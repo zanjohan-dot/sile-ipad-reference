@@ -440,7 +440,7 @@
       taxYA:withTutor(spec(taxation,"Year of assessment and basis period",/\b(?:year of assessment|\bya ?20\d\d|\bya\b|basis period|preceding year basis|financial year end|fye|chargeable income|corporate (?:income )?tax|\bcit\b)\b/i,
         "Singapore taxes a company on a preceding-year basis. Income of the financial year that ENDS in one calendar year is assessed in the following year, which is the Year of Assessment (YA).",
         [choice("direction","What do you know?","fy",[["fy","The financial year end; find the YA"],["ya","The YA and the year-end date; find the basis period"]]),
-         amountField("day","Financial year-end day","30"),amountField("month","Financial year-end month (1–12)","6"),amountField("year","Calendar year of that year end, or the YA","2024")],
+         choice("day","Financial year-end day","30",Array.from({length:31},(_,i)=>[String(i+1),String(i+1)])),choice("month","Financial year-end month","6",[["1","January"],["2","February"],["3","March"],["4","April"],["5","May"],["6","June"],["7","July"],["8","August"],["9","September"],["10","October"],["11","November"],["12","December"]]),amountField("year","Calendar year of that year end, or the YA","2024")],
         v=>{const dd=whole(v,"day"),mm=whole(v,"month"),yy=whole(v,"year");if(mm<1||mm>12||dd<1||dd>31)throw new Error("Enter a valid day and month.");
           const fyEnd=v.direction==="fy"?yy:yy-1;const end=new Date(Date.UTC(fyEnd,mm-1,dd));if(end.getUTCDate()!==dd)throw new Error("That day does not exist in that month.");
           const start=new Date(end);start.setUTCFullYear(start.getUTCFullYear()-1);start.setUTCDate(start.getUTCDate()+1);
@@ -775,7 +775,7 @@
     const optAmt=(v,k)=>isBlank(v,k)?null:amount(v,k)/100;
     const optPct=(v,k)=>isBlank(v,k)?0:pct(v,k)/100;
     const sgd=n=>"S$"+Math.round(n).toLocaleString("en-SG");
-    const shortDate=t=>new Date(t).toLocaleDateString("en-SG",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+    const shortDate=t=>new Date(t).toLocaleDateString("en-SG",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
     const yearsText=d=>String(+d.toFixed(4));
     function addMonthsUTC(t,n){const d=new Date(t),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n);
       const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return +d;}
@@ -1383,7 +1383,7 @@
     // ---------- Tax: YA with filing date and a second company to compare (Tax L1 slide 3) ----------
     {
       const t=newTools.taxYA, old=t.calculate;
-      t.fields=t.fields.concat([{...amountField("day2","Second company's year-end day (optional, to compare)",""),optional:true},{...amountField("month2","Second company's year-end month (optional)",""),optional:true}]);
+      t.fields=t.fields.concat([{...choice("day2","Second company's year-end day (optional, to compare)","",Array.from({length:31},(_,i)=>[String(i+1),String(i+1)])),optional:true},{...choice("month2","Second company's year-end month (optional)","",[["1","January"],["2","February"],["3","March"],["4","April"],["5","May"],["6","June"],["7","July"],["8","August"],["9","September"],["10","October"],["11","November"],["12","December"]]),optional:true}]);
       t.calculate=function(v){
         const rows=old.call(this,v);const ya=Number(rows[1][1].replace(/\D/g,""));
         const out=[["Year of assessment",rows[1][1],"final"],["Basis period",rows[0][1],"final"]];

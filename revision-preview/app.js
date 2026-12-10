@@ -476,6 +476,40 @@ function tutorReview(q,perOption){
  return '<div id="questionReasoningStart" tabindex="-1"><section class="readSection" id="tutorMark" aria-live="polite"><h2>Marking and explanation</h2><p>Correct answer: <strong>'+esc(q.answer)+'</strong> · Original practice key, not official SILE marking.</p><p id="tutorResult">No answer submitted in this view.</p></section>'+
  headings.map((h,i)=>{const k=String.fromCharCode(65+i);return '<section class="readSection'+(k==='J'?' rule':'')+'"><h2>'+k+'. '+esc(h)+'</h2>'+ (body(t[k])||'<p>Detailed tutor content not recorded.</p>')+(k==='E'?perOption:'')+(k==='F'?'<p id="tutorMistake" aria-live="polite"></p>':'')+'</section>';}).join('')+'</div>';
 }
+function simBlock(q){
+ const list=asList(q.simulation20261210).filter(Boolean);
+ if(!list.length)return'';
+ const rel={'same':'Same question','semantic-variant':'Variant of this question','new':'Added from the simulation','related-unresolved':'Related simulation question (wording not retained)'};
+ const val=v=>{
+  if(v==null||v==='')return'';
+  if(Array.isArray(v))return '<ul class="bulletList">'+v.map(x=>'<li>'+esc(typeof x==='string'?x:JSON.stringify(x))+'</li>').join('')+'</ul>';
+  if(typeof v==='object'){
+   if(Array.isArray(v.steps))return '<ol class="bulletList">'+v.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>';
+   return '<div class="coachingTable"><table><tbody>'+Object.entries(v).map(([k,x])=>'<tr><th scope="row">'+esc(k)+'</th><td>'+esc(typeof x==='string'||typeof x==='number'?x:JSON.stringify(x))+'</td></tr>').join('')+'</tbody></table></div>';
+  }
+  return '<p class="coachingParagraph">'+esc(v)+'</p>';
+ };
+ const toolName=id=>window.SILEUX2?.toolMeta?.(id)?.name||id;
+ return '<section class="readSection simBlock" id="simulationTeaching"><h2>From your 10 Dec 2026 Paper 2 simulation</h2>'+
+  '<p class="hint">Your simulation record is kept separately from the question data. The question, options and answer above stay as they are in the bank.</p>'+
+  list.map(e=>{
+   const t=e.teaching||{};
+   const mapped=e.relation==='same'&&e.optionMap;
+   const you=e.userAnswer?(mapped&&e.userAnswerCanonical&&e.userAnswerCanonical!==e.userAnswer?'You chose '+e.userAnswer+' in the simulation (= option '+e.userAnswerCanonical+' here)':'You chose '+e.userAnswer+(e.relation==='same'||e.relation==='new'?'':' (simulation option)')):'Not answered in the simulation';
+   const verdict=e.correct===true?'<span class="simOk">Correct</span>':e.correct===false?'<span class="simBad">Incorrect</span>':'';
+   const keyLine=e.simKey?(mapped&&e.simKeyCanonical?'Simulation key '+e.simKey+' = option '+e.simKeyCanonical+' here'+(e.keyAgreesWithBank===false?' — differs from the bank answer':''):'Simulation key '+e.simKey):'';
+   const D=t.D&&typeof t.D==='object'&&!Array.isArray(t.D)?'<div class="coachingOptions">'+Object.entries(t.D).map(([k,x])=>'<article class="conceptCard coachingOption"><h3>'+(mapped&&e.optionMap[k]&&e.optionMap[k]!==k?'Simulation option '+esc(k)+' (= option '+esc(e.optionMap[k])+' here)':(e.relation==='same'||e.relation==='new'?'Option ':'Simulation option ')+esc(k))+'</h3>'+(e.simOptions&&e.simOptions[k]&&e.relation!=='same'&&e.relation!=='new'?'<p class="coachingParagraph"><strong>'+esc(e.simOptions[k])+'</strong></p>':'')+'<p class="coachingParagraph">'+esc(typeof x==='string'?x:JSON.stringify(x))+'</p></article>').join('')+'</div>':val(t.D);
+   const tools=asList(e.tools).length?'<ul class="bulletList">'+asList(e.tools).map(id=>'<li>'+esc(toolName(id))+' — use the “Solve with this tool” / “Open tool” button on this page.</li>').join('')+'</ul>':'';
+   const sec=(h,b)=>b?'<div class="simPart"><h3>'+h+'</h3>'+b+'</div>':'';
+   const variant=(e.relation==='semantic-variant'||e.relation==='related-unresolved')&&e.simStem?'<div class="simPart"><h3>The simulation version</h3><p class="coachingParagraph">'+esc(e.simStem)+'</p>'+(e.simOptions?'<div class="optionList">'+Object.entries(e.simOptions).map(([k,v])=>'<div class="optionBox"><strong>'+esc(k)+'.</strong> '+esc(v)+'</div>').join('')+'</div>':'')+'</div>':'';
+   const ver=e.packageVerification?'<p class="hint">Package status: '+esc([e.packageVerification.question_text_status,e.packageVerification.answer_status,e.packageVerification.legal_status].filter(Boolean).join(' · '))+'</p>':'';
+   return '<details class="simEntry"'+(e.correct===false?' open':'')+'><summary><strong>Simulation Q'+esc(e.number)+'</strong> · '+esc(rel[e.relation]||e.relation)+' · '+esc(you)+' '+verdict+'</summary>'+
+    '<p class="coachingParagraph">'+esc(e.relationNote||'')+(keyLine?' '+esc(keyLine)+'.':'')+'</p>'+ver+variant+
+    sec('A · Topic tested',val(t.A))+sec('B · Plain-English explanation',val(t.B))+sec('C · Legal reasoning',val(t.C))+sec('D · Every option',D)+
+    sec('E · Tools for this question',tools)+sec('F · Examiner traps',val(t.F))+sec('G · Calculation / exam shortcut',val(t.G))+(e.comparisonTables?sec('Comparison',asList(e.comparisonTables).map(x=>'<div class="coachingTable"><table><thead><tr>'+asList(x.columns).map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+asList(x.rows).map(r=>'<tr>'+asList(r).map(c=>'<td>'+esc(typeof c==='number'?c.toLocaleString('en-SG'):c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>').join('')):'')+
+    sec('H · Search keywords',val(t.H))+sec('I · Sources cited by the simulation',val(t.I)+'<p class="hint">These references come from the simulation. The bank\'s own verified sources are shown in the legal authority section of this question.</p>')+sec('J · Memory rule',val(t.J))+'</details>';
+  }).join('')+'</section>';
+}
 function openQuestion(q){
  const rapid=mode==='rapid';
  const status=String(q.answer_status||'').toUpperCase();
@@ -507,7 +541,7 @@ function openQuestion(q){
   questionDetails('Show Legal Authority',section('Authority',q.authority)+section('Course material',q.course_material)+section('Contact Session guidance',q.cs_guidance),'legalAuthority')+'</div>';
  const actions=excluded?'':window.SILESIM?.questionActions(q)||'';
  const toolActions=actions?'<div class="studyActions">'+actions+'</div>':'';
- const review='<div id="answerContent" class="questionReview" tabindex="-1">'+(coached?coachedReview(q,{rapid,answer,answerNotes,toolActions,source}):toolActions+section('Legal accuracy update',q.accuracy_note,'rule')+(q.tutor&&status==='PRACTICE'?tutorReview(q,perOption):rapid?explanation+resources:key+warning+answerNotes+resources+explanation)+source)+'</div>';
+ const review='<div id="answerContent" class="questionReview" tabindex="-1">'+(coached?coachedReview(q,{rapid,answer,answerNotes,toolActions,source}):toolActions+section('Legal accuracy update',q.accuracy_note,'rule')+(q.tutor&&status==='PRACTICE'?tutorReview(q,perOption):rapid?explanation+resources:key+warning+answerNotes+resources+explanation)+source)+simBlock(q)+'</div>';
  const similar='<div class="studyActions"><button id="findSimilar" class="secondaryButton">Find Similar Questions</button>'+actions+'</div>';
  enterFocus();
  setScreen('<div class="reader questionReader" data-question-id="'+esc(q.id)+'">'+

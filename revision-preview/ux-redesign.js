@@ -99,6 +99,7 @@ window.renderPaperDashboard=function(){
    '<button class="intentCard" data-intent="find"><span class="intentNum">1</span><strong>Find an answer or a similar question</strong><small>Paste words from the question. You get the matching past question, the rule behind it and the right tool.</small></button>'+
    '<button class="intentCard" data-intent="calc"><span class="intentNum">2</span><strong>Calculate an answer</strong><small>Tools grouped by the problem you need to solve — prices, deadlines, thresholds, penalties, tax.</small></button>'+
    '<button class="intentCard" data-intent="learn"><span class="intentNum">3</span><strong>Understand a legal concept</strong><small>Plain-English explanations from scratch: what it means, why it exists, how to apply it.</small></button>'+
+   (typeof DATA!=="undefined"&&DATA&&DATA.simulationPerformance20261210?'<button class="intentCard intentWeak" data-intent="weak"><span class="intentNum">5</span><strong>My weak areas — previously incorrect</strong><small>The '+L(DATA.simulationPerformance20261210.incorrect).length+' questions you got wrong in the 10 Dec simulation, by subject, with the bank question and tool for each.</small></button>':'')+
    '<button class="intentCard" data-intent="practise"><span class="intentNum">4</span><strong>Practise questions</strong><small>All '+subs.reduce((n,s)=>n+counts(s).q,0)+' questions with full explanations and a tool for each one.</small></button>'+
   '</div>'+
   '<h2 class="sectionTitle">Or start from a subject</h2><div class="subjectGrid subjectGridV2">'+subs.map(s=>{const c=counts(s),m=SUBJ[s.code]||{};
@@ -111,13 +112,39 @@ window.renderPaperDashboard=function(){
   if(k==="find")runSearch(document.getElementById("homeQuery").value.trim());
   if(k==="calc"){subject="";renderTools();}
   if(k==="learn")renderConcepts();
-  if(k==="practise"){document.body.classList.remove("focusMode","navOpen");window.SILEFIND.openQuestionBank();}
+  if(k==="weak")renderWeak();
+ if(k==="practise"){document.body.classList.remove("focusMode","navOpen");window.SILEFIND.openQuestionBank();}
  });
  document.querySelectorAll(".subjectCard[data-subject]").forEach(b=>b.onclick=()=>goSubject(b.dataset.subject));
  document.getElementById("homeData").onclick=()=>renderData();
  document.getElementById("homeProgress").onclick=()=>renderProgress();
 };
 
+
+/* ---------- My weak areas (10 Dec 2026 simulation) ---------- */
+function renderWeak(code){
+ document.body.classList.remove("focusMode","navOpen");
+ const P=(typeof DATA!=="undefined"&&DATA&&DATA.simulationPerformance20261210)||null;
+ if(!P){setScreen('<div class="reader"><h1 class="pageTitle">My weak areas</h1><p>No simulation record is loaded.</p></div>');return;}
+ const pick=code||"";
+ const rows=L(P.records).filter(r=>r.correct===false&&(!pick||r.subject===pick));
+ const all=L(P.records).filter(r=>r.correct===false);
+ const by=P.bySubject||{};
+ const tab=(c,lab)=>'<button class="'+(c===pick?"active ":"")+(c?"subj-"+E(c):"")+'" data-weak-subject="'+E(c)+'">'+E(lab)+' ('+all.filter(r=>!c||r.subject===c).length+')</button>';
+ const qb=ids=>L(ids).map(id=>{const q=findQuestion(id);return q?'<button class="chipButton" data-ux-q="'+E(id)+'">Open '+E(id)+'</button>':'';}).join("");
+ const relName={"same":"Same as bank question","semantic-variant":"Variant of bank question","new":"New practice question","related-unresolved":"Wording not retained — practise the related bank questions"};
+ setScreen('<div class="reader weakPage"><h1 class="pageTitle">My weak areas — previously incorrect questions</h1>'+
+  '<p class="pageLead">From your 10 Dec 2026 Paper 2 simulation. Overall '+E(P.overall.correct)+'/'+E(P.overall.answered)+' ('+E(P.overall.pct)+'%). '+L(all).filter(r=>!r.remedial).length+' of the 60 main questions were answered incorrectly'+(all.some(r=>r.remedial)?', plus '+all.filter(r=>r.remedial).length+' remedial questions':'')+'. Your answers are kept separately from the question bank.</p>'+
+  '<div class="coachingTable"><table><thead><tr><th>Subject</th><th>Score</th><th>%</th><th>Wrong (of the 60)</th></tr></thead><tbody>'+["COMP","MA","IP","TAX"].map(c=>{const b=by[c]||{};return '<tr><td>'+E(SUBJ[c]?.name||c)+'</td><td>'+E(b.correct)+'/'+E(b.answered)+'</td><td>'+E(b.pct)+'%</td><td>'+all.filter(r=>r.subject===c&&!r.remedial).length+'</td></tr>';}).join("")+'</tbody></table></div>'+
+  '<div class="subjectTabs">'+tab("","All")+tab("IP","IP")+tab("MA","M&A")+tab("COMP","Competition")+tab("TAX","Tax")+'</div>'+
+  '<div class="weakList">'+rows.map(r=>'<article class="conceptCard weakCard"><h2>Simulation Q'+E(r.number)+(r.remedial?' (remedial question)':'')+' · '+subjectBadge(r.subject)+' '+E(r.topic||"")+'</h2>'+
+   '<p>You answered <strong>'+E(r.userAnswer)+'</strong>; the simulation key was <strong>'+E(r.simKey)+'</strong>. <span class="hint">'+E(relName[r.relation]||r.relation)+'</span></p>'+
+   '<div class="dataActions">'+qb(r.canonicalIds)+L(r.tools).filter(id=>toolMeta(id)||window.SILESIM?.paperTwoToolIds?.().includes(id)).map(id=>'<button class="toolChip" data-ux-tool="'+E(id)+'"><strong>'+E(toolTitle(id))+'</strong></button>').join("")+'</div></article>').join("")+'</div>'+
+  '<h2 class="sectionTitle">Weak topics</h2><ul class="bulletList">'+L(P.weakTopics).map(t=>'<li>'+E(t)+'</li>').join("")+'</ul></div>');
+ document.querySelectorAll("[data-weak-subject]").forEach(b=>b.onclick=()=>renderWeak(b.dataset.weakSubject));
+ bindJumps(screenEl(),()=>renderWeak(pick));
+}
+window.SILEWEAK={open:renderWeak};
 /* ---------- Concept browser ---------- */
 function renderConcepts(code){
  document.body.classList.remove("focusMode","navOpen");

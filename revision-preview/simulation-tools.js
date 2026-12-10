@@ -7,7 +7,7 @@
     style: "currency", currency: "SGD", currencyDisplay: "code"
   });
   const readableDate = new Intl.DateTimeFormat("en-SG", {
-    dateStyle: "medium", timeZone: "UTC"
+    day: "numeric", month: "long", year: "numeric", timeZone: "UTC"
   });
   const amountField = (name, label, example) => ({ name, label, example, type: "amount" });
   const dateField = (name, label, example, optional = false) => ({ name, label, example, type: "date", optional });
@@ -568,7 +568,7 @@
       opt(prompt("concertHeld","Each concert party’s existing holding (separate with ;)","2000000"),{section:"Route 1 — enter the facts as they appear in the question",help:"Holdings of persons acting in concert with the offeror (parent, subsidiaries, directors, a discretionary fund it manages, etc.), e.g. “its concert party holds 2%” → 2. Several: 2; 1.5. Leave blank if none. Use the concert-party tool if unsure whether someone is a concert party."}),
       opt(amountField("acquire","Shares (or %) the offeror or a concert party now proposes to acquire","2000000"),{section:"Route 1 — enter the facts as they appear in the question",help:"The new purchase in the question, e.g. “proposes to acquire another 2%” → 2."}),
       opt(dateField("acqDate","Date of the proposed acquisition (only for the 6-month test)","",true),{section:"Route 1 — enter the facts as they appear in the question",help:"Needed only if the group already holds 30%–50% and the question lists earlier purchases with dates."}),
-      opt(prompt("recent","Earlier acquisitions by the group in the last 6 months: date and amount (separate with ;)",""),{section:"Route 1 — enter the facts as they appear in the question",help:"E.g. “2026-03-01 500000; 2026-05-10 300000” (or “1 Mar 2026 0.4” in percentage mode). Add “@1.20” to record the price paid — the tool then shows the minimum offer price."}),
+      opt(prompt("recent","Earlier acquisitions by the group in the last 6 months: date and amount (separate with ;)",""),{section:"Route 1 — enter the facts as they appear in the question",help:"E.g. “1 March 2026 500000; 10 May 2026 300000” (or “1 March 2026 0.4” in percentage mode). Add “@1.20” to record the price paid — the tool then shows the minimum offer price."}),
       opt(amountField("acquirePrice","Price per share of the proposed acquisition (optional)",""),{section:"Route 1 — enter the facts as they appear in the question",help:"Only needed to work out the minimum mandatory-offer price (highest price paid in the 6 months before the announcement and during the offer period)."}),
       opt(amountField("before","Combined voting rights before acquisition (%)",""),{section:"Route 2 — I already know the group percentages",help:"Only if you have already added up the offeror and concert parties yourself."}),
       opt(amountField("after","Combined voting rights after acquisition (%)",""),{section:"Route 2 — I already know the group percentages"}),
@@ -605,7 +605,7 @@
       opt(choice("mode","How does the question give the holdings?","shares",[["shares","As numbers of shares"],["percent","As percentages"]]),{section:"Route 1 — dated purchases from the question"}),
       opt(amountField("total","Total issued voting shares","100000000"),{when:v=>v.mode!=="percent",section:"Route 1 — dated purchases from the question",help:"The denominator, e.g. “100,000,000 shares in issue”."}),
       opt(amountField("start","Group holding before the first purchase listed (offeror + concert parties)","35000000"),{section:"Route 1 — dated purchases from the question",help:"E.g. “X and its concert parties hold 35%” → 35 (percentage mode)."}),
-      opt(prompt("dated","Each purchase: date and amount (separate with ;)","2026-01-10 400000; 2026-04-02 350000; 2026-06-20 300000"),{section:"Route 1 — dated purchases from the question",help:"E.g. “10 Jan 2026 0.4; 2 Apr 2026 0.35; 20 Jun 2026 0.3”. The tool tests every rolling 6-month window."}),
+      opt(prompt("dated","Each purchase: date and amount (separate with ;)","10 January 2026 400000; 2 April 2026 350000; 20 June 2026 300000"),{section:"Route 1 — dated purchases from the question",help:"E.g. “10 January 2026 0.4; 2 April 2026 0.35; 20 June 2026 0.3”. The tool tests every rolling 6-month window."}),
       opt(amountField("before","Combined holding immediately before latest acquisition (%)",""),{section:"Route 2 — I already know the percentages"}),
       opt(prompt("purchases","Qualifying acquisitions in that window (%, separated by semicolons)",""),{section:"Route 2 — I already know the percentages"})];
     t.creep.calculate=function(v){
@@ -618,7 +618,7 @@
           ["Mandatory general offer?",trig?"YES — more than 1% acquired in 6 months while holding 30%–50% (TO slide 18).":band?"NO — not more than 1% in the 6-month window.":"NOT under the 1% rule — the group is outside the 30%–50% band.","final"]];
       }
       const ctx=unitCtx(v,v.mode,"total"),T=ctx.total,h0=ctx.toU(v.start);
-      const buys=items(v.dated,"purchases").map(x=>{if(x.date==null)throw new Error("Give a date for each purchase, e.g. 2026-03-01 500000.");return {...x,u:ctx.toU(x.nums[0]??0)};}).sort((a,b)=>a.date-b.date);
+      const buys=items(v.dated,"purchases").map(x=>{if(x.date==null)throw new Error("Give a date for each purchase, e.g. 1 March 2026 500000.");return {...x,u:ctx.toU(x.nums[0]??0)};}).sort((a,b)=>a.date-b.date);
       if(!buys.length)throw new Error("Enter at least one dated purchase.");
       const rows=[["Starting group holding",ctx.show(h0)+(ctx.pct?"":" = "+pctTxt(h0,T))]];let held=h0,hit=null;
       buys.forEach((b,i)=>{
@@ -684,7 +684,7 @@
     /* ---------------- offerPrice ---------------- */
     t.offerPrice.fields=[t.offerPrice.fields[0],
       opt(dateField("announce","Date the offer (or possible offer) was announced","",true),{section:"Dated purchases (recommended)",help:"The look-back runs back from this date: 6 months for a mandatory offer, 3 months for a voluntary offer. The offer period starts on this date."}),
-      opt(prompt("purchases","Purchases by the offeror or concert parties: date @price [shares] [cash/securities] (separate with ;)",""),{section:"Dated purchases (recommended)",help:"E.g. “2026-02-15 @1.12 500000 cash; 2026-05-03 @1.25; 2026-07-20 @1.20”. Include purchases after the announcement (offer period)."}),
+      opt(prompt("purchases","Purchases by the offeror or concert parties: date @price [shares] [cash/securities] (separate with ;)",""),{section:"Dated purchases (recommended)",help:"E.g. “15 February 2026 @1.12 500000 cash; 3 May 2026 @1.25; 20 July 2026 @1.20”. Include purchases after the announcement (offer period)."}),
       opt(amountField("total","Total issued voting shares (only for the 10% cash/securities rules)",""),{section:"Dated purchases (recommended)"}),
       {...t.offerPrice.fields[1],section:"Or: prices already inside the window",help:"Only if you have already filtered the purchases to the relevant period."}];
     t.offerPrice.calculate=function(v){
@@ -693,7 +693,7 @@
         if(blank(v.announce))throw new Error("Enter the announcement date so the look-back period can be worked out.");
         const ann=date(v.announce,"announcement"),start=addMonths(ann,-months);
         const ps=items(v.purchases,"purchases").map(x=>({...x,price:x.price??x.nums[0],shares:x.price!=null?x.nums[0]:x.nums[1]}));
-        if(ps.some(p=>p.price==null||!Number.isFinite(p.price)))throw new Error("Give a price for each purchase, e.g. 2026-03-01 @1.20.");
+        if(ps.some(p=>p.price==null||!Number.isFinite(p.price)))throw new Error("Give a price for each purchase, e.g. 1 March 2026 @1.20.");
         const inW=ps.filter(p=>p.date==null||p.date>=start),outW=ps.filter(p=>p.date!=null&&p.date<start);
         rows.push(["Step 1 · Look-back window",(mgo?"Mandatory":"Voluntary")+" offer: "+months+" months before the announcement on "+fmtD(ann)+" → from "+fmtD(start)+", plus the offer period from "+fmtD(ann)+" until the offer closes, lapses or is withdrawn (TO slides 20, 23)."]);
         rows.push(["Step 2 · Purchases counted",inW.length?inW.map(p=>"S$"+p.price+(p.date!=null?" on "+fmtD(p.date)+(p.date>=ann?" (offer period)":""):" (undated — counted)")).join("; "):"None"]);
@@ -2002,7 +2002,9 @@
   function questionTools(question){
     const pre=Object.keys(question?.toolPrefill20261209||{});
     const merged=baseQuestionTools(question);
-    return [...new Set([...pre.filter(id=>new Map(entries()).has(id)),...merged])];
+    const sim=(Array.isArray(question?.simulation20261210)?question.simulation20261210:[]).flatMap(e=>Array.isArray(e?.tools)?e.tools:[]);
+    const have=new Map(entries());
+    return [...new Set([...pre.filter(id=>have.has(id)),...merged,...sim.filter(id=>have.has(id))])];
   }
   function baseQuestionTools(question){
     const ipMap={
@@ -2187,7 +2189,7 @@
     const name = ' name="'+f.name+'"';
     if(f.type==="date"){
       const days=Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join("");
-      const months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((m,i)=>'<option value="'+(i+1)+'">'+m+'</option>').join("");
+      const months=["January","February","March","April","May","June","July","August","September","October","November","December"].map((m,i)=>'<option value="'+(i+1)+'">'+m+'</option>').join("");
       return '<div class="calcField">'+label+'<div data-fast-date style="display:grid;grid-template-columns:1fr 1.3fr 1.3fr;gap:8px"><select aria-label="Day" data-date-day style="min-height:48px;font-size:18px"><option value="">Day</option>'+days+'</select><select aria-label="Month" data-date-month style="min-height:48px;font-size:18px"><option value="">Month</option>'+months+'</select><input aria-label="Year" data-date-year type="text" inputmode="numeric" maxlength="4" placeholder="YYYY" style="min-width:0;min-height:48px;font-size:18px"></div><input'+name+' type="hidden"><small data-date-error role="status"></small></div>';
     }
     if (f.type === "select") {

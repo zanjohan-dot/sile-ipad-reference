@@ -848,7 +848,7 @@ const VAL={
 };
 const SRC_TT="SILE M&A Lecture 3 (Takeovers) slide 31, ‘Indicative Timetable for General Offers (Rule 22)’: D — offeror announces intention to make offer; D+1 — target holding announcement and IFA appointed; D+14 to D+21 = T — offeror posts the offer document; T+14 — offeree circular; T+28 — earliest possible closing date (offer closes unless extended); T+60 — latest date for the offer to become or be declared unconditional as to acceptances; settlement within 7 business days after the offer becomes unconditional in all respects. Transcript 00:19:41–00:19:48.";
 const ttD=x=>{const [y,m,d]=x.split("-").map(Number);return Date.UTC(y,m-1,d);};
-const ttAdd=(x,n)=>{const t=new Date(ttD(x)+n*864e5);return t.getUTCDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][t.getUTCMonth()]+" "+t.getUTCFullYear();};
+const ttAdd=(x,n)=>{const t=new Date(ttD(x)+n*864e5);return t.getUTCDate()+" "+QC_MON[t.getUTCMonth()]+" "+t.getUTCFullYear();};
 const TT={
  decision:true,clearable:true,key:"tt",
  title:"General offer timetable — date calculator",
@@ -879,9 +879,81 @@ const TT={
  initialFor(){return this.example;}
 };
 
-const BY_TOOL={takeover:[TT],ipCommercial:[VAL],ipConfidence:[CONF],ipSWOT:[SWOT],ipPatentability:[PAT],compTriage:[XBM],taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA],taxStamp:[STAMP]};
 
-const QC_MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+/* ---------- v114: royalty/interest withholding with gross-up; borrowing-cost apportionment; deal GST amount ---------- */
+const SRC_WHT="SILE Taxation Lecture 2 slides 22–23 (ss 12(7), 43(3A) ITA: a royalty borne by a Singapore resident or PE, or deductible against Singapore income, is deemed Singapore-sourced; withholding at 10% of the GROSS payment; the payer must withhold; the economic burden can be shifted by contract; a treaty may reduce the rate, e.g. Singapore–Germany 8%); Lecture 3 slide 17 and transcript 00:18:44–00:19:30 (interest, s 12(6), 15%).";
+const WHT={
+ example:{mode:'gross',kind:'royalty',amt:100000},
+ key:"wht",title:"Withholding tax — gross payment or guaranteed net (gross-up)",
+ lead:"Choose whether the question gives the gross payment or the net amount the recipient must receive, then enter the amount. The rate is 10% for royalties and 15% for interest unless you enter a treaty rate.",
+ groups:[{title:"The payment",fields:[
+  ["mode","What does the question give?","",{choice:[["gross","The gross payment (tax is withheld from it)"],["net","The net amount the recipient must receive (payer bears the tax — gross up)"]]}],
+  ["kind","What is being paid?","",{choice:[["royalty","Royalty (10%)"],["interest","Interest (15%)"]]}],
+  ["amt","Amount (S$)",""],
+  ["rate","Treaty or other rate (%) — optional","Leave blank for the standard 10% (royalty) or 15% (interest)",{pct:true}]]}],
+ compute(v){
+  if(v.amt==null)return {steps:[],finals:[]};
+  const std=v.kind==="interest"?15:10, r=(v.rate!=null?v.rate:std)/100;
+  if(!(r>=0&&r<1))return {steps:[["Rate","The rate must be at least 0% and below 100%","—"]],finals:[]};
+  const steps=[["Rate",(v.rate!=null?"rate entered":"standard "+(v.kind==="interest"?"interest rate (s 12(6))":"royalty rate (s 43(3A))"))+" — of the GROSS payment",(r*100).toLocaleString("en-SG",{maximumFractionDigits:4})+"%"]];
+  let gross,tax,net;
+  if(v.mode==="net"){net=v.amt;gross=net/(1-r);tax=gross-net;
+   steps.push(["Gross-up","net ÷ (1 − rate) = "+fmt(net)+" ÷ "+(1-r).toLocaleString("en-SG",{maximumFractionDigits:4}),fmt(gross)]);
+   steps.push(["Tax withheld","gross − net = "+fmt(gross)+" − "+fmt(net),fmt(tax)]);}
+  else{gross=v.amt;tax=gross*r;net=gross-tax;
+   steps.push(["Tax withheld","gross × rate = "+fmt(gross)+" × "+(r*100).toLocaleString("en-SG",{maximumFractionDigits:4})+"%",fmt(tax)]);
+   steps.push(["Net paid to the recipient","gross − tax = "+fmt(gross)+" − "+fmt(tax),fmt(net)]);}
+  return {steps,finals:[["Withholding tax",fmt(tax)],["Gross payment",fmt(gross)],["Net received by the non-resident",fmt(net)]],primary:tax,matchValues:[tax,gross,net],
+   notes:[SRC_WHT,"Applies only if the payment is deemed Singapore-sourced and the recipient is non-resident — check that in the full checker above. The gross-up arithmetic (net ÷ (1 − rate)) is the standard way to compute a payment where the payer bears the tax; the SILE slides say only that the burden can be shifted by contract."]};
+ },
+ prefill(p){const v={mode:"gross"};let ok=true;for(const [k,val] of Object.entries(p||{})){if(val===""||val==null)continue;if(k==="gross")v.amt=val;else if(k==="payment"){if(val==="royalty"||val==="interest")v.kind=val;}else if(k==="treaty")v.rate=val;else if(k==="deemed"||k==="resident")continue;else ok=false;}return ok&&v.amt!=null?v:null;}
+};
+const SRC_BOR="SILE Taxation Lecture 3 slides 14–16 (interest and borrowing costs are deductible under s 14(1)(a) only where the borrowed money is used to produce income — a direct link to income-producing assets or the business; interest on money used for capital or non-income purposes is not deductible; other borrowing costs only if prescribed).";
+const BOR={
+ example:{principal:500000,irate:5,qpct:80,qother:2000,nq:1000},
+ key:"bor",title:"Borrowing costs — how much is deductible?",
+ lead:"Enter the loan and the share of it used to produce income. The tool splits the interest and adds any other borrowing costs that qualify.",
+ groups:[{title:"The loan",fields:[
+  ["principal","Loan principal (S$)",""],["irate","Annual interest rate (%)","",{pct:true}],["interest","OR interest for the year (S$), if given directly","Overrides principal × rate"],
+  ["qpct","Part of the loan used to produce income (%)","Leave blank for 100%",{pct:true}]]},
+  {title:"Other borrowing costs",fields:[["qother","Qualifying (prescribed) non-interest costs (S$)",""],["nq","Non-qualifying costs (S$)",""]]}],
+ compute(v){
+  const interest=v.interest!=null?v.interest:(v.principal!=null&&v.irate!=null?v.principal*v.irate/100:null);
+  if(interest==null)return {steps:[],finals:[]};
+  const q=(v.qpct!=null?v.qpct:100)/100, z=k=>v[k]??0;
+  const steps=[];
+  steps.push(["Interest for the year",v.interest!=null?"given":fmt(v.principal)+" × "+v.irate+"%",fmt(interest)]);
+  const di=interest*q;
+  steps.push(["Deductible interest","interest × income-producing share = "+fmt(interest)+" × "+(q*100)+"%",fmt(di)]);
+  steps.push(["Non-deductible interest","the rest (capital or non-income use)",fmt(interest-di)]);
+  const ded=di+z("qother"), exc=(interest-di)+z("nq");
+  steps.push(["Total deductible","deductible interest + qualifying other costs = "+fmt(di)+" + "+fmt(z("qother")),fmt(ded)]);
+  steps.push(["Total not deductible","non-deductible interest + non-qualifying costs = "+fmt(interest-di)+" + "+fmt(z("nq")),fmt(exc)]);
+  return {steps,finals:[["Deductible borrowing costs",fmt(ded)],["Not deductible",fmt(exc)]],primary:ded,matchValues:[ded,exc,di],
+   notes:[SRC_BOR,"The percentage split is an arithmetic illustration (simulation teaching): the SILE rule is the direct-link test — apportion only as the question's facts direct."]};
+ },
+ prefill(){return null;}
+};
+const DEALGST={
+ example:{route:'togc',price:1000000},
+ key:"dgst",title:"GST on the deal — shares, TOGC or ordinary asset sale",
+ lead:"Choose how the business is sold and enter the price before GST.",
+ groups:[{title:"The deal",fields:[
+  ["route","How is it sold?","",{choice:[["shares","Sale of shares"],["togc","Sale of assets as a transfer of a going concern (TOGC)"],["assets","Ordinary sale of standard-rated assets (not a TOGC)"],["unknown","Assets — TOGC conditions not known"]]}],
+  ["price","Price before GST (S$)",""]]}],
+ compute(v){
+  if(!v.route)return {steps:[],finals:[]};
+  const p=v.price??0,g=p*0.09;
+  if(v.route==="shares")return {steps:[["Supply","shares are an exempt supply (Tax L2 slides 4–5)","S$0"]],finals:[["GST","S$0 — share sale is exempt"]],primary:0,matchValues:[0],notes:[SRC_DEAL]};
+  if(v.route==="togc")return {steps:[["TOGC","a transfer of a going concern is not treated as a supply (L2 slides 15–18)","S$0"],["Compare: ordinary asset sale",fmt(p)+" × 9%",fmt(g)]],finals:[["GST","S$0 — TOGC"],["GST if it were an ordinary asset sale",fmt(g)]],primary:0,matchValues:[0,g],notes:[SRC_DEAL]};
+  if(v.route==="assets")return {steps:[["Standard-rated assets",fmt(p)+" × 9%",fmt(g)]],finals:[["GST",fmt(g)]],primary:g,matchValues:[g],notes:[SRC_DEAL]};
+  return {steps:[["TOGC conditions","not known — the outcome cannot be settled","—"],["If TOGC","not a supply","S$0"],["If ordinary standard-rated sale",fmt(p)+" × 9%",fmt(g)]],finals:[["GST","Depends on whether the TOGC conditions are met"]],notes:[SRC_DEAL]};
+ },
+ prefill(){return null;}
+};
+const BY_TOOL={takeover:[TT],ipCommercial:[VAL],ipConfidence:[CONF],ipSWOT:[SWOT],ipPatentability:[PAT],compTriage:[XBM],taxCarry:[SST],deadlock:[DEADLOCK],ipFairUse:[FAIR],taxForeignGain:[TENL],tag:[TAG],mgo:[MGO],creep:[MGO],taxDealRoute:[DEAL,DEALGST],structure:[DEAL],accession:[ACC],amendment:[AMD],taxGstReg:[GST],gstNet:[GST],taxChargeable:[CIT,CITX],taxDeduction:[EXP,CA,BOR],taxWht:[WHT],taxStamp:[STAMP]};
+
+const QC_MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const NONTAX_KEYS=new Set(["swot","pat","val","tt","xbm","conf","fair","deadlock","acc","amd","mgo","tag"]);
 /* ---------- rendering ---------- */
 function fieldHTML(card,f){const [k,label,hint,opt={}]=f,id="qc_"+card.key+"_"+k;
@@ -980,12 +1052,13 @@ function enhance(id,question){
  const cards=BY_TOOL[id];if(!cards)return;
  const reader=document.querySelector("#screen .toolScreen");if(!reader||reader.querySelector(".quickCalc"))return;
  const pre=question?.toolPrefill20261209?.[id];
- const mapped=cards.map(c=>pre?c.prefill(pre):(c.initialFor?c.initialFor(id):{}));
+ const qcp=question?.quickCardPrefill20261210?.[id]||null;
+ const mapped=cards.map(c=>qcp&&qcp[c.key]?{...qcp[c.key]}:pre?c.prefill(pre):(c.initialFor?c.initialFor(id):{}));
  const unmappable=!!pre&&mapped.every(m=>m===null);
  const anchor=reader.querySelector(".toolLegalName")||reader.querySelector("h1");
  const wrap=document.createElement("div");wrap.className="quickCalcs";
  wrap.innerHTML=(unmappable?'<p class="prefillNote">'+(cards.every(c=>c.decision)?'This question\'s facts are loaded in the full checker below. Use the decision tool here to test each fact pattern.':'This question needs options the quick calculator does not cover — its facts are loaded in the full checker below.')+'</p>':'')+
-  cards.map((c,i)=>cardHTML(c,pre&&mapped[i]?question:null)).join("");
+  cards.map((c,i)=>cardHTML(c,(pre||qcp&&qcp[c.key])&&mapped[i]?question:null)).join("");
  anchor.after(wrap);
  // Everything else on the tool screen goes into a collapsible "full checker" section.
  const det=document.createElement("details");det.className="advancedTool";
@@ -996,5 +1069,5 @@ function enhance(id,question){
  move.forEach(n=>det.appendChild(n));wrap.after(det);
  cards.forEach((c,i)=>bindCard(wrap.querySelector('[data-qc-card="'+c.key+'"]'),c,id,question,mapped[i]||(c.initialFor?c.initialFor(id):{})));
 }
-window.SILETAXQ={enhance,_cards:{TT,VAL,CONF,SWOT,PAT,XBM,SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
+window.SILETAXQ={enhance,_cards:{WHT,BOR,DEALGST,TT,VAL,CONF,SWOT,PAT,XBM,SST,DEADLOCK,FAIR,TENL,TAG,CITX,GST,SINGLE,CIT,EXP,CA,STAMP,ACC,AMD,DEAL,MGO},fmt,num};
 })();
